@@ -130,11 +130,15 @@ regexes = [
   '''keep-google-secret''',
 ]
 
-# Historical fake password literal in BreachPasswordCheckerTest
-# (commit 19e964eb, since refactored away). A synthetic test input,
-# not a credential; the exact string is allowlisted only.
+# PHPUnit test files use fake passwords as inputs. The generic
+# password heuristic cannot tell a fixture from a credential, so it
+# is scoped off for test paths only; provider-specific token rules
+# still scan tests in full.
 [[allowlists]]
-description = "Historical synthetic password literal in BreachPasswordCheckerTest"
-regexes = [
-  '''eviction-first''',
+description = "Generic password heuristic is off for test fixtures"
+targetRules = [
+  '''generic-password''',
+]
+paths = [
+  '''(^|/)tests/''',
 ]

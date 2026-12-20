@@ -41,6 +41,15 @@ final class AdminBootstrapPromoteTest extends AdminBootstrapServiceTestCase
         self::assertSame(str_repeat('o', 64), $record->grantedBy);
     }
 
+    public function testPromoteCapsGrantedByAt64CharactersNotBytes(): void
+    {
+        $this->service->promoteByUsername('ALICE', str_repeat('é', 100));
+
+        $record = $this->admins->recordFor(11);
+        self::assertNotNull($record);
+        self::assertSame(str_repeat('é', 64), $record->grantedBy);
+    }
+
     public function testPromoteWithBlankGrantedByStoresNull(): void
     {
         $this->service->promoteByUsername('DAVE', '   ');
