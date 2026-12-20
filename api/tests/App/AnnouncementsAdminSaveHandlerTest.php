@@ -50,6 +50,7 @@ final class AnnouncementsAdminSaveHandlerTest extends AnnouncementsHandlerTestCa
                 'type' => 'changelog',
                 'published' => '1',
                 'body' => 'Fixed the auction house.',
+                'footer' => 'Reported by the players.',
             ])),
             $this->response(),
         );
@@ -60,6 +61,7 @@ final class AnnouncementsAdminSaveHandlerTest extends AnnouncementsHandlerTestCa
         self::assertNotNull($created);
         self::assertSame(self::ADMIN_ACCOUNT_ID, $created->createdBy);
         self::assertSame(AnnouncementType::Changelog, $created->type);
+        self::assertSame('Reported by the players.', $created->footer);
         self::assertNotNull($created->publishedAt);
 
         $draft = $this->handler->adminSave(
@@ -95,6 +97,7 @@ final class AnnouncementsAdminSaveHandlerTest extends AnnouncementsHandlerTestCa
             [...$valid, 'title' => str_repeat('x', 161)],
             [...$valid, 'type' => 'notice'],
             [...$valid, 'body' => '  '],
+            [...$valid, 'footer' => str_repeat('x', 201)],
             [...$valid, 'id' => 'abc'],
         ];
 

@@ -33,11 +33,15 @@ final readonly class AnnouncementRecord
 
     public const int TITLE_MAX_CODE_POINTS = 160;
 
+    public const int FOOTER_MAX_CODE_POINTS = 200;
+
     public string $slug;
 
     public string $title;
 
     public string $body;
+
+    public ?string $footer;
 
     public function __construct(
         public int $id,
@@ -49,6 +53,7 @@ final readonly class AnnouncementRecord
         public int $createdBy,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $updatedAt,
+        ?string $footer = null,
     ) {
         if ($this->id < 1) {
             throw new InvalidArgumentException('Announcement id must be positive.');
@@ -61,6 +66,7 @@ final readonly class AnnouncementRecord
         $this->slug = self::normaliseSlug($slug);
         $this->title = self::normaliseTitle($title);
         $this->body = self::normaliseBody($body);
+        $this->footer = self::normaliseFooter($footer);
     }
 
     private static function normaliseSlug(string $slug): string
@@ -89,6 +95,20 @@ final readonly class AnnouncementRecord
         $trimmed = trim($body);
         if ($trimmed === '' || !mb_check_encoding($trimmed, 'UTF-8')) {
             throw new InvalidArgumentException('Announcement body must not be blank or invalid.');
+        }
+
+        return $trimmed;
+    }
+
+    private static function normaliseFooter(?string $footer): ?string
+    {
+        $trimmed = trim($footer ?? '');
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if (mb_strlen($trimmed, 'UTF-8') > self::FOOTER_MAX_CODE_POINTS || !mb_check_encoding($trimmed, 'UTF-8')) {
+            throw new InvalidArgumentException('Announcement footer must be valid text of at most 200 characters.');
         }
 
         return $trimmed;

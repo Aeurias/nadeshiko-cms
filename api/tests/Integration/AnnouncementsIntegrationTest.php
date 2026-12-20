@@ -74,6 +74,7 @@ final class AnnouncementsIntegrationTest extends TestCase
                 $publishedAt,
                 self::CREATED_BY,
                 $now,
+                'Maintained by the realm team.',
             );
             $draftId = $repository->create(
                 self::SLUG_DRAFT,
@@ -99,6 +100,7 @@ final class AnnouncementsIntegrationTest extends TestCase
             self::assertSame(self::SLUG_PUBLISHED, $stored->slug);
             self::assertSame('Integration announcement', $stored->title);
             self::assertSame("First line.\nSecond line.", $stored->body);
+            self::assertSame('Maintained by the realm team.', $stored->footer);
             self::assertSame(AnnouncementType::Announcement, $stored->type);
             self::assertSame($publishedAt->format('Y-m-d H:i:s'), $stored->publishedAt?->format('Y-m-d H:i:s'));
             self::assertSame(self::CREATED_BY, $stored->createdBy);

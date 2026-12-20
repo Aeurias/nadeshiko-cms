@@ -159,4 +159,25 @@ final class AnnouncementsAdminShowHandlerTest extends AnnouncementsHandlerTestCa
         self::assertSame(20, $this->lastPageData['next_offset'] ?? null);
         self::assertCount(20, $this->lastPageData['announcements'] ?? []);
     }
+
+    public function testAdminShowNamesThePublishingAccountAndFiltersByType(): void
+    {
+        $this->seed('older-news', publishedAt: $this->now->modify('-2 days'), type: AnnouncementType::Announcement);
+        $this->seed('rates-raised', publishedAt: $this->now->modify('-1 hour'), type: AnnouncementType::Changelog);
+
+        $admin = $this->sessionService->create(self::ADMIN_ACCOUNT_ID, 'password');
+        $response = $this->handler->adminShow(
+            $this->getRequest('/admin/announcements', $this->sessionCookies($admin))
+                ->withQueryParams(['type' => 'changelog']),
+            $this->response(),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        $items = $this->lastPageData['announcements'] ?? [];
+        self::assertSame(['rates-raised'], array_column($items, 'slug'));
+        self::assertSame('cmsadmin', $items[0]['author'] ?? null);
+        self::assertSame('16 December 2026, 11:00 UTC', $items[0]['published_time'] ?? null);
+        self::assertSame('changelog', $this->lastPageData['type_filter'] ?? null);
+        self::assertSame(1, $this->lastPageData['page_count'] ?? null);
+    }
 }

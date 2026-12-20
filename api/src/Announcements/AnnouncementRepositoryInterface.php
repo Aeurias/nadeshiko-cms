@@ -36,10 +36,11 @@ interface AnnouncementRepositoryInterface
         ?DateTimeImmutable $publishedAt,
         int $createdBy,
         DateTimeImmutable $now,
+        ?string $footer = null,
     ): int;
 
     /**
-     * Replace title, body, type and publishedAt for one row
+     * Replace title, body, footer, type and publishedAt for one row
      * and refresh updated_at to the current UTC time. The
      * slug never changes. Returns true only when a stored
      * row actually changed.
@@ -50,6 +51,7 @@ interface AnnouncementRepositoryInterface
         string $body,
         AnnouncementType $type,
         ?DateTimeImmutable $publishedAt,
+        ?string $footer = null,
     ): bool;
 
     /**
@@ -84,10 +86,16 @@ interface AnnouncementRepositoryInterface
 
     /**
      * Admin listing: every row including drafts, most
-     * recently updated first. Same limit and offset guard
-     * as listPublished().
+     * recently updated first, optionally limited to one type.
+     * Same limit and offset guard as listPublished().
      *
      * @return list<AnnouncementRecord>
      */
-    public function listAll(int $limit = 20, int $offset = 0): array;
+    public function listAll(int $limit = 20, int $offset = 0, ?AnnouncementType $type = null): array;
+
+    /**
+     * Number of rows in the admin listing, honouring the same
+     * optional type filter as listAll().
+     */
+    public function countAll(?AnnouncementType $type = null): int;
 }

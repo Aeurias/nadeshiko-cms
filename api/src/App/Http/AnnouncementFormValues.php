@@ -31,6 +31,7 @@ final readonly class AnnouncementFormValues
         public bool $published,
         public ?int $id,
         public string $slug,
+        public ?string $footer,
     ) {
     }
 
@@ -41,12 +42,15 @@ final readonly class AnnouncementFormValues
     {
         $title = trim(HttpSupport::stringValue($values, 'title'));
         $body = trim(HttpSupport::stringValue($values, 'body'));
+        $footer = trim(HttpSupport::stringValue($values, 'footer'));
         $type = AnnouncementType::tryFrom(trim(HttpSupport::stringValue($values, 'type')));
         if ($type === null
             || mb_strlen($title, 'UTF-8') < 1
             || mb_strlen($title, 'UTF-8') > AnnouncementRecord::TITLE_MAX_CODE_POINTS
             || $body === ''
-            || !mb_check_encoding($body, 'UTF-8')) {
+            || !mb_check_encoding($body, 'UTF-8')
+            || mb_strlen($footer, 'UTF-8') > AnnouncementRecord::FOOTER_MAX_CODE_POINTS
+            || !mb_check_encoding($footer, 'UTF-8')) {
             return null;
         }
 
@@ -67,6 +71,7 @@ final readonly class AnnouncementFormValues
             published: self::checkboxChecked($values),
             id: $id,
             slug: $slug,
+            footer: $footer === '' ? null : $footer,
         );
     }
 

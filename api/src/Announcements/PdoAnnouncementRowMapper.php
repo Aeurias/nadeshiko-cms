@@ -32,6 +32,7 @@ final class PdoAnnouncementRowMapper
     public static function fromRow(array $row): AnnouncementRecord
     {
         $publishedAt = self::rowNullableString($row, 'published_at');
+        $footer = self::rowNullableString($row, 'footer');
 
         return new AnnouncementRecord(
             id: self::rowInt($row, 'id'),
@@ -43,6 +44,7 @@ final class PdoAnnouncementRowMapper
             createdBy: self::rowInt($row, 'created_by'),
             createdAt: self::parseUtc(self::rowString($row, 'created_at')),
             updatedAt: self::parseUtc(self::rowString($row, 'updated_at')),
+            footer: $footer,
         );
     }
 

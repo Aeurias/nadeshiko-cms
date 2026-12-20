@@ -15,6 +15,7 @@ use App\Announcements\AnnouncementRepositoryInterface;
 use App\Characters\CharacterRepositoryInterface;
 use App\Settings\SettingsFormValues;
 use App\Settings\SiteSettingsService;
+use DateTimeZone;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
@@ -129,17 +130,19 @@ final class HomeHandler
     /**
      * @param list<AnnouncementRecord> $records
      *
-     * @return list<array{slug: string, title: string, type: string, published_at: string, excerpt: string}>
+     * @return list<array{slug: string, title: string, type: string, published_at: string, published_title: string, excerpt: string}>
      */
     private function changelogEntries(array $records): array
     {
         $entries = [];
         foreach ($records as $record) {
+            $published = $record->publishedAt ?? $record->createdAt;
             $entries[] = [
                 'slug' => $record->slug,
                 'title' => $record->title,
                 'type' => $record->type->label(),
-                'published_at' => $record->publishedAt?->format('j F Y') ?? $record->createdAt->format('j F Y'),
+                'published_at' => $published->format('j F Y'),
+                'published_title' => $published->setTimezone(new DateTimeZone('UTC'))->format('j F Y, H:i') . ' UTC',
                 'excerpt' => $this->excerpt($record->body),
             ];
         }

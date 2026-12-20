@@ -83,6 +83,10 @@ final class AnnouncementsPublicHandlerTest extends AnnouncementsHandlerTestCase
         self::assertIsArray($entries);
         self::assertSame(['xp-tuned'], array_column($entries, 'slug'));
         self::assertSame("Quest experience raised.\nDungeon experience unchanged.", $entries[0]['body'] ?? null);
+        self::assertSame(
+            'Quest experience raised.<br>Dungeon experience unchanged.',
+            $entries[0]['body_html'] ?? null,
+        );
     }
 
     public function testPublicDetailShowsPublishedEntryWithoutSession(): void

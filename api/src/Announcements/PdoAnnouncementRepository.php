@@ -49,6 +49,7 @@ final class PdoAnnouncementRepository implements AnnouncementRepositoryInterface
         ?DateTimeImmutable $publishedAt,
         int $createdBy,
         DateTimeImmutable $now,
+        ?string $footer = null,
     ): int {
         // The candidate record only normalises and validates
         // the fields; its placeholder id is never stored.
@@ -62,21 +63,23 @@ final class PdoAnnouncementRepository implements AnnouncementRepositoryInterface
             createdBy: $createdBy,
             createdAt: $now,
             updatedAt: $now,
+            footer: $footer,
         );
 
         $statement = $this->pdo->prepare(
             'INSERT INTO announcements'
-            . ' (slug, title, body, type, published_at, created_by, created_at, updated_at)'
-            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            . ' (slug, title, body, footer, type, published_at, created_by, created_at, updated_at)'
+            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
         );
         $statement->bindValue(1, $record->slug, PDO::PARAM_STR);
         $statement->bindValue(2, $record->title, PDO::PARAM_STR);
         $statement->bindValue(3, $record->body, PDO::PARAM_STR);
-        $statement->bindValue(4, $record->type->value, PDO::PARAM_STR);
-        self::bindNullableDateTime($statement, 5, $record->publishedAt);
-        $statement->bindValue(6, $createdBy, PDO::PARAM_INT);
-        $statement->bindValue(7, self::formatUtc($now), PDO::PARAM_STR);
+        $statement->bindValue(4, $record->footer, $record->footer === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $statement->bindValue(5, $record->type->value, PDO::PARAM_STR);
+        self::bindNullableDateTime($statement, 6, $record->publishedAt);
+        $statement->bindValue(7, $createdBy, PDO::PARAM_INT);
         $statement->bindValue(8, self::formatUtc($now), PDO::PARAM_STR);
+        $statement->bindValue(9, self::formatUtc($now), PDO::PARAM_STR);
         $statement->execute();
 
         $id = $this->pdo->lastInsertId();
@@ -93,6 +96,7 @@ final class PdoAnnouncementRepository implements AnnouncementRepositoryInterface
         string $body,
         AnnouncementType $type,
         ?DateTimeImmutable $publishedAt,
+        ?string $footer = null,
     ): bool {
         if ($id < 1) {
             throw new InvalidArgumentException('Announcement id must be positive.');
@@ -100,14 +104,16 @@ final class PdoAnnouncementRepository implements AnnouncementRepositoryInterface
 
         $statement = $this->pdo->prepare(
             'UPDATE announcements'
-            . ' SET title = ?, body = ?, type = ?, published_at = ?, updated_at = UTC_TIMESTAMP()'
+            . ' SET title = ?, body = ?, footer = ?, type = ?, published_at = ?, updated_at = UTC_TIMESTAMP()'
             . ' WHERE id = ?',
         );
         $statement->bindValue(1, self::normaliseTitle($title), PDO::PARAM_STR);
         $statement->bindValue(2, self::normaliseBody($body), PDO::PARAM_STR);
-        $statement->bindValue(3, $type->value, PDO::PARAM_STR);
-        self::bindNullableDateTime($statement, 4, $publishedAt);
-        $statement->bindValue(5, $id, PDO::PARAM_INT);
+        $footer = trim($footer ?? '');
+        $statement->bindValue(3, $footer === '' ? null : $footer, $footer === '' ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $statement->bindValue(4, $type->value, PDO::PARAM_STR);
+        self::bindNullableDateTime($statement, 5, $publishedAt);
+        $statement->bindValue(6, $id, PDO::PARAM_INT);
         $statement->execute();
 
         return $statement->rowCount() > 0;
@@ -131,7 +137,7 @@ final class PdoAnnouncementRepository implements AnnouncementRepositoryInterface
         }
 
         $statement = $this->pdo->prepare(
-            'SELECT id, slug, title, body, type, published_at, created_by, created_at, updated_at'
+            'SELECT id, slug, title, body, footer, type, published_at, created_by, created_at, updated_at'
             . ' FROM announcements WHERE id = ?',
         );
         $statement->bindValue(1, $id, PDO::PARAM_INT);
@@ -148,7 +154,7 @@ final class PdoAnnouncementRepository implements AnnouncementRepositoryInterface
     public function findBySlug(string $slug): ?AnnouncementRecord
     {
         $statement = $this->pdo->prepare(
-            'SELECT id, slug, title, body, type, published_at, created_by, created_at, updated_at'
+            'SELECT id, slug, title, body, footer, type, published_at, created_by, created_at, updated_at'
             . ' FROM announcements WHERE slug = ?',
         );
         $statement->bindValue(1, trim($slug), PDO::PARAM_STR);
@@ -167,7 +173,7 @@ final class PdoAnnouncementRepository implements AnnouncementRepositoryInterface
         self::assertValidListing($limit, $offset);
 
         $statement = $this->pdo->prepare(
-            'SELECT id, slug, title, body, type, published_at, created_by, created_at, updated_at'
+            'SELECT id, slug, title, body, footer, type, published_at, created_by, created_at, updated_at'
             . ' FROM announcements'
             . ' WHERE published_at IS NOT NULL AND published_at <= UTC_TIMESTAMP()'
             . ' ORDER BY published_at DESC, id DESC LIMIT ? OFFSET ?',
@@ -184,7 +190,7 @@ final class PdoAnnouncementRepository implements AnnouncementRepositoryInterface
         self::assertValidListing($limit, $offset);
 
         $statement = $this->pdo->prepare(
-            'SELECT id, slug, title, body, type, published_at, created_by, created_at, updated_at'
+            'SELECT id, slug, title, body, footer, type, published_at, created_by, created_at, updated_at'
             . ' FROM announcements'
             . ' WHERE type = ? AND published_at IS NOT NULL AND published_at <= UTC_TIMESTAMP()'
             . ' ORDER BY published_at DESC, id DESC LIMIT ? OFFSET ?',
@@ -197,20 +203,40 @@ final class PdoAnnouncementRepository implements AnnouncementRepositoryInterface
         return PdoAnnouncementRowMapper::fromStatement($statement);
     }
 
-    public function listAll(int $limit = 20, int $offset = 0): array
+    public function listAll(int $limit = 20, int $offset = 0, ?AnnouncementType $type = null): array
     {
         self::assertValidListing($limit, $offset);
 
         $statement = $this->pdo->prepare(
-            'SELECT id, slug, title, body, type, published_at, created_by, created_at, updated_at'
+            'SELECT id, slug, title, body, footer, type, published_at, created_by, created_at, updated_at'
             . ' FROM announcements'
+            . ($type === null ? '' : ' WHERE type = ?')
             . ' ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?',
         );
-        $statement->bindValue(1, $limit, PDO::PARAM_INT);
-        $statement->bindValue(2, $offset, PDO::PARAM_INT);
+        $position = 1;
+        if ($type !== null) {
+            $statement->bindValue($position++, $type->value, PDO::PARAM_STR);
+        }
+
+        $statement->bindValue($position++, $limit, PDO::PARAM_INT);
+        $statement->bindValue($position, $offset, PDO::PARAM_INT);
         $statement->execute();
 
         return PdoAnnouncementRowMapper::fromStatement($statement);
+    }
+
+    public function countAll(?AnnouncementType $type = null): int
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM announcements' . ($type === null ? '' : ' WHERE type = ?'),
+        );
+        if ($type !== null) {
+            $statement->bindValue(1, $type->value, PDO::PARAM_STR);
+        }
+
+        $statement->execute();
+
+        return (int) $statement->fetchColumn();
     }
 
     private static function assertValidListing(int $limit, int $offset): void

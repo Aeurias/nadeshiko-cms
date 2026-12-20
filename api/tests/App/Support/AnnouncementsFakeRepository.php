@@ -52,6 +52,7 @@ final class AnnouncementsFakeRepository implements AnnouncementRepositoryInterfa
         string $body = 'Something happened in the realm.',
         ?DateTimeImmutable $publishedAt = null,
         AnnouncementType $type = AnnouncementType::Announcement,
+        ?string $footer = null,
     ): AnnouncementRecord {
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $record = new AnnouncementRecord(
@@ -64,6 +65,7 @@ final class AnnouncementsFakeRepository implements AnnouncementRepositoryInterfa
             createdBy: 7,
             createdAt: $now,
             updatedAt: $now,
+            footer: $footer,
         );
         $this->records[$this->nextId] = $record;
         $this->nextId++;
@@ -79,6 +81,7 @@ final class AnnouncementsFakeRepository implements AnnouncementRepositoryInterfa
         ?DateTimeImmutable $publishedAt,
         int $createdBy,
         DateTimeImmutable $now,
+        ?string $footer = null,
     ): int {
         if ($this->findBySlug($slug) !== null) {
             throw new InvalidArgumentException('Announcement slug is already taken.');
@@ -94,6 +97,7 @@ final class AnnouncementsFakeRepository implements AnnouncementRepositoryInterfa
             createdBy: $createdBy,
             createdAt: $now,
             updatedAt: $now,
+            footer: $footer,
         );
         $this->records[$this->nextId] = $record;
         $this->nextId++;
@@ -107,6 +111,7 @@ final class AnnouncementsFakeRepository implements AnnouncementRepositoryInterfa
         string $body,
         AnnouncementType $type,
         ?DateTimeImmutable $publishedAt,
+        ?string $footer = null,
     ): bool {
         $existing = $this->records[$id] ?? null;
         if ($existing === null) {
@@ -123,6 +128,7 @@ final class AnnouncementsFakeRepository implements AnnouncementRepositoryInterfa
             createdBy: $existing->createdBy,
             createdAt: $existing->createdAt,
             updatedAt: new DateTimeImmutable('now', new DateTimeZone('UTC')),
+            footer: $footer,
         );
 
         return true;
@@ -191,10 +197,13 @@ final class AnnouncementsFakeRepository implements AnnouncementRepositoryInterfa
         return array_slice($published, $offset, $limit);
     }
 
-    public function listAll(int $limit = 20, int $offset = 0): array
+    public function listAll(int $limit = 20, int $offset = 0, ?AnnouncementType $type = null): array
     {
         self::assertValidListing($limit, $offset);
-        $records = array_values($this->records);
+        $records = array_values(array_filter(
+            $this->records,
+            static fn (AnnouncementRecord $record): bool => $type === null || $record->type === $type,
+        ));
         usort(
             $records,
             static function (AnnouncementRecord $left, AnnouncementRecord $right): int {
@@ -205,6 +214,14 @@ final class AnnouncementsFakeRepository implements AnnouncementRepositoryInterfa
         );
 
         return array_slice($records, $offset, $limit);
+    }
+
+    public function countAll(?AnnouncementType $type = null): int
+    {
+        return count(array_filter(
+            $this->records,
+            static fn (AnnouncementRecord $record): bool => $type === null || $record->type === $type,
+        ));
     }
 
     private static function assertValidListing(int $limit, int $offset): void
