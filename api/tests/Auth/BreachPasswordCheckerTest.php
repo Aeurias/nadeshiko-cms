@@ -17,6 +17,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
+use ReflectionFunction;
 use RuntimeException;
 
 final class BreachPasswordCheckerTest extends TestCase
@@ -217,6 +218,95 @@ final class BreachPasswordCheckerTest extends TestCase
         $checker->isBreached($firstPassword);
 
         self::assertSame(2, $callsByPrefix[self::prefixFor($firstPassword)]);
+    }
+
+    public function testRangeLineWithNonDigitCountIsIgnored(): void
+    {
+        // '12abc' casts to a positive int but is not a valid count.
+        $checker = new BreachPasswordChecker(
+            static fn (string $url): string => self::suffixFor('password123') . ':12abc',
+            self::fixedClock(),
+        );
+
+        self::assertFalse($checker->isBreached('password123'));
+    }
+
+    public function testWhitespaceAroundSuffixAndCountIsTolerated(): void
+    {
+        $checker = new BreachPasswordChecker(
+            static fn (string $url): string => ' ' . self::suffixFor('password123') . ' : 5 ',
+            self::fixedClock(),
+        );
+
+        self::assertTrue($checker->isBreached('password123'));
+    }
+
+    public function testMalformedLineDoesNotStopLaterValidLines(): void
+    {
+        $checker = new BreachPasswordChecker(
+            static fn (string $url): string => "this line has no count separator\r\n" . self::suffixFor('password123') . ':5',
+            self::fixedClock(),
+        );
+
+        self::assertTrue($checker->isBreached('password123'));
+    }
+
+    public function testInvalidSuffixOrCountDoesNotStopLaterValidLines(): void
+    {
+        $checker = new BreachPasswordChecker(
+            static fn (string $url): string => ":12\r\n" . 'ABCDE:not-a-count' . "\r\n" . self::suffixFor('password123') . ':5',
+            self::fixedClock(),
+        );
+
+        self::assertTrue($checker->isBreached('password123'));
+    }
+
+    public function testNonStringTransportBodyFailsOpen(): void
+    {
+        $transport = (new ReflectionFunction(static fn (string $url) => 123))->getClosure();
+        $checker = new BreachPasswordChecker($transport, self::fixedClock());
+
+        self::assertFalse($checker->isBreached('password123'));
+    }
+
+    public function testMalformedBodyDoesNotOccupyACacheSlot(): void
+    {
+        /** @var array<string, int> $callsByPrefix */
+        $callsByPrefix = [];
+        $malformedPrefix = '';
+        $checker = new BreachPasswordChecker(
+            static function (string $url) use (&$callsByPrefix, &$malformedPrefix): string {
+                $prefix = substr($url, strlen(BreachPasswordChecker::RANGE_URL_PREFIX));
+                $callsByPrefix[$prefix] = ($callsByPrefix[$prefix] ?? 0) + 1;
+
+                return $prefix === $malformedPrefix ? 'this is not a range response' : str_repeat('A', 35) . ':1';
+            },
+            self::fixedClock(),
+        );
+
+        $firstPassword = 'uncached-first';
+        $checker->isBreached($firstPassword);
+
+        /** @var array<string, true> $usedPrefixes */
+        $usedPrefixes = [self::prefixFor($firstPassword) => true];
+        for ($i = 0; count($usedPrefixes) < 1024; $i++) {
+            $password = 'uncached-fill-' . $i;
+            $prefix = self::prefixFor($password);
+            if (isset($usedPrefixes[$prefix])) {
+                continue;
+            }
+
+            $usedPrefixes[$prefix] = true;
+            $checker->isBreached($password);
+        }
+
+        $malformedPassword = self::unusedPassword($usedPrefixes, 'uncached-malformed-');
+        $malformedPrefix = self::prefixFor($malformedPassword);
+        $checker->isBreached($malformedPassword);
+
+        // The malformed fetch must not evict the oldest cached entry.
+        $checker->isBreached($firstPassword);
+        self::assertSame(1, $callsByPrefix[self::prefixFor($firstPassword)]);
     }
 
     public function testFailedFetchIsNotCached(): void
