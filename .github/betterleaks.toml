@@ -66,7 +66,8 @@ regexes = [
 # (Pass1234, hunter2, S3cret!Pass), the password-change test
 # constants old-secret-1 and new-secret-99, ZeroDumpFixturesTest's
 # FixturePass1, the breached-password corpus word password123 in
-# BreachPasswordCheckerTest, and the OpenAPI example value
+# BreachPasswordCheckerTest, the cache-slot candidate uncached-first
+# in the same file, and the OpenAPI example value
 # example-password-1 in api/openapi.yaml. These are published fake
 # values, not credentials. Copies under spikes/srp6/ are also
 # covered by the spikes/srp6 path allowlist above.
@@ -80,6 +81,7 @@ regexes = [
   '''new-secret-99''',
   '''FixturePass1''',
   '''password123''',
+  '''uncached-first''',
   '''example-password-1''',
 ]
 

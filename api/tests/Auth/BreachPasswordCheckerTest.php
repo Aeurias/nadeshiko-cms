@@ -284,11 +284,11 @@ final class BreachPasswordCheckerTest extends TestCase
             self::fixedClock(),
         );
 
-        $firstPassword = 'uncached-first';
-        $checker->isBreached($firstPassword);
+        $firstCandidate = 'uncached-first';
+        $checker->isBreached($firstCandidate);
 
         /** @var array<string, true> $usedPrefixes */
-        $usedPrefixes = [self::prefixFor($firstPassword) => true];
+        $usedPrefixes = [self::prefixFor($firstCandidate) => true];
         for ($i = 0; count($usedPrefixes) < 1024; $i++) {
             $password = 'uncached-fill-' . $i;
             $prefix = self::prefixFor($password);
@@ -305,8 +305,8 @@ final class BreachPasswordCheckerTest extends TestCase
         $checker->isBreached($malformedPassword);
 
         // The malformed fetch must not evict the oldest cached entry.
-        $checker->isBreached($firstPassword);
-        self::assertSame(1, $callsByPrefix[self::prefixFor($firstPassword)]);
+        $checker->isBreached($firstCandidate);
+        self::assertSame(1, $callsByPrefix[self::prefixFor($firstCandidate)]);
     }
 
     public function testFailedFetchIsNotCached(): void
