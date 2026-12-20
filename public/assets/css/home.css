@@ -558,8 +558,9 @@
 }
 
 /* Inline links: the house pink underline, text kept at the body
-   colour so it reads on both themes. Buttons are excluded. */
-.cms-home a:not(.cms-home__board-button):not(.ui-button) {
+   colour so it reads on both themes. Buttons and the changelog
+   entries, which are cards, are excluded. */
+.cms-home a:not(.cms-home__board-button):not(.ui-button):not(.cms-home__changelog-link) {
     color: inherit;
     text-decoration: underline;
     text-decoration-color: var(--accent-ink);
