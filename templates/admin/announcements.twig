@@ -3,165 +3,219 @@
     Licensed under the EUPL.
     SPDX-License-Identifier: EUPL-1.2
 
-    Admin announcements page: create, edit and delete entries.
+    Admin announcements page: create, edit and delete entries,
+    each editor with a live preview of the public card.
 
     Variables contract:
-    - brand_name (optional string): shown in the page title. The
-      layout default 'Your Realm' applies when it is absent.
-    - announcements (optional list of maps): every entry,
-      drafts included, most recently updated first. Each map
-      may carry these keys:
-      - id (number): posted as 'id' on the edit and delete
-        forms.
-      - slug (string): shown read-only. The slug is fixed at
-        creation and never changes.
-      - title (string): prefilled in the edit form.
-      - body (string): prefilled in the edit form as plain
-        text.
-      - type (string): 'announcement' or 'changelog'. Selects
-        the matching option in the edit form.
-      - published (optional bool): true when the entry is
-        already public. Checks the publish box in the edit
-        form.
-      - status_label (optional string): 'Draft', 'Scheduled'
-        or 'Published', shown as given.
-      - published_date (optional string): handler-formatted
-        date, shown when present.
-    - csrf_token (optional string): posted as '_csrf' on every
-      form on this page. The handler must supply it from the
-      session CSRF cookie.
-    - offset (optional int): the listing offset this page shows.
-    - previous_offset (optional int or null): offset of the
-      previous page; null or absent on the first page.
-    - next_offset (optional int or null): offset of the next
-      page; null or absent on the last page.
-    - flash and errors are handled by layout/base.twig and are
-      not set here.
+    - brand_name (optional string): the layout default applies.
+    - announcements (optional list of maps): every entry, drafts
+      included, most recently updated first. Each map carries id,
+      slug, title, body, footer, type, type_label, published,
+      published_date and status_label as built by the handler.
+    - csrf_token (optional string): posted as '_csrf' on every form.
+    - offset, previous_offset, next_offset (optional): listing
+      pagination.
+    - flash and errors come from layout/base.twig.
 
-    Handler contract, for the route wiring outside this task:
-    - POST /admin/announcements accepts 'id' (empty creates),
-      'title', 'slug' (creation only), 'type', 'published'
-      (checkbox, optional) and '_csrf'.
-    - POST /admin/announcements/delete accepts 'id' and
-      '_csrf'.
-    - Bodies are plain text. Line breaks collapse when an
-      entry is shown on the public pages in this version.
+    Handler contract:
+    - POST /admin/announcements takes 'id' (empty creates),
+      'title', 'slug' (creation only), 'type', 'body',
+      'footer' (optional) and 'published' (checkbox).
+    - POST /admin/announcements/delete takes 'id' and '_csrf'.
 #}
 {% extends "layout/base.twig" %}
 
 {% block title %}{{ brand_name|default('Your Realm') }} - Patch notes{% endblock %}
 
+{% macro preview(withHint = false) %}
+    <aside class="cms-ann-preview">
+        <p class="cms-ann-preview__label">Preview</p>
+        <article class="cms-ann-preview__card">
+            <header class="cms-ann-preview__head">
+                <h3 class="cms-ann-preview__title" data-ann-preview="title">Entry title</h3>
+                <p class="cms-ann-preview__date" data-ann-preview="date"></p>
+            </header>
+            <div class="cms-ann-preview__body" data-ann-preview="body"></div>
+            <p class="cms-ann-preview__footer" data-ann-preview="footer"></p>
+        </article>
+        {% if withHint %}
+            <p class="cms-ann-preview__hint"><strong>**bold**</strong> · <em>*italic*</em> · <u>__underline__</u> · <s>~~strike~~</s> · <code>`code`</code></p>
+        {% endif %}
+    </aside>
+{% endmacro %}
+
+{% import _self as page %}
+
 {% block content %}
     <div class="cms-auth-page">
-        <section class="cms-auth-card" aria-labelledby="manage-announcements-heading">
+        <section class="cms-auth-card cms-auth-card--wide" aria-labelledby="manage-announcements-heading">
             <h1 class="cms-auth-card__title" id="manage-announcements-heading">Patch notes and announcements</h1>
 
             <p class="cms-auth-message">Write a patch note for the changelog page, or an announcement. Leave the publish box unticked to save a draft that nobody can see.</p>
 
-            <h2>New entry</h2>
-            <form class="cms-auth-form" method="post" action="/admin/announcements">
+            <article class="cms-ann-entry">
+                <h2 class="cms-ann-entry__title">New entry</h2>
+
+                <form class="cms-auth-form" method="post" action="/admin/announcements" data-ann-form>
                 <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
                 <input type="hidden" name="id" value="">
 
-                <div class="cms-auth-field">
-                    <label class="cms-auth-label" for="new-title">Title</label>
-                    <input class="cms-auth-input" id="new-title" name="title" type="text" maxlength="160" required>
+                <div class="cms-ann-editor">
+                    <div class="cms-ann-fields">
+                        <div class="cms-auth-field">
+                            <label class="cms-auth-label" for="new-title">Title</label>
+                            <input class="cms-auth-input" id="new-title" name="title" type="text" maxlength="160" required>
+                        </div>
+
+                        <div class="cms-auth-field">
+                            <label class="cms-auth-label" for="new-slug">Slug</label>
+                            <input class="cms-auth-input" id="new-slug" name="slug" type="text" maxlength="80" pattern="[a-z0-9][a-z0-9-]{1,79}" required>
+                            <p class="cms-auth-hint">Lowercase letters, digits and hyphens, 2 to 80 characters. The slug cannot change later.</p>
+                        </div>
+
+                        <div class="cms-auth-field">
+                            <label class="cms-auth-label" for="new-type">Type</label>
+                            <select class="cms-auth-input" id="new-type" name="type">
+                                <option value="changelog" selected>Patch note (changelog)</option>
+                                <option value="announcement">Announcement</option>
+                            </select>
+                        </div>
+
+                        <div class="cms-auth-checkbox">
+                            <input class="cms-auth-checkbox__input" id="new-published" name="published" type="checkbox" value="1">
+                            <label for="new-published">Publish now</label>
+                        </div>
+
+                        <div class="cms-auth-field">
+                            <label class="cms-auth-label" for="new-body">Body</label>
+                            <textarea class="cms-auth-input" id="new-body" name="body" rows="8" required></textarea>
+                        </div>
+
+                        <div class="cms-auth-field">
+                            <label class="cms-auth-label" for="new-footer">Footer (optional)</label>
+                            <input class="cms-auth-input" id="new-footer" name="footer" type="text" maxlength="200">
+                            <p class="cms-auth-hint">Shown under the body, for a credit or a pointer to more information.</p>
+                        </div>
+                    </div>
+
+                    {{ page.preview(true) }}
                 </div>
 
-                <div class="cms-auth-field">
-                    <label class="cms-auth-label" for="new-slug">Slug</label>
-                    <input class="cms-auth-input" id="new-slug" name="slug" type="text" maxlength="80" pattern="[a-z0-9][a-z0-9-]{1,79}" required>
-                    <p class="cms-auth-hint">Lowercase letters, digits and hyphens, 2 to 80 characters. The slug cannot change later.</p>
+                <div class="cms-ann-actions">
+                    <button class="cms-auth-submit ui-button" type="submit">Create entry</button>
                 </div>
-
-                <div class="cms-auth-field">
-                    <label class="cms-auth-label" for="new-type">Type</label>
-                    <select class="cms-auth-input" id="new-type" name="type">
-                        <option value="changelog" selected>Patch note (changelog)</option>
-                        <option value="announcement">Announcement</option>
-                    </select>
-                </div>
-
-                <div class="cms-auth-checkbox">
-                    <input class="cms-auth-checkbox__input" id="new-published" name="published" type="checkbox" value="1">
-                    <label for="new-published">Publish now</label>
-                </div>
-
-                <div class="cms-auth-field">
-                    <label class="cms-auth-label" for="new-body">Body</label>
-                    <textarea class="cms-auth-input" id="new-body" name="body" rows="8" required></textarea>
-                </div>
-
-                <button class="cms-auth-submit ui-button" type="submit">Create entry</button>
             </form>
+            </article>
 
             {% set announcements_list = announcements|default([]) %}
+            {% set filter = type_filter|default('') %}
+            {% set page_no = page_number|default(1) %}
+            {% set page_total = page_count|default(1) %}
 
-            <h2>Existing entries</h2>
+            <div class="cms-ann-section-head" id="existing-entries">
+                <h2>Existing entries</h2>
+                <nav class="cms-ann-filter" aria-label="Filter entries">
+                    <a class="cms-ann-filter__item{% if filter == '' %} cms-ann-filter__item--active{% endif %}" href="/admin/announcements#existing-entries">All</a>
+                    <a class="cms-ann-filter__item{% if filter == 'changelog' %} cms-ann-filter__item--active{% endif %}" href="/admin/announcements?type=changelog#existing-entries">Patch notes</a>
+                    <a class="cms-ann-filter__item{% if filter == 'announcement' %} cms-ann-filter__item--active{% endif %}" href="/admin/announcements?type=announcement#existing-entries">Announcements</a>
+                </nav>
+            </div>
             {% if announcements_list is empty %}
                 <p class="cms-auth-message">Nothing written yet. Create the first entry above.</p>
             {% else %}
                 {% for announcement in announcements_list %}
-                    <article>
-                        <h3>{{ announcement.title }}</h3>
-                        <p class="cms-auth-message">
-                            {{ announcement.status_label|default('Draft') }}
-                            {% if announcement.published_date|default('') is not empty %} · {{ announcement.published_date }}{% endif %}
-                            · {{ announcement.type_label|default('Announcement') }}
-                        </p>
+                    <article class="cms-ann-entry">
+                        <header class="cms-ann-entry__head">
+                            <h3 class="cms-ann-entry__title">{{ announcement.title }}</h3>
+                            <p class="cms-ann-entry__meta">
+                                {{ announcement.status_label|default('Draft') }}
+                                {% if announcement.published_date|default('') is not empty %} · <span{% if announcement.published_time|default('') is not empty %} title="{{ announcement.published_time }}"{% endif %}>{{ announcement.published_date }}</span>{% endif %}
+                                · {{ announcement.type_label|default('Announcement') }}
+                                · by {{ announcement.author|default('') }}
+                                · <code>{{ announcement.slug }}</code>
+                            </p>
+                        </header>
 
-                        <form class="cms-auth-form" method="post" action="/admin/announcements">
+                        <form id="delete-{{ announcement.id }}" method="post" action="/admin/announcements/delete" hidden>
                             <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
                             <input type="hidden" name="id" value="{{ announcement.id }}">
-
-                            <div class="cms-auth-field">
-                                <label class="cms-auth-label" for="title-{{ announcement.id }}">Title</label>
-                                <input class="cms-auth-input" id="title-{{ announcement.id }}" name="title" type="text" maxlength="160" value="{{ announcement.title }}" required>
-                            </div>
-
-                            <div class="cms-auth-field">
-                                <label class="cms-auth-label" for="slug-{{ announcement.id }}">Slug</label>
-                                <input class="cms-auth-input" id="slug-{{ announcement.id }}" name="slug" type="text" value="{{ announcement.slug }}" readonly>
-                            </div>
-
-                            <div class="cms-auth-field">
-                                <label class="cms-auth-label" for="type-{{ announcement.id }}">Type</label>
-                                <select class="cms-auth-input" id="type-{{ announcement.id }}" name="type">
-                                    <option value="announcement"{% if announcement.type == 'announcement' %} selected{% endif %}>Announcement</option>
-                                    <option value="changelog"{% if announcement.type == 'changelog' %} selected{% endif %}>Patch note (changelog)</option>
-                                </select>
-                            </div>
-
-                            <div class="cms-auth-checkbox">
-                                <input class="cms-auth-checkbox__input" id="published-{{ announcement.id }}" name="published" type="checkbox" value="1"{% if announcement.published|default(false) %} checked{% endif %}>
-                                <label for="published-{{ announcement.id }}">Published</label>
-                            </div>
-
-                            <div class="cms-auth-field">
-                                <label class="cms-auth-label" for="body-{{ announcement.id }}">Body</label>
-                                <textarea class="cms-auth-input" id="body-{{ announcement.id }}" name="body" rows="8" required>{{ announcement.body }}</textarea>
-                            </div>
-
-                            <button class="cms-auth-submit ui-button" type="submit">Save changes</button>
                         </form>
 
-                        <form class="cms-auth-form" method="post" action="/admin/announcements/delete">
+                        <form class="cms-auth-form" method="post" action="/admin/announcements" data-ann-form>
                             <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
                             <input type="hidden" name="id" value="{{ announcement.id }}">
-                            <button class="ui-button" type="submit" aria-label="Delete {{ announcement.title }}">Delete entry</button>
+
+                            <div class="cms-ann-editor">
+                                <div class="cms-ann-fields">
+                                    <div class="cms-auth-field">
+                                        <label class="cms-auth-label" for="title-{{ announcement.id }}">Title</label>
+                                        <input class="cms-auth-input" id="title-{{ announcement.id }}" name="title" type="text" maxlength="160" value="{{ announcement.title }}" required>
+                                    </div>
+
+                                    <div class="cms-auth-field">
+                                        <label class="cms-auth-label" for="slug-{{ announcement.id }}">Slug</label>
+                                        <input class="cms-auth-input" id="slug-{{ announcement.id }}" name="slug" type="text" value="{{ announcement.slug }}" readonly>
+                                    </div>
+
+                                    <div class="cms-auth-field">
+                                        <label class="cms-auth-label" for="type-{{ announcement.id }}">Type</label>
+                                        <select class="cms-auth-input" id="type-{{ announcement.id }}" name="type">
+                                            <option value="announcement"{% if announcement.type == 'announcement' %} selected{% endif %}>Announcement</option>
+                                            <option value="changelog"{% if announcement.type == 'changelog' %} selected{% endif %}>Patch note (changelog)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="cms-auth-checkbox">
+                                        <input class="cms-auth-checkbox__input" id="published-{{ announcement.id }}" name="published" type="checkbox" value="1"{% if announcement.published|default(false) %} checked{% endif %}>
+                                        <label for="published-{{ announcement.id }}">Published</label>
+                                    </div>
+
+                                    <div class="cms-auth-field">
+                                        <label class="cms-auth-label" for="body-{{ announcement.id }}">Body</label>
+                                        <textarea class="cms-auth-input" id="body-{{ announcement.id }}" name="body" rows="8" required>{{ announcement.body }}</textarea>
+                                    </div>
+
+                                    <div class="cms-auth-field">
+                                        <label class="cms-auth-label" for="footer-{{ announcement.id }}">Footer (optional)</label>
+                                        <input class="cms-auth-input" id="footer-{{ announcement.id }}" name="footer" type="text" maxlength="200" value="{{ announcement.footer }}">
+                                    </div>
+                                </div>
+
+                                {{ page.preview() }}
+                            </div>
+
+                            <div class="cms-ann-actions">
+                                <button class="cms-auth-submit ui-button" type="submit">Save changes</button>
+                                <button class="ui-button cms-ann-delete" type="button" data-ann-delete="delete-{{ announcement.id }}" data-ann-delete-title="{{ announcement.title }}">Delete entry</button>
+                            </div>
                         </form>
                     </article>
                 {% endfor %}
 
                 <nav class="cms-auth-links" aria-label="Announcement pages">
+                    {% set filter_query = filter == '' ? '' : '&type=' ~ filter %}
                     {% if previous_offset is not null %}
-                        <p class="cms-auth-alt"><a class="ui-button" href="/admin/announcements?offset={{ previous_offset }}">Previous page</a></p>
+                        <a class="ui-button" href="/admin/announcements?offset={{ previous_offset }}{{ filter_query }}#existing-entries">Previous page</a>
                     {% endif %}
+                    <span class="cms-ann-pager" aria-current="page">Page {{ page_no }} of {{ page_total }}</span>
                     {% if next_offset is not null %}
-                        <p class="cms-auth-alt"><a class="ui-button" href="/admin/announcements?offset={{ next_offset }}">Next page</a></p>
+                        <a class="ui-button" href="/admin/announcements?offset={{ next_offset }}{{ filter_query }}#existing-entries">Next page</a>
                     {% endif %}
                 </nav>
             {% endif %}
         </section>
     </div>
+
+    <dialog class="cms-confirm" id="ann-delete-dialog" aria-labelledby="ann-delete-dialog-title">
+        <form method="dialog" class="cms-confirm__panel">
+            <h2 class="cms-confirm__title" id="ann-delete-dialog-title">Delete this entry?</h2>
+            <p class="cms-confirm__text">"<span data-ann-delete-name></span>" will be removed for good. This cannot be undone.</p>
+            <div class="cms-confirm__actions">
+                <button class="ui-button cms-ann-delete" value="confirm">Delete entry</button>
+                <button class="ui-button" value="cancel">Cancel</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="/assets/js/announcements-preview.js" defer></script>
 {% endblock %}

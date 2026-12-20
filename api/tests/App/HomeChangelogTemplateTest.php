@@ -29,6 +29,24 @@ final class HomeChangelogTemplateTest extends TestCase
         self::assertStringNotContainsString('cms-home__changelog-item--title-only', $body);
     }
 
+    public function testEachEntryLinksToTheFullChangelog(): void
+    {
+        foreach (['full', 'title'] as $display) {
+            $body = $this->render($display);
+
+            self::assertMatchesRegularExpression(
+                '/<a class="cms-home__changelog-link" href="\/changelog">/u',
+                $body,
+                "The {$display} entry is not a link to the changelog"
+            );
+            self::assertSame(
+                1,
+                substr_count($body, 'cms-home__changelog-link'),
+                "Unexpected link count in {$display} mode"
+            );
+        }
+    }
+
     public function testTitleModeShowsOnlyTheTitle(): void
     {
         $body = $this->render('title');

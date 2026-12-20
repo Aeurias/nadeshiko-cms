@@ -61,6 +61,8 @@ abstract class AnnouncementsHandlerTestCase extends TestCase
 
     protected AnnouncementsHandler $handler;
 
+    protected FakeAccountRepository $accounts;
+
     protected string $lastTemplate = '';
 
     /**
@@ -99,12 +101,16 @@ abstract class AnnouncementsHandlerTestCase extends TestCase
         };
         $this->pages = new AuthPageRenderer($this->csrfService, $pageRenderer);
 
+        $this->accounts = new FakeAccountRepository();
+        $this->accounts->addAccount(self::ADMIN_ACCOUNT_ID, 'cmsadmin', 'FixturePass1');
+
         $this->handler = new AnnouncementsHandler(
             $this->resolver,
             $this->admins,
             $this->announcements,
             $this->http,
             $this->pages,
+            $this->accounts,
         );
     }
 

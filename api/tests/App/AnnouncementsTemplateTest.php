@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\Tests\App;
 
+use App\Announcements\AnnouncementBodyFormatter;
 use App\Announcements\AnnouncementRecord;
 use App\Announcements\AnnouncementRepositoryInterface;
 use App\Announcements\AnnouncementType;
@@ -52,12 +53,14 @@ final class AnnouncementsTemplateTest extends AnnouncementsHandlerTestCase
                 'type_label' => 'Announcement',
                 'published_date' => '3 September 2026',
                 'body' => 'Line one <b>bold</b>',
+                'body_html' => AnnouncementBodyFormatter::toHtml('Line one <b>bold</b> **loud**'),
             ],
         ]);
         $detailBody = (string) $detail->getBody();
         self::assertStringContainsString('&lt;script&gt;', $detailBody);
         self::assertStringNotContainsString('<script>alert', $detailBody);
         self::assertStringContainsString('&lt;b&gt;bold&lt;/b&gt;', $detailBody);
+        self::assertStringContainsString('<strong>loud</strong>', $detailBody);
         self::assertStringContainsString('href="/announcements"', $detailBody);
 
         $adminBody = (string) $view->render($this->response(), 'admin/announcements.twig', [
