@@ -15,6 +15,7 @@ use Closure;
 use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -153,6 +154,69 @@ final class BreachPasswordCheckerTest extends TestCase
 
         self::assertTrue($checker->isBreached('password123'));
         self::assertSame(2, $readCalls());
+    }
+
+    public function testNegativeCacheTtlIsRejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new BreachPasswordChecker(static fn (string $url): string => '', null, -1);
+    }
+
+    public function testZeroCacheTtlIsAllowedAndDisablesCaching(): void
+    {
+        $calls = 0;
+        $checker = new BreachPasswordChecker(
+            static function (string $url) use (&$calls): string {
+                $calls++;
+
+                return self::suffixFor('password123') . ':1';
+            },
+            self::fixedClock(),
+            0,
+        );
+
+        self::assertTrue($checker->isBreached('password123'));
+        self::assertTrue($checker->isBreached('password123'));
+
+        self::assertSame(2, $calls);
+    }
+
+    public function testCacheEvictsAtExactlyTheEntryCap(): void
+    {
+        /** @var array<string, int> $callsByPrefix */
+        $callsByPrefix = [];
+        $checker = new BreachPasswordChecker(
+            static function (string $url) use (&$callsByPrefix): string {
+                $prefix = substr($url, strlen(BreachPasswordChecker::RANGE_URL_PREFIX));
+                $callsByPrefix[$prefix] = ($callsByPrefix[$prefix] ?? 0) + 1;
+
+                return str_repeat('A', 35) . ':1';
+            },
+            self::fixedClock(),
+        );
+
+        $firstPassword = 'eviction-first';
+        $checker->isBreached($firstPassword);
+
+        /** @var array<string, true> $usedPrefixes */
+        $usedPrefixes = [self::prefixFor($firstPassword) => true];
+        for ($i = 0; count($usedPrefixes) < 1024; $i++) {
+            $password = 'eviction-fill-' . $i;
+            $prefix = self::prefixFor($password);
+            if (isset($usedPrefixes[$prefix])) {
+                continue;
+            }
+
+            $usedPrefixes[$prefix] = true;
+            $checker->isBreached($password);
+        }
+
+        // The cache is exactly full, so this fetch must evict the oldest entry.
+        $checker->isBreached(self::unusedPassword($usedPrefixes, 'eviction-trigger-'));
+        $checker->isBreached($firstPassword);
+
+        self::assertSame(2, $callsByPrefix[self::prefixFor($firstPassword)]);
     }
 
     public function testFailedFetchIsNotCached(): void
