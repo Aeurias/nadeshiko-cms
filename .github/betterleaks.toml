@@ -129,3 +129,12 @@ regexes = [
   '''keep-smtp-password''',
   '''keep-google-secret''',
 ]
+
+# Historical fake password literal in BreachPasswordCheckerTest
+# (commit 19e964eb, since refactored away). A synthetic test input,
+# not a credential; the exact string is allowlisted only.
+[[allowlists]]
+description = "Historical synthetic password literal in BreachPasswordCheckerTest"
+regexes = [
+  '''eviction-first''',
+]
