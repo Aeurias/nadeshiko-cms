@@ -13,6 +13,7 @@ namespace App\App\Http;
 use App\Announcements\AnnouncementBodyFormatter;
 use App\Announcements\AnnouncementRepositoryInterface;
 use App\Announcements\AnnouncementType;
+use App\Auth\AccountRepositoryInterface;
 use App\Auth\AdminAccountRepositoryInterface;
 use App\Session\SessionRecord;
 use DateTimeImmutable;
@@ -51,6 +52,7 @@ final class AnnouncementsHandler
         private readonly AnnouncementRepositoryInterface $announcements,
         private readonly HttpSupport $http,
         private readonly AuthPageRenderer $pages,
+        private readonly ?AccountRepositoryInterface $accounts = null,
     ) {
     }
 
@@ -77,10 +79,7 @@ final class AnnouncementsHandler
         }
 
         return $this->pages->renderPublicPage($request, $response, 'announcements/detail.twig', [
-            'announcement' => AnnouncementListing::publicItem($record) + [
-                'body' => $record->body,
-                'body_html' => AnnouncementBodyFormatter::toHtml($record->body),
-            ],
+            'announcement' => AnnouncementListing::publicItem($record) + AnnouncementListing::renderedBody($record),
         ]);
     }
 
@@ -88,10 +87,7 @@ final class AnnouncementsHandler
     {
         $entries = [];
         foreach ($this->announcements->listPublishedByType(AnnouncementType::Changelog, AnnouncementListing::LIMIT, 0) as $record) {
-            $entries[] = AnnouncementListing::publicItem($record) + [
-                'body' => $record->body,
-                'body_html' => AnnouncementBodyFormatter::toHtml($record->body),
-            ];
+            $entries[] = AnnouncementListing::publicItem($record) + AnnouncementListing::renderedBody($record);
         }
 
         return $this->pages->renderPublicPage($request, $response, 'changelog.twig', [
@@ -111,12 +107,21 @@ final class AnnouncementsHandler
             return HttpSupport::jsonResponse($response, 400, ['error' => 'invalid_offset']);
         }
 
+        $typeFilter = trim((string) ($request->getQueryParams()['type'] ?? ''));
+        $type = $typeFilter === '' ? null : AnnouncementType::tryFrom($typeFilter);
+        if ($typeFilter !== '' && $type === null) {
+            return HttpSupport::jsonResponse($response, 400, ['error' => 'invalid_type']);
+        }
+
         $now = self::nowUtc();
-        $records = $this->announcements->listAll(AnnouncementListing::LIMIT + 1, $offset);
+        $records = $this->announcements->listAll(AnnouncementListing::LIMIT + 1, $offset, $type);
         $hasNext = count($records) > AnnouncementListing::LIMIT;
+        $total = $this->announcements->countAll($type);
         $items = [];
         foreach (array_slice($records, 0, AnnouncementListing::LIMIT) as $record) {
-            $items[] = AnnouncementListing::adminItem($record, $now);
+            $item = AnnouncementListing::adminItem($record, $now);
+            $item['author'] = $this->authorName($record->createdBy);
+            $items[] = $item;
         }
 
         $saved = $request->getQueryParams()['saved'] ?? '';
@@ -128,6 +133,9 @@ final class AnnouncementsHandler
             'offset' => $offset,
             'previous_offset' => AnnouncementListing::previousOffset($offset),
             'next_offset' => AnnouncementListing::nextOffset($offset, $hasNext),
+            'type_filter' => $type === null ? '' : $type->value,
+            'page_number' => intdiv($offset, AnnouncementListing::LIMIT) + 1,
+            'page_count' => max(1, (int) ceil($total / AnnouncementListing::LIMIT)),
         ], $flash === '' ? [] : ['flash' => $flash]));
     }
 
@@ -170,6 +178,7 @@ final class AnnouncementsHandler
                     $form->published ? $now : null,
                     $current->accountId,
                     $now,
+                    $form->footer,
                 );
             } catch (PDOException $exception) {
                 if (($exception->errorInfo[0] ?? null) === '23000') {
@@ -192,7 +201,7 @@ final class AnnouncementsHandler
         $publishedAt = $form->published ? ($existing->publishedAt ?? $now) : null;
 
         try {
-            $this->announcements->update($form->id, $form->title, $form->body, $form->type, $publishedAt);
+            $this->announcements->update($form->id, $form->title, $form->body, $form->type, $publishedAt, $form->footer);
         } catch (InvalidArgumentException) {
             return HttpSupport::jsonResponse($response, 400, ['error' => 'invalid_announcement']);
         }
@@ -269,5 +278,16 @@ final class AnnouncementsHandler
     private static function nowUtc(): DateTimeImmutable
     {
         return new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    }
+
+    /**
+     * Username of the account that created an entry, or a plain
+     * id fallback when the account no longer exists.
+     */
+    private function authorName(int $accountId): string
+    {
+        $account = $this->accounts?->findById($accountId);
+
+        return $account->username ?? 'account #' . $accountId;
     }
 }

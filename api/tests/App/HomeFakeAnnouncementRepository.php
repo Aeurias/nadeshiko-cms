@@ -35,6 +35,7 @@ final class HomeFakeAnnouncementRepository implements AnnouncementRepositoryInte
         ?DateTimeImmutable $publishedAt,
         int $createdBy,
         DateTimeImmutable $now,
+        ?string $footer = null,
     ): int {
         throw new RuntimeException('Not used by the home page tests.');
     }
@@ -45,6 +46,7 @@ final class HomeFakeAnnouncementRepository implements AnnouncementRepositoryInte
         string $body,
         AnnouncementType $type,
         ?DateTimeImmutable $publishedAt,
+        ?string $footer = null,
     ): bool {
         throw new RuntimeException('Not used by the home page tests.');
     }
@@ -89,7 +91,12 @@ final class HomeFakeAnnouncementRepository implements AnnouncementRepositoryInte
     /**
      * @return list<AnnouncementRecord>
      */
-    public function listAll(int $limit = 20, int $offset = 0): array
+    public function listAll(int $limit = 20, int $offset = 0, ?AnnouncementType $type = null): array
+    {
+        throw new RuntimeException('Not used by the home page tests.');
+    }
+
+    public function countAll(?AnnouncementType $type = null): int
     {
         throw new RuntimeException('Not used by the home page tests.');
     }

@@ -525,6 +525,7 @@ try {
         $announcementRepository,
         $httpSupport,
         $pageRenderer,
+        $accountRepository,
     ))->handler();
     $auditViewerHandler = (new AuditViewerHandlerWiring(
         $profileResolver,

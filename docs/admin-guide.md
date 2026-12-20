@@ -54,9 +54,11 @@ Use the admin search first, then act on the returned account ID.
 ## Announcements
 
 - Admin list and editor: `/admin/announcements`.
+- The entry list shows who created each entry, and hovering a date shows the exact UTC time.
+- Filter the list by patch notes or announcements; entries page at 20 per page.
 - Save and delete redirect back to the list with a notice.
 - Public pages: `/announcements`, `/announcements/{slug}` and `/changelog`.
-- Body text is escaped first, so raw HTML is never rendered. Inline markers are then applied: `**bold**`, `*italic*` or `_italic_`, `__underline__`, `~~strikethrough~~` and `` `code` ``, with `\` escaping a marker and line breaks kept. Types are `announcement` and `changelog`. A row is public only when `published_at` is set and not in the future.
+- Body text is escaped first, so raw HTML is never rendered. Inline markers are then applied: `**bold**`, `*italic*` or `_italic_`, `__underline__`, `~~strikethrough~~` and `` `code` ``, with `\` escaping a marker and line breaks kept. An entry may also carry an optional footer line, shown under the body. Types are `announcement` and `changelog`. A row is public only when `published_at` is set and not in the future.
 
 ## Audit viewer
 
