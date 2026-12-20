@@ -21,7 +21,9 @@ jobs:
     name: Build, publish, attest and draft release
     # ubuntu-slim has no Docker-in-Docker: the image build and smoke test need a full VM.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The arm64 image is built under QEMU emulation, which compiles the PHP
+    # extensions much more slowly than a native runner.
+    timeout-minutes: 60
     permissions:
       contents: write
       packages: write
@@ -32,6 +34,14 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+
+      # arm64 is emulated on the amd64 runner, so QEMU must be registered
+      # before buildx can target it. The VPS deployment is linux/arm64.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # GHCR only accepts lowercase image names, hence the literal path.
       - name: Sign in to GitHub Container Registry
@@ -47,7 +57,10 @@ jobs:
         with:
           context: .
           file: api/Dockerfile.prod
+          platforms: linux/amd64,linux/arm64
           push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           tags: |
             ghcr.io/aeurias/nadeshiko-cms:${{ github.ref_name }}
             ghcr.io/aeurias/nadeshiko-cms:latest
