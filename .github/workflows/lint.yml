@@ -36,6 +36,11 @@ jobs:
       - name: Check EUPL licence headers (Twig, CSS, shell)
         run: python3 scripts/check-file-headers.py
 
+      # Push rulesets are not available on personal repositories,
+      # so the forbidden paths and file sizes are enforced here.
+      - name: Check blocked paths and file sizes
+        run: bash scripts/check-blocked-paths.sh --tracked
+
       # The src tree is inside the hard limit, so this is a real
       # gate: a new oversized src file fails the build. The tests
       # tree still holds oversized files, so the full check stays a
