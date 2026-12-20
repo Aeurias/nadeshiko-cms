@@ -196,13 +196,33 @@ final class BotBootstrapServiceTest extends TestCase
         $service->collectPlayerbotIdsFromFile($path);
     }
 
-    private function createService(RecordingBotExclusionRepository $repository): BotBootstrapService
+    public function testStaffAccountsAndTheirCharactersAreNeverExcluded(): void
+    {
+        $repository = new RecordingBotExclusionRepository();
+        $authPdo = $this->sqlitePdo();
+        $authPdo->exec('CREATE TABLE account_access (id INTEGER NOT NULL, gmlevel INTEGER NOT NULL, RealmID INTEGER NOT NULL)');
+        // Account 100 is staff; account 300 is a regular player.
+        $authPdo->exec('INSERT INTO account_access (id, gmlevel, RealmID) VALUES (100, 3, -1), (300, 0, -1)');
+        $service = $this->createService($repository, $authPdo);
+
+        self::assertSame(
+            [
+                'llm_characters' => 2,
+                'llm_accounts' => 1,
+                'ahbot_accounts' => 3,
+                'operator_playerbots' => 0,
+            ],
+            $service->preview(),
+        );
+    }
+
+    private function createService(RecordingBotExclusionRepository $repository, ?PDO $authPdo = null): BotBootstrapService
     {
         $pdo = $this->sqlitePdo();
         $this->createSchema($pdo);
         $this->seedRows($pdo);
 
-        return new BotBootstrapService($pdo, $repository);
+        return new BotBootstrapService($pdo, $repository, $authPdo);
     }
 
     private function sqlitePdo(): PDO
