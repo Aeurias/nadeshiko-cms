@@ -558,8 +558,9 @@
 }
 
 /* Inline links: the house pink underline, text kept at the body
-   colour so it reads on both themes. Buttons are excluded. */
-.cms-home a:not(.cms-home__board-button):not(.ui-button) {
+   colour so it reads on both themes. Buttons and the changelog
+   entries, which are cards, are excluded. */
+.cms-home a:not(.cms-home__board-button):not(.ui-button):not(.cms-home__changelog-link) {
     color: inherit;
     text-decoration: underline;
     text-decoration-color: var(--accent-ink);
@@ -567,7 +568,7 @@
     text-underline-offset: 3px;
 }
 
-.cms-home a:not(.cms-home__board-button):not(.ui-button):hover {
+.cms-home a:not(.cms-home__board-button):not(.ui-button):not(.cms-home__changelog-link):hover {
     background: var(--accent-soft);
 }
 
@@ -582,10 +583,35 @@
 }
 
 .cms-home__changelog-item {
-    padding: 16px 20px;
     background: var(--surface-raised);
     border-radius: var(--nd-radius);
     box-shadow: inset 0 0 0 1px var(--border);
+    transition:
+        background-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.cms-home__changelog-item:hover {
+    background: #2d2024;
+    box-shadow: inset 0 0 0 1px var(--nd-pink);
+}
+
+.cms-home__changelog-item:hover
+    :is(.cms-home__changelog-meta, .cms-home__changelog-title, .cms-home__changelog-text) {
+    color: var(--nd-pink);
+}
+
+.cms-home__changelog-link {
+    display: block;
+    padding: 16px 20px;
+    color: inherit;
+    text-decoration: none;
+    border-radius: inherit;
+}
+
+.cms-home__changelog-link:focus-visible {
+    outline: 2px solid var(--nd-pink);
+    outline-offset: 2px;
 }
 
 .cms-home__changelog-meta {

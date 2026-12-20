@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\Announcements\AnnouncementBodyFormatter;
 use App\Announcements\AnnouncementRecord;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -61,7 +62,7 @@ final class AnnouncementListing
     }
 
     /**
-     * @return array{title: string, slug: string, type: string, type_label: string, published_date: string}
+     * @return array{title: string, slug: string, type: string, type_label: string, published_date: string, published_time: string}
      */
     public static function publicItem(AnnouncementRecord $record): array
     {
@@ -71,6 +72,23 @@ final class AnnouncementListing
             'type' => $record->type->value,
             'type_label' => $record->type->label(),
             'published_date' => self::formatDate($record->publishedAt),
+            'published_time' => self::formatDateTime($record->publishedAt),
+        ];
+    }
+
+    /**
+     * The body and optional footer as plain text plus their
+     * formatted, already-escaped HTML, for the public pages.
+     *
+     * @return array{body: string, body_html: string, footer: ?string, footer_html: ?string}
+     */
+    public static function renderedBody(AnnouncementRecord $record): array
+    {
+        return [
+            'body' => $record->body,
+            'body_html' => AnnouncementBodyFormatter::toHtml($record->body),
+            'footer' => $record->footer,
+            'footer_html' => $record->footer === null ? null : AnnouncementBodyFormatter::toHtml($record->footer),
         ];
     }
 
@@ -80,10 +98,12 @@ final class AnnouncementListing
      *     slug: string,
      *     title: string,
      *     body: string,
+     *     footer: string,
      *     type: string,
      *     type_label: string,
      *     published: bool,
      *     published_date: string,
+     *     published_time: string,
      *     status_label: string
      * }
      */
@@ -94,10 +114,12 @@ final class AnnouncementListing
             'slug' => $record->slug,
             'title' => $record->title,
             'body' => $record->body,
+            'footer' => $record->footer ?? '',
             'type' => $record->type->value,
             'type_label' => $record->type->label(),
             'published' => self::isPubliclyVisible($record, $now),
             'published_date' => self::formatDate($record->publishedAt),
+            'published_time' => self::formatDateTime($record->publishedAt),
             'status_label' => self::statusLabel($record->publishedAt, $now),
         ];
     }
@@ -135,5 +157,18 @@ final class AnnouncementListing
         }
 
         return $timestamp->setTimezone(new DateTimeZone('UTC'))->format('j F Y');
+    }
+
+    /**
+     * Exact publish moment for the date tooltips, empty when the
+     * entry has no publish time yet.
+     */
+    private static function formatDateTime(?DateTimeImmutable $timestamp): string
+    {
+        if ($timestamp === null) {
+            return '';
+        }
+
+        return $timestamp->setTimezone(new DateTimeZone('UTC'))->format('j F Y, H:i') . ' UTC';
     }
 }

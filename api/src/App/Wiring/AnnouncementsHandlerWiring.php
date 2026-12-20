@@ -16,6 +16,7 @@ use App\App\Http\AuthPageRenderer;
 use App\App\Http\HttpSupport;
 use App\App\Http\ProfileSessionResolver;
 use App\Auth\AdminAccountRepositoryInterface;
+use App\Auth\AccountRepositoryInterface;
 
 final readonly class AnnouncementsHandlerWiring
 {
@@ -25,6 +26,7 @@ final readonly class AnnouncementsHandlerWiring
         private AnnouncementRepositoryInterface $announcements,
         private HttpSupport $http,
         private AuthPageRenderer $pages,
+        private ?AccountRepositoryInterface $accounts = null,
     ) {
     }
 
@@ -36,6 +38,7 @@ final readonly class AnnouncementsHandlerWiring
             $this->announcements,
             $this->http,
             $this->pages,
+            $this->accounts,
         );
     }
 }
