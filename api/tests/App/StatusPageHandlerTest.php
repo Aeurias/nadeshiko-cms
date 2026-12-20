@@ -105,7 +105,8 @@ final class StatusPageHandlerTest extends TestCase
 
         $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/status'), new Response());
 
-        self::assertSame(OnlinePlayerList::ONLINE_LIMIT, $characters->lastLimit);
+        self::assertSame(OnlinePlayerList::PAGE_SIZE, $characters->lastLimit);
+        self::assertSame(0, $characters->lastOffset);
         self::assertSame(OnlinePlayerList::ONLINE_LIMIT, $templates[0]['data']['online_limit']);
         self::assertSame(
             [[

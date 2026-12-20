@@ -101,7 +101,8 @@ final class HomeHandlerTest extends TestCase
 
         $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/'), new Response());
 
-        self::assertSame(48, $characters->lastLimit);
+        self::assertSame(OnlinePlayerList::PAGE_SIZE, $characters->lastLimit);
+        self::assertSame(0, $characters->lastOffset);
         self::assertSame(48, $templates[0]['data']['online_limit']);
         self::assertSame(
             [[

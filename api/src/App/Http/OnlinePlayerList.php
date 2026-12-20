@@ -28,6 +28,9 @@ final class OnlinePlayerList
 {
     public const int ONLINE_LIMIT = 48;
 
+    /** Page size for collect(); the repository caps a query at 200. */
+    public const int PAGE_SIZE = 200;
+
     private const string WOW_ASSET_PATH = '/assets/img/wow/';
 
     private readonly string $publicDir;
@@ -66,6 +69,39 @@ final class OnlinePlayerList
         }
 
         return $players;
+    }
+
+    /**
+     * Collect up to $limit eligible players by paging the online set.
+     *
+     * The repository orders by level, so excluded bots can fill the
+     * first pages completely; filtering after one limited query would
+     * leave a real player below them invisible. Pages are fetched
+     * until enough eligible rows exist or the online set ends.
+     *
+     * @param callable(int, int): list<CharacterRecord> $fetchPage Receives (limit, offset)
+     *
+     * @return list<array{name: string, level: int, class_id: int, race_id: int, gender: int, class_icon: ?string, race_icon: ?string}>
+     */
+    public function collect(callable $fetchPage, int $limit = self::ONLINE_LIMIT): array
+    {
+        $collected = [];
+        $offset = 0;
+        while (count($collected) < $limit) {
+            $page = $fetchPage(self::PAGE_SIZE, $offset);
+            if ($page === []) {
+                break;
+            }
+
+            $collected = array_merge($collected, $this->players($page));
+            if (count($page) < self::PAGE_SIZE) {
+                break;
+            }
+
+            $offset += count($page);
+        }
+
+        return array_slice($collected, 0, $limit);
     }
 
     /**
