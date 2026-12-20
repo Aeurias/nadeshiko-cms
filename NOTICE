@@ -1,0 +1,96 @@
+Nadeshiko's CMS (repository slug nadeshiko-cms)
+
+Copyright (c) 2026 Nadeshiko (nadeshiko.cc)
+
+Licence
+
+This project is licensed under the European Union Public Licence (EUPL), version 1.2.
+
+The full licence text is in the `LICENSE` file in this repository. If there is any difference between this notice and that file, the `LICENSE` file wins.
+
+How to apply this licence to source files
+
+For each new source file, put the copyright notice for that file first. Put the notice below immediately after it:
+
+    Licensed under the EUPL
+
+For files that carry a short header, use this standard wording:
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the European Union Public Licence, version 1.2.
+
+    You may obtain a copy of the Licence at:
+    https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32017D0863
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the Licence is distributed on an "AS IS" basis,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the Licence for the specific language governing permissions and
+    limitations under the Licence.
+
+The copyright line for each file is `Copyright (c) 2026 Nadeshiko` (the brand is the copyright holder; no legal name is published).
+
+Contributions
+
+Contributions are accepted on the same terms as this project: EUPL-1.2 ('inbound equals outbound'). By contributing, you agree that your contribution is licensed under those terms. See the contribution notes in `README.md` and `docs/licensing.md`.
+
+Third-party material
+
+This section records material that did not start in this repository. Keep it up to date whenever such material is added.
+
+(a) Fonts
+
+- Inter, variable font in latin and latin-ext subsets (`public/assets/fonts/inter-latin-variable.woff2`, `inter-latin-ext-variable.woff2`).
+- Cinzel and Cinzel Decorative (`cinzel-400.woff2`, `cinzel-decorative-700.woff2`) and Crimson Pro (`crimson-pro-400.woff2`, `crimson-pro-italic-400.woff2`) for the realm-facing typography.
+- Upstream authors: Rasmus Andersson (rsms/inter), the Cinzel Project Authors and the Crimson Pro Project Authors. Licence: SIL Open Font License 1.1, which permits bundling with this project. The full text is in `public/assets/fonts/OFL.txt` and the per-font copyright lines are in `public/assets/fonts/LICENSES.md`.
+- Deliberately excluded: the personal-use-only script font some deployments use for their wordmark. Do not add a font to this repository until its licence allows that use.
+
+Fonts keep their own licence terms.
+
+(b) World of Warcraft art
+
+- Placeholder class and race icons, character art, banner backgrounds and panorama backdrops under `public/assets/img/wow/` (WebP and JPEG). The five panorama images are by Piotr Swigut.
+- World of Warcraft is a trademark of Blizzard Entertainment, Inc. The art is from the game client and community Wiki sources and is not covered by the EUPL. It ships watermarked as replaceable template material; a deployment replaces it with its own art. See `public/assets/img/wow/README.md`.
+
+(c) Dependencies
+
+Dependencies brought in by a package manager keep their own licences. Listing a dependency here does not relicense it under the EUPL.
+
+PHP dependencies are inventoried from `api/composer.lock`. The lockfile holds 164 packages: 57 production and 107 development. By licence, that is MIT for 121 packages, BSD-3-Clause for 36, Apache-2.0 for 4 development packages, ISC for 2 development packages, and OSL-3.0 for 1 development package (`netresearch/jsonmapper`, a transitive dependency). Every locked package carries exactly one licence field. The OSL-3.0 development package is the one copyleft entry and must be checked against the EUPL before any distribution that includes it; see `docs/licensing.md` for the compatibility note. Re-run the count whenever the lockfile changes.
+
+Top-level direct dependencies and their licences:
+
+    Production
+      slim/slim              4.16.1   MIT
+      slim/psr7              1.8.2    MIT
+      slim/twig-view         3.4.1    MIT
+      twig/twig              v3.31.1  BSD-3-Clause
+      league/oauth2-google   5.0.0    MIT
+      web-auth/webauthn-lib  5.3.19   MIT
+
+    Development
+      deptrac/deptrac                      4.7.3   MIT
+      friendsofphp/php-cs-fixer            v3.95.33  MIT
+      phpmd/phpmd                          3.0.0   BSD-3-Clause
+      phpunit/phpunit                      13.5.2  BSD-3-Clause
+      phpstan/phpstan                      2.4.0   MIT
+      phpstan/phpstan-deprecation-rules    2.0.7   MIT
+      phpstan/phpstan-strict-rules         2.1.3   MIT
+
+All other locked packages are transitive dependencies of the packages above. Their aggregate licences are counted in the totals above.
+
+- JavaScript dependencies: [PLACEHOLDER — no `package.json` or JavaScript lockfile exists in this repository yet, so none is inventoried here]
+
+Before adding a dependency, check that its licence can be combined with distribution under the EUPL. Update this inventory from the updated lockfile, and record anything unusual here.
+
+Compatibility note
+
+The EUPL (Article 5 and its appendix) lists certain other free licences as compatible, including the GNU General Public Licence (GPL) family and the GNU Affero General Public Licence (AGPL) family.
+
+That compatibility works one way in practice. You may combine this EUPL-licensed code with compatible GPL or AGPL code, but the combined work must then be distributed under the compatible licence that governs the combination. In particular, if code is combined with AGPL-licensed code, the combined work must be distributed under the AGPL. You cannot distribute such a combined work under the EUPL alone.
+
+See Article 5 and the appendix in the `LICENSE` file for the full list, and see `docs/licensing.md` for a plain summary.
+
+Trademarks and other rights
+
+Licence permission for copyright material does not grant rights in any trademarks. The EUPL (Article 5, Legal Protection) grants no permission to use the trade names, trademarks, service marks or name of the Licensor, except for reasonable and customary use in describing the origin of the work and reproducing the copyright notice. The project reserves the domain and GitHub name; UK and EU trademark filing is deferred until the public name is settled and in use. See `docs/licensing.md`.

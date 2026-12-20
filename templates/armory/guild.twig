@@ -1,0 +1,113 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Armory guild roster page.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - guild_id (required int when rendered by the handler):
+      shown in the 'Guild #{guild_id}' heading. The characters
+      database has a guild table with a name, but the character
+      repository has no guild name method yet, so this page uses
+      the id only. Do not invent a name here.
+    - members (optional list of maps): one map per visible
+      member, bot-excluded members already filtered out by the
+      handler. Each map may carry these keys:
+      - guid (optional int): used to link the name to
+        '/armory/character/{guid}'. A missing guid renders the
+        name as plain text.
+      - name (optional string): shown in the Character column.
+        A missing or blank value shows 'Unknown character'.
+      - level (optional string or number): shown in the Level
+        column. A missing or blank value shows 'Unknown'.
+      - class_name (optional string): shown in the Class column.
+        The handler maps the stored class id to its 3.3.5a name.
+        A missing or blank value shows 'Unknown'.
+      - race_name (optional string): shown in the Race column.
+        The handler maps the stored race id to its 3.3.5a name.
+        A missing or blank value shows 'Unknown'.
+      - online (optional bool): true renders 'Online', anything
+        else renders 'Offline'.
+      - guild_rank (optional int|null): the member's guild rank.
+        A set value renders 'Rank N'; a missing or null value
+        renders an em dash.
+    - guild_depth (optional map): null unless a guild_depth
+      snapshot row exists for this guild. When set it carries
+      tier_name, character_name and achieved_at (nullable).
+      The template labels it as current-member depth.
+    - flash and errors are handled by layout/base.twig and are
+      not set here.
+
+    Follow-up: add a guild name method to the character
+    repository and replace the id heading with the guild name.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Guild #{{ guild_id|default('') }}{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-armory-page">
+        <section class="cms-auth-card cms-armory-card" aria-labelledby="armory-guild-heading">
+            {% set guild_identifier = guild_id|default('') %}
+            {% set members_list = members|default([]) %}
+
+            <a class="cms-back" href="/armory/search">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <h1 class="cms-auth-card__title" id="armory-guild-heading">Guild #{{ guild_identifier }}</h1>
+
+            {% if members_list is empty %}
+                <p class="cms-armory-guild-empty">This guild has no members to show right now.</p>
+            {% else %}
+                <p class="cms-auth-message">{{ members_list|length }} {{ members_list|length == 1 ? 'member' : 'members' }} shown on this roster.</p>
+
+                {% if guild_depth|default(null) is not null %}
+                    <p class="cms-auth-message">Guild depth (current members): {{ guild_depth.tier_name }} — reached by {{ guild_depth.character_name }}{% if guild_depth.achieved_at is not null %} on {{ guild_depth.achieved_at }}{% endif %}.</p>
+                {% endif %}
+
+                <div class="cms-table-wrap">
+                    <table class="cms-armory-guild-table">
+                        <caption class="cms-armory-guild-table__caption">Guild members</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Character</th>
+                                <th scope="col">Level</th>
+                                <th scope="col">Class</th>
+                                <th scope="col">Race</th>
+                                <th scope="col">Rank</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for member in members_list %}
+                                {% set member_name = (member.name|default('')|trim) is not empty ? member.name : 'Unknown character' %}
+                                {% set member_level = (((member.level|default('')) ~ '')|trim) is not empty ? member.level : 'Unknown' %}
+                                {% set class_label = (member.class_name|default('')|trim) is not empty ? member.class_name : 'Unknown' %}
+                                {% set race_label = (member.race_name|default('')|trim) is not empty ? member.race_name : 'Unknown' %}
+                                {% set member_rank = member.guild_rank|default(null) %}
+                                <tr class="cms-armory-guild-row">
+                                    <th scope="row">
+                                        {% if (member.guid|default('') ~ '')|trim is not empty %}
+                                            <a href="/armory/character/{{ member.guid }}">{{ member_name }}</a>
+                                        {% else %}
+                                            {{ member_name }}
+                                        {% endif %}
+                                    </th>
+                                    <td>{{ member_level }}</td>
+                                    <td>{{ class_label }}</td>
+                                    <td>{{ race_label }}</td>
+                                    <td>{{ member_rank is not null ? 'Rank ' ~ member_rank : '—' }}</td>
+                                    <td>{{ member.online|default(false) ? 'Online' : 'Offline' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

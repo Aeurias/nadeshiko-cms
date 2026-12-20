@@ -1,0 +1,48 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public announcement detail page.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - announcement (optional map): the published entry. Each
+      key may carry:
+      - title (string): shown as the heading.
+      - type_label (optional string): 'Announcement' or
+        'Changelog', shown with the date.
+      - published_date (optional string): handler-formatted
+        date, shown as given.
+      - body (optional string): plain text body. Rendered
+        escaped as text, never as HTML. Line breaks collapse
+        in this version; paragraph splitting is a later step.
+    - flash and errors are handled by layout/base.twig and are
+      not set here.
+
+    Handler contract, for the route wiring outside this task:
+    - GET /announcements/{slug} renders this page for a
+      published entry. A draft, a scheduled entry and a
+      missing slug all answer with the same JSON 404 instead
+      of this page.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ announcement.title|default('Announcement') }} - {{ brand_name|default('Your Realm') }}{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page">
+        <section class="cms-auth-card" aria-labelledby="announcement-heading">
+            {% set entry = announcement|default({}) %}
+
+            <h1 class="cms-auth-card__title" id="announcement-heading">{{ entry.title|default('Announcement') }}</h1>
+
+            <p class="cms-auth-message">{{ entry.type_label|default('Announcement') }} · {{ entry.published_date|default('') }}</p>
+
+            <div>{{ entry.body|default('') }}</div>
+
+            <p class="cms-auth-alt"><a href="/announcements">Back to announcements</a></p>
+        </section>
+    </div>
+{% endblock %}

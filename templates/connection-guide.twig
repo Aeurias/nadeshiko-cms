@@ -1,0 +1,114 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Player connection guide.
+
+    Variables contract:
+    - brand_name (optional): supplied by the layout context and shown
+      in the page title. The layout default applies when it is absent.
+    - realmlist_host (optional string): the realm host to show in the
+      realmlist.wtf line. The handler must supply this value from
+      deployment settings. Never hardcode a real realmlist host in
+      this template. The fallback below is a neutral example only.
+    - flash and errors are handled by layout/base.twig and are not
+      set here.
+
+    Route and handler wiring for this template, including the
+    settings lookup for realmlist_host, is a follow-up outside
+    this task.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - How to connect{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page">
+        <article class="cms-auth-card cms-auth-card--wide cms-guide" aria-labelledby="connection-guide-heading">
+            <h1 class="cms-auth-card__title" id="connection-guide-heading">How to connect</h1>
+
+            <div class="cms-page__body">
+                <section class="cms-guide-section" aria-labelledby="what-you-need-heading">
+                    <h2 class="cms-guide-section__title" id="what-you-need-heading">What you need</h2>
+
+                    <p>You need your own 3.3.5a client. This site does not distribute game clients.</p>
+
+                    <ul>
+                        <li>A World of Warcraft 3.3.5a client, build 12340.</li>
+                        <li>A game account on this site, as described under First login below.</li>
+                    </ul>
+                </section>
+
+                <section class="cms-guide-section" aria-labelledby="steps-heading">
+                    <h2 class="cms-guide-section__title" id="steps-heading">Steps</h2>
+
+                    <ol>
+                        <li>
+                            Open your World of Warcraft folder, then open the <code>Data</code> folder,
+                            then open the folder for your locale. For example, the folder may be
+                            <code>Data\enGB</code>.
+                        </li>
+                        <li>Open <code>realmlist.wtf</code> in a text editor.</li>
+                        <li>
+                            Replace the first line of the file with this line:
+                            <pre class="cms-guide-code"><code id="realmlist-line">set realmlist {{ realmlist_host|default('wow.example.com') }}</code></pre>
+                            <button class="ui-button" id="copy-realmlist" type="button">Copy realmlist line</button>
+                            <script src="/assets/js/copy-realmlist.js" defer></script>
+                        </li>
+                        <li>Save the file and close the editor.</li>
+                    </ol>
+                </section>
+
+                <section class="cms-guide-section" aria-labelledby="delete-cache-heading">
+                    <h2 class="cms-guide-section__title" id="delete-cache-heading">Delete the Cache folder</h2>
+
+                    <p>
+                        Before your first login, delete the <code>Cache</code> folder in your
+                        World of Warcraft folder. Keep the <code>Interface</code> and
+                        <code>AddOns</code> folders. Your add-ons live there, and you do not
+                        need to remove them.
+                    </p>
+                </section>
+
+                <section class="cms-guide-section" aria-labelledby="first-login-heading">
+                    <h2 class="cms-guide-section__title" id="first-login-heading">First login</h2>
+
+                    <p>
+                        Start the game and sign in with the username and password for your
+                        game account. If you do not have an account yet,
+                        <a href="/auth/register">register for a game account on this site</a>
+                        first, then use the same username and password in the game.
+                    </p>
+                </section>
+
+                <section class="cms-guide-section" aria-labelledby="troubleshooting-heading">
+                    <h2 class="cms-guide-section__title" id="troubleshooting-heading">Troubleshooting</h2>
+
+                    <ul>
+                        <li>
+                            The realm list keeps loading again: check that you edited
+                            <code>realmlist.wtf</code> in the correct locale folder under
+                            <code>Data</code>, such as <code>Data\enGB</code>, and that the
+                            first line is the line shown under Steps above.
+                        </li>
+                        <li>
+                            You are stuck at 'Success': the server may be down or
+                            misconfigured. Check again later, or contact the server team
+                            if the problem continues.
+                        </li>
+                        <li>
+                            You get a wrong password message: use the username and password
+                            for your game account. Game passwords are limited to 16 characters.
+                        </li>
+                        <li>
+                            Antivirus software or a firewall may block the connection.
+                            Allow the game through your firewall, and check that ports
+                            <code>3724</code> and <code>8085</code> are not blocked.
+                        </li>
+                    </ul>
+                </section>
+            </div>
+        </article>
+    </div>
+{% endblock %}

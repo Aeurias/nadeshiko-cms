@@ -1,0 +1,1027 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Admin site settings page.
+
+    Variables contract (flat underscore names, supplied by
+    AdminSettingsHandler::show):
+    - csrf_token (string): posted as '_csrf'.
+    - home_changelog_display (string): full, title or hidden.
+    - registration_enabled,
+      oauth_<provider>_enabled, tool_<name>_enabled (bool):
+      checkbox state. <provider> is one of google, github,
+      discord, steam, facebook, x, linkedin, gitlab,
+      bitbucket, slack or authentik. <name> is one of rename,
+      customise, racechange or deletedrestore.
+    - mail_transport, mail_smtp_host, mail_smtp_encryption,
+      mail_smtp_username, mail_from_address, mail_from_name,
+      turnstile_site_key, turnstile_expected_hostname, realm_name,
+      realm_display_name, realm_game_version, home_tagline,
+      realm_realmlist_host, oauth_<provider>_client_id,
+      oauth_authentik_issuer_url (string):
+      plain text or select values.
+    - mail_smtp_port (int or null): blank means unset.
+    - session_idle_seconds, session_absolute_seconds,
+      retention_security_event_days, realm_probe_auth_port,
+      realm_probe_world_port, realm_status_cache_seconds (int).
+    - mail_smtp_password_configured,
+      turnstile_secret_key_configured,
+      oauth_<provider>_client_secret_configured (bool): whether a
+      secret is stored. Secret values are never passed to this
+      template; a blank password field keeps the stored value.
+
+    Layout: one multipart form carries every field, including the
+    branding uploads, so one save writes the whole page even though
+    only one tab is visible. The tab bar is a set of in-page anchors
+    that the script below upgrades to tabs; without JavaScript every
+    panel stays visible and the anchors still work.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Site settings{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-admin-page">
+        <section class="cms-auth-card cms-admin-card" aria-labelledby="admin-settings-heading">
+            <h1 class="cms-admin-card__title" id="admin-settings-heading">Site settings</h1>
+
+            <p class="cms-admin-lead">Change the site configuration. Secret values are never shown; leave a secret field blank to keep its current value.</p>
+
+            <form class="cms-admin-settings-form" method="post" action="/admin/settings" enctype="multipart/form-data">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+
+                <nav class="cms-admin-tabs" data-settings-tabs aria-label="Settings sections">
+                    <a class="cms-admin-tab is-active" id="settings-tab-general" href="#settings-general">General</a>
+                    <a class="cms-admin-tab" id="settings-tab-design" href="#settings-design">Design</a>
+                    <a class="cms-admin-tab" id="settings-tab-captcha" href="#settings-captcha">Captcha</a>
+                    <a class="cms-admin-tab" id="settings-tab-mail" href="#settings-mail">Mail</a>
+                    <a class="cms-admin-tab" id="settings-tab-oauth" href="#settings-oauth">OAuth</a>
+                    <a class="cms-admin-tab" id="settings-tab-misc" href="#settings-misc">Misc</a>
+                    <a class="cms-admin-tab" id="settings-tab-branding" href="#settings-branding">Branding</a>
+                </nav>
+
+                <div class="cms-admin-panel" id="settings-general" data-settings-panel>
+                    <section class="cms-admin-section" aria-labelledby="settings-general-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-general-heading">General</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <label class="cms-admin-switch" for="registration_enabled">
+                                <span class="cms-admin-switch__text">
+                                    <span class="cms-admin-switch__label">Registration enabled</span>
+                                    <span class="cms-admin-switch__hint">Allow new accounts to sign up.</span>
+                                </span>
+                                <input class="cms-admin-switch__input" id="registration_enabled" name="registration_enabled" type="checkbox" value="1"{% if registration_enabled ?? false %} checked{% endif %}>
+                                <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-realm-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-realm-heading">Realm</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <div class="cms-admin-grid">
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="realm_name">Realm name</label>
+                                    <input class="cms-admin-input" id="realm_name" name="realm_name" type="text" value="{{ realm_name|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="realm_display_name">Website name (wordmark)</label>
+                                    <input class="cms-admin-input" id="realm_display_name" name="realm_display_name" type="text" value="{{ realm_display_name|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="realm_game_version">Game version</label>
+                                    <input class="cms-admin-input" id="realm_game_version" name="realm_game_version" type="text" value="{{ realm_game_version|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="home_tagline">Home tagline</label>
+                                    <input class="cms-admin-input" id="home_tagline" name="home_tagline" type="text" value="{{ home_tagline|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="realm_realmlist_host">Realmlist host</label>
+                                    <input class="cms-admin-input" id="realm_realmlist_host" name="realm_realmlist_host" type="text" value="{{ realm_realmlist_host|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="realm_probe_auth_port">Realm probe auth port</label>
+                                    <input class="cms-admin-input" id="realm_probe_auth_port" name="realm_probe_auth_port" type="number" min="1" max="65535" step="1" value="{{ realm_probe_auth_port|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="realm_probe_world_port">Realm probe world port</label>
+                                    <input class="cms-admin-input" id="realm_probe_world_port" name="realm_probe_world_port" type="number" min="1" max="65535" step="1" value="{{ realm_probe_world_port|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field cms-admin-field--wide">
+                                    <label class="cms-admin-label" for="realm_status_cache_seconds">Realm status cache (seconds)</label>
+                                    <input class="cms-admin-input" id="realm_status_cache_seconds" name="realm_status_cache_seconds" type="number" min="1" step="1" value="{{ realm_status_cache_seconds|default('') }}">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-pages-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-pages-heading">Pages</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <p class="cms-admin-hint">Turning a page off makes it answer 404. Header links are controlled separately below. The realm status page always stays on.</p>
+
+                            {% for page in [
+                                { key: 'connect', name: 'Connect guide', field: pages_connect_enabled },
+                                { key: 'announcements', name: 'Announcements', field: pages_announcements_enabled },
+                                { key: 'changelog', name: 'Changelog', field: pages_changelog_enabled },
+                                { key: 'armory', name: 'Armory', field: pages_armory_enabled },
+                                { key: 'boards', name: 'Leaderboards', field: pages_boards_enabled },
+                                { key: 'tools', name: 'Player tools', field: pages_tools_enabled }
+                            ] %}
+                                <label class="cms-admin-switch" for="pages_{{ page.key }}_enabled">
+                                    <span class="cms-admin-switch__text">
+                                        <span class="cms-admin-switch__label">{{ page.name }}</span>
+                                    </span>
+                                    <input class="cms-admin-switch__input" id="pages_{{ page.key }}_enabled" name="pages_{{ page.key }}_enabled" type="checkbox" value="1"{% if page.field ?? true %} checked{% endif %}>
+                                    <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                                </label>
+                            {% endfor %}
+
+                            <label class="cms-admin-switch" for="realm_show_online_count">
+                                <span class="cms-admin-switch__text">
+                                    <span class="cms-admin-switch__label">Online player count</span>
+                                </span>
+                                <input class="cms-admin-switch__input" id="realm_show_online_count" name="realm_show_online_count" type="checkbox" value="1"{% if realm_show_online_count ?? true %} checked{% endif %}>
+                                <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-home-changelog-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M4 5h16M4 10h16M4 15h10M4 20h6"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-home-changelog-heading">Home changelog</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <p class="cms-admin-hint">Choose what the home page shows for the latest published changelog entries.</p>
+                            <div class="cms-admin-radio-group">
+                                <label class="cms-admin-radio" for="home_changelog_display_full">
+                                    <input id="home_changelog_display_full" name="home_changelog_display" type="radio" value="full"{% if home_changelog_display|default('full') == 'full' %} checked{% endif %}>
+                                    Title and description
+                                </label>
+                                <label class="cms-admin-radio" for="home_changelog_display_title">
+                                    <input id="home_changelog_display_title" name="home_changelog_display" type="radio" value="title"{% if home_changelog_display|default('full') == 'title' %} checked{% endif %}>
+                                    Title only
+                                </label>
+                                <label class="cms-admin-radio" for="home_changelog_display_hidden">
+                                    <input id="home_changelog_display_hidden" name="home_changelog_display" type="radio" value="hidden"{% if home_changelog_display|default('full') == 'hidden' %} checked{% endif %}>
+                                    Hidden
+                                </label>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-header-links-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-header-links-heading">Header links</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <p class="cms-admin-hint">Hide a link from the header without turning its page off.</p>
+
+                            {% for link in [
+                                { key: 'connect', name: 'Connect', field: nav_connect_link },
+                                { key: 'armory', name: 'Armory', field: nav_armory_link },
+                                { key: 'boards', name: 'Leaderboards', field: nav_boards_link },
+                                { key: 'changelog', name: 'Changelog', field: nav_changelog_link }
+                            ] %}
+                                <label class="cms-admin-switch" for="nav_{{ link.key }}_link">
+                                    <span class="cms-admin-switch__text">
+                                        <span class="cms-admin-switch__label">{{ link.name }}</span>
+                                    </span>
+                                    <input class="cms-admin-switch__input" id="nav_{{ link.key }}_link" name="nav_{{ link.key }}_link" type="checkbox" value="1"{% if link.field ?? true %} checked{% endif %}>
+                                    <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </section>
+                </div>
+
+                <div class="cms-admin-panel" id="settings-design" data-settings-panel>
+                    {# Admin-chosen overrides of the tokens.css colours. #}
+                    {% include "admin/settings-tokens.twig" %}
+
+                    {% include "admin/settings-appearance.twig" %}
+                </div>
+
+                <div class="cms-admin-panel" id="settings-captcha" data-settings-panel>
+                    <section class="cms-admin-section" aria-labelledby="settings-captcha-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3Z"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-captcha-heading">Cloudflare Turnstile</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <div class="cms-admin-grid">
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="turnstile_site_key">Turnstile site key</label>
+                                    <input class="cms-admin-input" id="turnstile_site_key" name="turnstile_site_key" type="text" value="{{ turnstile_site_key|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="turnstile_expected_hostname">Expected hostname</label>
+                                    <input class="cms-admin-input" id="turnstile_expected_hostname" name="turnstile_expected_hostname" type="text" value="{{ turnstile_expected_hostname|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field cms-admin-field--wide">
+                                    <label class="cms-admin-label" for="turnstile_secret_key">Turnstile secret key</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="turnstile_secret_key" name="turnstile_secret_key" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if turnstile_secret_key_configured ?? false %} aria-describedby="turnstile_secret_key_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="turnstile_secret_key" data-secret-label="Turnstile secret key" aria-controls="turnstile_secret_key" aria-pressed="false" aria-label="Show Turnstile secret key">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if turnstile_secret_key_configured ?? false %}
+                                        <p class="cms-admin-hint" id="turnstile_secret_key_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="cms-admin-panel" id="settings-mail" data-settings-panel>
+                    <section class="cms-admin-section" aria-labelledby="settings-mail-transport-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-mail-transport-heading">Mail transport</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <div class="cms-admin-grid">
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="mail_transport">Mail transport</label>
+                                    <select class="cms-admin-input" id="mail_transport" name="mail_transport">
+                                        <option value=""{% if mail_transport|default('') == '' %} selected{% endif %}>Default</option>
+                                        <option value="null"{% if mail_transport|default('') == 'null' %} selected{% endif %}>None</option>
+                                        <option value="smtp"{% if mail_transport|default('') == 'smtp' %} selected{% endif %}>SMTP</option>
+                                        <option value="log"{% if mail_transport|default('') == 'log' %} selected{% endif %}>Log</option>
+                                        <option value="sendmail"{% if mail_transport|default('') == 'sendmail' %} selected{% endif %}>Sendmail</option>
+                                    </select>
+                                    {% if mail_transport|default('') == '' and (mail_effective.transport|default('')) is not empty %}
+                                        <p class="cms-admin-hint">Currently using {{ mail_effective.transport }} from the environment</p>
+                                    {% endif %}
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="mail_smtp_encryption">SMTP encryption</label>
+                                    <select class="cms-admin-input" id="mail_smtp_encryption" name="mail_smtp_encryption">
+                                        <option value="tls"{% if mail_smtp_encryption|default('tls') == 'tls' %} selected{% endif %}>TLS</option>
+                                        <option value="ssl"{% if mail_smtp_encryption|default('tls') == 'ssl' %} selected{% endif %}>SSL</option>
+                                        <option value="none"{% if mail_smtp_encryption|default('tls') == 'none' %} selected{% endif %}>None</option>
+                                    </select>
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="mail_smtp_host">SMTP host</label>
+                                    <input class="cms-admin-input" id="mail_smtp_host" name="mail_smtp_host" type="text" value="{{ mail_smtp_host|default('') }}" placeholder="{{ mail_effective.smtp_host|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="mail_smtp_port">SMTP port</label>
+                                    <input class="cms-admin-input" id="mail_smtp_port" name="mail_smtp_port" type="number" min="1" max="65535" step="1" value="{{ mail_smtp_port|default('') }}" placeholder="{{ mail_effective.smtp_port|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="mail_smtp_username">SMTP username</label>
+                                    <input class="cms-admin-input" id="mail_smtp_username" name="mail_smtp_username" type="text" value="{{ mail_smtp_username|default('') }}" placeholder="{{ mail_effective.smtp_username|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="mail_smtp_password">SMTP password</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="mail_smtp_password" name="mail_smtp_password" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if mail_smtp_password_configured ?? false %} aria-describedby="mail_smtp_password_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="mail_smtp_password" data-secret-label="SMTP password" aria-controls="mail_smtp_password" aria-pressed="false" aria-label="Show SMTP password">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if mail_smtp_password_configured ?? false %}
+                                        <p class="cms-admin-hint" id="mail_smtp_password_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-mail-sender-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M4 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M18 8h4M20 6v4"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-mail-sender-heading">Sender</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <div class="cms-admin-grid">
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="mail_from_address">From address</label>
+                                    <input class="cms-admin-input" id="mail_from_address" name="mail_from_address" type="text" value="{{ mail_from_address|default('') }}" placeholder="{{ mail_effective.from_address|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="mail_from_name">From name</label>
+                                    <input class="cms-admin-input" id="mail_from_name" name="mail_from_name" type="text" value="{{ mail_from_name|default('') }}" placeholder="{{ mail_effective.from_name|default('') }}" autocomplete="off">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-mail-test-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="m3 11 18-8-8 18-2-7-8-3Z"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-mail-test-heading">Test mail</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <p class="cms-admin-hint">Send a test message to the address stored on your administrator account.</p>
+                            <div class="cms-admin-actions">
+                                <button class="ui-button" type="submit" formaction="/admin/settings/test-mail" formmethod="post">Send test mail</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="cms-admin-panel" id="settings-oauth" data-settings-panel>
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-google-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'google'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-google-heading">Google</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_google_enabled ?? false %}
+                            <input type="hidden" name="oauth_google_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="google">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="google" data-oauth-name="Google" data-oauth-path="/auth/oauth/google/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_google_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="google" data-oauth-name="Google" data-oauth-path="/auth/oauth/google/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="google"{% if not (oauth_google_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_google_client_id">Google client ID</label>
+                                    <input class="cms-admin-input" id="oauth_google_client_id" name="oauth_google_client_id" type="text" value="{{ oauth_google_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_google_client_secret">Google client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_google_client_secret" name="oauth_google_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_google_client_secret_configured ?? false %} aria-describedby="oauth_google_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_google_client_secret" data-secret-label="Google client secret" aria-controls="oauth_google_client_secret" aria-pressed="false" aria-label="Show Google client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_google_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_google_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-google" hidden>
+                        <p>Visit the <a href="https://console.developers.google.com/" target="_blank" rel="noopener noreferrer">Google API Console</a> and create or select the project you want to use.</p><p>Navigate or search <b>Credentials</b>, click on the <b>Create Credentials</b> button and select <b>OAuth client ID</b>. On the Application type select <b>Web Application</b>.</p><p>On <b>Authorized JavaScript origins</b> and <b>Authorized redirect URIs</b> add and use the values below.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-github-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'github'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-github-heading">GitHub</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_github_enabled ?? false %}
+                            <input type="hidden" name="oauth_github_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="github">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="github" data-oauth-name="GitHub" data-oauth-path="/auth/oauth/github/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_github_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="github" data-oauth-name="GitHub" data-oauth-path="/auth/oauth/github/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="github"{% if not (oauth_github_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_github_client_id">GitHub client ID</label>
+                                    <input class="cms-admin-input" id="oauth_github_client_id" name="oauth_github_client_id" type="text" value="{{ oauth_github_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_github_client_secret">GitHub client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_github_client_secret" name="oauth_github_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_github_client_secret_configured ?? false %} aria-describedby="oauth_github_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_github_client_secret" data-secret-label="GitHub client secret" aria-controls="oauth_github_client_secret" aria-pressed="false" aria-label="Show GitHub client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_github_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_github_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-github" hidden>
+                        <p>Visit the <a href="https://github.com/settings/developers" target="_blank" rel="noopener noreferrer">GitHub Developer Dashboard</a>, go to <b>OAuth Apps</b> and click on <b>New OAuth App</b>.</p><p>Enter an <b>Application name</b> (e.g. your panel name), set <b>Homepage URL</b> to your panel url and enter the below url as <b>Authorization callback URL</b>.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-discord-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'discord'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-discord-heading">Discord</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_discord_enabled ?? false %}
+                            <input type="hidden" name="oauth_discord_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="discord">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="discord" data-oauth-name="Discord" data-oauth-path="/auth/oauth/discord/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_discord_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="discord" data-oauth-name="Discord" data-oauth-path="/auth/oauth/discord/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="discord"{% if not (oauth_discord_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_discord_client_id">Discord client ID</label>
+                                    <input class="cms-admin-input" id="oauth_discord_client_id" name="oauth_discord_client_id" type="text" value="{{ oauth_discord_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_discord_client_secret">Discord client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_discord_client_secret" name="oauth_discord_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_discord_client_secret_configured ?? false %} aria-describedby="oauth_discord_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_discord_client_secret" data-secret-label="Discord client secret" aria-controls="oauth_discord_client_secret" aria-pressed="false" aria-label="Show Discord client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_discord_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_discord_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-discord" hidden>
+                        <p>Visit the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener noreferrer">Discord Developer Portal</a> and click on <b>New Application</b>. Enter a <b>Name</b> (e.g. your panel name) and click on <b>Create</b>.</p><p>Copy the <b>Client ID</b> and the <b>Client Secret</b> from the OAuth2 tab, you will need them in the final step.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-steam-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'steam'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-steam-heading">Steam</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_steam_enabled ?? false %}
+                            <input type="hidden" name="oauth_steam_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="steam">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="steam" data-oauth-name="Steam" data-oauth-path="/auth/oauth/steam/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_steam_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="steam" data-oauth-name="Steam" data-oauth-path="/auth/oauth/steam/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="steam"{% if not (oauth_steam_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_steam_realm">Steam realm URL</label>
+                                    <input class="cms-admin-input" id="oauth_steam_realm" name="oauth_steam_realm" type="text" value="{{ oauth_steam_realm|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_steam_return_to">Steam return URL</label>
+                                    <input class="cms-admin-input" id="oauth_steam_return_to" name="oauth_steam_return_to" type="text" value="{{ oauth_steam_return_to|default('') }}" autocomplete="off">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-steam" hidden>
+                        <p>Steam signs users in with OpenID 2.0, not OAuth 2.0. There is no application to register and no Web API key to generate, so ignore the Steam Web API key page.</p><p>Continue to the next step and enter your site's root URL as the <b>Steam realm URL</b>, using the callback URL below as the <b>Steam return URL</b>.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-facebook-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'facebook'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-facebook-heading">Facebook</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_facebook_enabled ?? false %}
+                            <input type="hidden" name="oauth_facebook_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="facebook">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="facebook" data-oauth-name="Facebook" data-oauth-path="/auth/oauth/facebook/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_facebook_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="facebook" data-oauth-name="Facebook" data-oauth-path="/auth/oauth/facebook/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="facebook"{% if not (oauth_facebook_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_facebook_client_id">Facebook client ID</label>
+                                    <input class="cms-admin-input" id="oauth_facebook_client_id" name="oauth_facebook_client_id" type="text" value="{{ oauth_facebook_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_facebook_client_secret">Facebook client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_facebook_client_secret" name="oauth_facebook_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_facebook_client_secret_configured ?? false %} aria-describedby="oauth_facebook_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_facebook_client_secret" data-secret-label="Facebook client secret" aria-controls="oauth_facebook_client_secret" aria-pressed="false" aria-label="Show Facebook client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_facebook_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_facebook_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-facebook" hidden>
+                        <p>Visit the <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener noreferrer">Facebook Developer Dashboard</a> and select or create a new app you will use for authentication. Make sure to have "Authenticate and request data from users with Facebook Login" as one of the Use Cases.</p><p>Once selected go to <b>Use Cases</b> and customize "Authenticate and request data from users with Facebook Login", from there go to <b>Settings</b> and add <b>Valid OAuth Redirect URIs</b> using the value below.</p><p>To obtain the OAuth values go to <b>App Settings &gt; Basic</b>.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-x-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'x'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-x-heading">X</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_x_enabled ?? false %}
+                            <input type="hidden" name="oauth_x_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="x">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="x" data-oauth-name="X" data-oauth-path="/auth/oauth/x/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_x_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="x" data-oauth-name="X" data-oauth-path="/auth/oauth/x/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="x"{% if not (oauth_x_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_x_client_id">X client ID</label>
+                                    <input class="cms-admin-input" id="oauth_x_client_id" name="oauth_x_client_id" type="text" value="{{ oauth_x_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_x_client_secret">X client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_x_client_secret" name="oauth_x_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_x_client_secret_configured ?? false %} aria-describedby="oauth_x_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_x_client_secret" data-secret-label="X client secret" aria-controls="oauth_x_client_secret" aria-pressed="false" aria-label="Show X client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_x_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_x_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-x" hidden>
+                        <p>Visit the <a href="https://developer.x.com/en/portal/dashboard" target="_blank" rel="noopener noreferrer">X Developer Dashboard</a> and create or select the project app you want to use.</p><p>Go to the app's settings and set up <b>User authentication</b> if not yet. Make sure to select <b>Web App</b> as the type of app.</p><p>For the <b>Callback URI / Redirect URL</b> and <b>Website URL</b> set it using the value below.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-linkedin-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'linkedin'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-linkedin-heading">LinkedIn</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_linkedin_enabled ?? false %}
+                            <input type="hidden" name="oauth_linkedin_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="linkedin">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="linkedin" data-oauth-name="LinkedIn" data-oauth-path="/auth/oauth/linkedin/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_linkedin_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="linkedin" data-oauth-name="LinkedIn" data-oauth-path="/auth/oauth/linkedin/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="linkedin"{% if not (oauth_linkedin_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_linkedin_client_id">LinkedIn client ID</label>
+                                    <input class="cms-admin-input" id="oauth_linkedin_client_id" name="oauth_linkedin_client_id" type="text" value="{{ oauth_linkedin_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_linkedin_client_secret">LinkedIn client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_linkedin_client_secret" name="oauth_linkedin_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_linkedin_client_secret_configured ?? false %} aria-describedby="oauth_linkedin_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_linkedin_client_secret" data-secret-label="LinkedIn client secret" aria-controls="oauth_linkedin_client_secret" aria-pressed="false" aria-label="Show LinkedIn client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_linkedin_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_linkedin_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-linkedin" hidden>
+                        <p><a href="https://www.linkedin.com/developers/apps/new" target="_blank" rel="noopener noreferrer">Create</a> or <a href="https://www.linkedin.com/developers/apps" target="_blank" rel="noopener noreferrer">select</a> the one you will be using for authentication.</p><p>Select the <b>Auth</b> tab and set <b>Authorized redirect URLs for your app</b> to the value below.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-gitlab-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'gitlab'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-gitlab-heading">GitLab</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_gitlab_enabled ?? false %}
+                            <input type="hidden" name="oauth_gitlab_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="gitlab">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="gitlab" data-oauth-name="GitLab" data-oauth-path="/auth/oauth/gitlab/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_gitlab_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="gitlab" data-oauth-name="GitLab" data-oauth-path="/auth/oauth/gitlab/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="gitlab"{% if not (oauth_gitlab_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_gitlab_client_id">GitLab client ID</label>
+                                    <input class="cms-admin-input" id="oauth_gitlab_client_id" name="oauth_gitlab_client_id" type="text" value="{{ oauth_gitlab_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_gitlab_client_secret">GitLab client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_gitlab_client_secret" name="oauth_gitlab_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_gitlab_client_secret_configured ?? false %} aria-describedby="oauth_gitlab_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_gitlab_client_secret" data-secret-label="GitLab client secret" aria-controls="oauth_gitlab_client_secret" aria-pressed="false" aria-label="Show GitLab client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_gitlab_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_gitlab_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-gitlab" hidden>
+                        <p>Check out the <a href="https://docs.gitlab.com/integration/oauth_provider/" target="_blank" rel="noopener noreferrer">Gitlab docs</a> on how to create the oauth app.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-bitbucket-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'bitbucket'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-bitbucket-heading">Bitbucket</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_bitbucket_enabled ?? false %}
+                            <input type="hidden" name="oauth_bitbucket_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="bitbucket">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="bitbucket" data-oauth-name="Bitbucket" data-oauth-path="/auth/oauth/bitbucket/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_bitbucket_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="bitbucket" data-oauth-name="Bitbucket" data-oauth-path="/auth/oauth/bitbucket/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="bitbucket"{% if not (oauth_bitbucket_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_bitbucket_client_id">Bitbucket client ID</label>
+                                    <input class="cms-admin-input" id="oauth_bitbucket_client_id" name="oauth_bitbucket_client_id" type="text" value="{{ oauth_bitbucket_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_bitbucket_client_secret">Bitbucket client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_bitbucket_client_secret" name="oauth_bitbucket_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_bitbucket_client_secret_configured ?? false %} aria-describedby="oauth_bitbucket_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_bitbucket_client_secret" data-secret-label="Bitbucket client secret" aria-controls="oauth_bitbucket_client_secret" aria-pressed="false" aria-label="Show Bitbucket client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_bitbucket_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_bitbucket_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-bitbucket" hidden>
+                        <p>Visit the <a href="https://support.atlassian.com/bitbucket-cloud/docs/use-oauth-on-bitbucket-cloud" target="_blank" rel="noopener noreferrer">Bitbucket OAuth Documentation</a> and follow the steps in <b>Create a consumer</b>.</p><p>For the <b>Callback URL</b> use the value below.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-slack-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'slack'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-slack-heading">Slack</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_slack_enabled ?? false %}
+                            <input type="hidden" name="oauth_slack_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="slack">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="slack" data-oauth-name="Slack" data-oauth-path="/auth/oauth/slack/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_slack_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="slack" data-oauth-name="Slack" data-oauth-path="/auth/oauth/slack/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="slack"{% if not (oauth_slack_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_slack_client_id">Slack client ID</label>
+                                    <input class="cms-admin-input" id="oauth_slack_client_id" name="oauth_slack_client_id" type="text" value="{{ oauth_slack_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_slack_client_secret">Slack client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_slack_client_secret" name="oauth_slack_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_slack_client_secret_configured ?? false %} aria-describedby="oauth_slack_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_slack_client_secret" data-secret-label="Slack client secret" aria-controls="oauth_slack_client_secret" aria-pressed="false" aria-label="Show Slack client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_slack_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_slack_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-slack" hidden>
+                        <p><a href="https://api.slack.com/apps?new_app=1" target="_blank" rel="noopener noreferrer">Create</a> a slack app or <a href="https://api.slack.com/apps" target="_blank" rel="noopener noreferrer">select</a> the one you will be using for authentication.</p><p>Navigate to the <b>OAuth &amp; Permissions</b> section and configure the <b>Redirect URL</b> using the value below.</p>
+                    </div>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-oauth-authentik-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                {{ include('admin/_provider-icon.twig', {provider: 'authentik'}) }}
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-oauth-authentik-heading">Authentik</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            {% if oauth_authentik_enabled ?? false %}
+                            <input type="hidden" name="oauth_authentik_enabled" value="1">
+                            <button class="ui-button cms-admin-disable" type="button" data-oauth-disable="authentik">Disable</button>
+                            <button class="cms-admin-setup-link" type="button" data-oauth-setup="authentik" data-oauth-name="Authentik" data-oauth-path="/auth/oauth/authentik/callback">Setup instructions</button>
+                            {% else %}
+                            <input type="hidden" name="oauth_authentik_enabled" value="0">
+                            <button class="ui-button cms-admin-enable" type="button" data-oauth-setup="authentik" data-oauth-name="Authentik" data-oauth-path="/auth/oauth/authentik/callback">Enable</button>
+                            {% endif %}
+
+                            <div class="cms-admin-grid" data-oauth-config="authentik"{% if not (oauth_authentik_enabled ?? false) %} hidden{% endif %}>
+                                <div class="cms-admin-field cms-admin-field--wide">
+                                    <label class="cms-admin-label" for="oauth_authentik_issuer_url">Authentik issuer URL</label>
+                                    <input class="cms-admin-input" id="oauth_authentik_issuer_url" name="oauth_authentik_issuer_url" type="text" value="{{ oauth_authentik_issuer_url|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_authentik_client_id">Authentik client ID</label>
+                                    <input class="cms-admin-input" id="oauth_authentik_client_id" name="oauth_authentik_client_id" type="text" value="{{ oauth_authentik_client_id|default('') }}" autocomplete="off">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="oauth_authentik_client_secret">Authentik client secret</label>
+                                    <div class="cms-admin-secret">
+                                        <input class="cms-admin-input" id="oauth_authentik_client_secret" name="oauth_authentik_client_secret" type="password" value="" placeholder="Leave blank to keep current value" autocomplete="new-password"{% if oauth_authentik_client_secret_configured ?? false %} aria-describedby="oauth_authentik_client_secret_hint"{% endif %}>
+                                        <button class="cms-admin-secret__toggle" type="button" data-secret-toggle="oauth_authentik_client_secret" data-secret-label="Authentik client secret" aria-controls="oauth_authentik_client_secret" aria-pressed="false" aria-label="Show Authentik client secret">
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--show" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                            <svg class="cms-admin-icon cms-admin-secret__icon cms-admin-secret__icon--hide" viewBox="0 0 24 24" focusable="false"><path d="M3 3l18 18"/><path d="M10.6 5.2A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.2 4.3"/><path d="M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                                        </button>
+                                    </div>
+                                    {% if oauth_authentik_client_secret_configured ?? false %}
+                                        <p class="cms-admin-hint" id="oauth_authentik_client_secret_hint">Configured — leave blank to keep</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div id="oauth-instructions-authentik" hidden>
+                        <p>On your Authentik dashboard select <b>Applications</b>, then select <b>Create with Provider</b>.</p><p>On the creation step select <b>OAuth2/OpenID Provider</b> and on the configure step set <b>Redirect URIs/Origins</b> to the value below.</p>
+                    </div>
+                </div>
+
+                <div class="cms-admin-panel" id="settings-misc" data-settings-panel>
+                    <section class="cms-admin-section" aria-labelledby="settings-sessions-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-sessions-heading">Sessions and retention</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <div class="cms-admin-grid">
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="session_idle_seconds">Session idle timeout (seconds)</label>
+                                    <input class="cms-admin-input" id="session_idle_seconds" name="session_idle_seconds" type="number" min="1" step="1" value="{{ session_idle_seconds|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="session_absolute_seconds">Session absolute timeout (seconds)</label>
+                                    <input class="cms-admin-input" id="session_absolute_seconds" name="session_absolute_seconds" type="number" min="1" step="1" value="{{ session_absolute_seconds|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field cms-admin-field--wide">
+                                    <label class="cms-admin-label" for="retention_security_event_days">Security event retention (days)</label>
+                                    <input class="cms-admin-input" id="retention_security_event_days" name="retention_security_event_days" type="number" min="1" step="1" value="{{ retention_security_event_days|default('') }}">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-tools-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77 -3.77a6 6 0 0 1 -7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1 -3 -3l6.91 -6.91a6 6 0 0 1 7.94 -7.94l-3.76 3.76z"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-tools-heading">Player tools</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <label class="cms-admin-switch" for="tool_rename_enabled">
+                                <span class="cms-admin-switch__text">
+                                    <span class="cms-admin-switch__label">Rename enabled</span>
+                                </span>
+                                <input class="cms-admin-switch__input" id="tool_rename_enabled" name="tool_rename_enabled" type="checkbox" value="1"{% if tool_rename_enabled ?? false %} checked{% endif %}>
+                                <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                            </label>
+
+                            <label class="cms-admin-switch" for="tool_customise_enabled">
+                                <span class="cms-admin-switch__text">
+                                    <span class="cms-admin-switch__label">Customise enabled</span>
+                                </span>
+                                <input class="cms-admin-switch__input" id="tool_customise_enabled" name="tool_customise_enabled" type="checkbox" value="1"{% if tool_customise_enabled ?? false %} checked{% endif %}>
+                                <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                            </label>
+
+                            <label class="cms-admin-switch" for="tool_racechange_enabled">
+                                <span class="cms-admin-switch__text">
+                                    <span class="cms-admin-switch__label">Race change enabled</span>
+                                </span>
+                                <input class="cms-admin-switch__input" id="tool_racechange_enabled" name="tool_racechange_enabled" type="checkbox" value="1"{% if tool_racechange_enabled ?? false %} checked{% endif %}>
+                                <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                            </label>
+
+                            <label class="cms-admin-switch" for="tool_deletedrestore_enabled">
+                                <span class="cms-admin-switch__text">
+                                    <span class="cms-admin-switch__label">Deleted restore enabled</span>
+                                </span>
+                                <input class="cms-admin-switch__input" id="tool_deletedrestore_enabled" name="tool_deletedrestore_enabled" type="checkbox" value="1"{% if tool_deletedrestore_enabled ?? false %} checked{% endif %}>
+                                <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </section>
+
+                    <section class="cms-admin-section" aria-labelledby="settings-cooldowns-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-cooldowns-heading">Player tool cooldowns (seconds)</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <div class="cms-admin-grid">
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="tool_unstuck_cooldown_seconds">Unstuck cooldown</label>
+                                    <input class="cms-admin-input" id="tool_unstuck_cooldown_seconds" name="tool_unstuck_cooldown_seconds" type="number" min="1" step="1" value="{{ tool_unstuck_cooldown_seconds|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="tool_mail_return_cooldown_seconds">Mail return cooldown</label>
+                                    <input class="cms-admin-input" id="tool_mail_return_cooldown_seconds" name="tool_mail_return_cooldown_seconds" type="number" min="1" step="1" value="{{ tool_mail_return_cooldown_seconds|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="tool_item_restore_cooldown_seconds">Item restore cooldown</label>
+                                    <input class="cms-admin-input" id="tool_item_restore_cooldown_seconds" name="tool_item_restore_cooldown_seconds" type="number" min="1" step="1" value="{{ tool_item_restore_cooldown_seconds|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="tool_dump_cooldown_seconds">Character dump cooldown</label>
+                                    <input class="cms-admin-input" id="tool_dump_cooldown_seconds" name="tool_dump_cooldown_seconds" type="number" min="1" step="1" value="{{ tool_dump_cooldown_seconds|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="tool_rename_cooldown_seconds">Rename cooldown</label>
+                                    <input class="cms-admin-input" id="tool_rename_cooldown_seconds" name="tool_rename_cooldown_seconds" type="number" min="1" step="1" value="{{ tool_rename_cooldown_seconds|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="tool_customise_cooldown_seconds">Customise cooldown</label>
+                                    <input class="cms-admin-input" id="tool_customise_cooldown_seconds" name="tool_customise_cooldown_seconds" type="number" min="1" step="1" value="{{ tool_customise_cooldown_seconds|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="tool_racechange_cooldown_seconds">Race change cooldown</label>
+                                    <input class="cms-admin-input" id="tool_racechange_cooldown_seconds" name="tool_racechange_cooldown_seconds" type="number" min="1" step="1" value="{{ tool_racechange_cooldown_seconds|default('') }}">
+                                </div>
+
+                                <div class="cms-admin-field">
+                                    <label class="cms-admin-label" for="tool_deletedrestore_cooldown_seconds">Deleted restore cooldown</label>
+                                    <input class="cms-admin-input" id="tool_deletedrestore_cooldown_seconds" name="tool_deletedrestore_cooldown_seconds" type="number" min="1" step="1" value="{{ tool_deletedrestore_cooldown_seconds|default('') }}">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="cms-admin-panel" id="settings-branding" data-settings-panel>
+                    {% include "admin/settings-branding.twig" %}
+                </div>
+
+                <div class="cms-admin-save">
+                    <button class="cms-admin-save__button ui-button" type="submit">Save settings</button>
+                </div>
+
+                <dialog class="cms-admin-dialog" id="oauth-setup-dialog" data-app-url="{{ app_url|default('') }}" aria-labelledby="oauth-setup-title">
+                    <div class="cms-admin-dialog__head">
+                        <h2 class="cms-admin-dialog__title" id="oauth-setup-title">Enable provider</h2>
+                        <button class="cms-admin-dialog__close" type="button" data-oauth-close aria-label="Close">
+                            <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                        </button>
+                    </div>
+
+                    <ol class="cms-admin-dialog__steps" aria-label="Setup steps">
+                        <li class="cms-admin-dialog__step is-current" data-oauth-step-marker="1"><span class="cms-admin-dialog__step-number">01</span> <span class="cms-admin-dialog__step-label" data-oauth-step-label="1">Create Application</span></li>
+                        <li class="cms-admin-dialog__step" data-oauth-step-marker="2"><span class="cms-admin-dialog__step-number">02</span> <span class="cms-admin-dialog__step-label" data-oauth-step-label="2">OAuth Config</span></li>
+                    </ol>
+
+                    <div data-oauth-step="1">
+                        <div class="cms-admin-dialog__instructions" data-oauth-instructions></div>
+                        <label class="cms-admin-label" for="oauth-setup-callback" data-oauth-callback-label>Callback URL</label>
+                        <div class="cms-admin-dialog__callback">
+                            <input class="cms-admin-input" id="oauth-setup-callback" type="text" readonly data-oauth-callback>
+                            <button class="ui-button" type="button" data-oauth-copy>Copy</button>
+                        </div>
+                        <div class="cms-admin-dialog__actions">
+                            <button class="ui-button" type="button" data-oauth-next>Next</button>
+                        </div>
+                    </div>
+
+                    <div data-oauth-step="2" hidden>
+                        <div data-oauth-fields></div>
+                        <div class="cms-admin-dialog__actions">
+                            <button class="ui-button" type="button" data-oauth-back>Back</button>
+                            <button class="ui-button" type="submit" data-oauth-enable>Enable</button>
+                        </div>
+                    </div>
+                </dialog>
+            </form>
+        </section>
+    </div>
+
+    <script src="/assets/js/admin-settings.js" defer></script>
+{% endblock %}

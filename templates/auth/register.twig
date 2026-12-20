@@ -1,0 +1,105 @@
+{# SPDX-License-Identifier: EUPL-1.2 #}
+{#
+    Account registration page.
+
+    Variables:
+    - brand_name (optional): the wordmark text, default 'Your Realm'.
+    - error (optional): one line shown above the form.
+    - values (optional map): submitted username and email, so a
+      failed submission keeps what the visitor typed.
+    - field_errors (optional map): a message per form field name.
+    - csrf_token, turnstile_site_key (optional).
+#}
+{% extends "auth/layout.twig" %}
+
+{% block title %}Create account{% endblock %}
+
+{% block head_extra %}
+    {% if turnstile_site_key|default('') is not empty %}
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% set field_errors = field_errors|default({}) %}
+    {% set has_turnstile = turnstile_site_key|default('') is not empty %}
+    <div class="cms-auth-page cms-auth-page--panel">
+        <section class="cms-auth-card{{ has_turnstile ? ' cms-auth-card--footnote' }}" aria-labelledby="create-account-heading">
+            <header class="cms-auth-header">
+                <p class="cms-auth-wordmark">{{ brand_name|default('Your Realm') }}</p>
+                <h1 class="cms-auth-card__title" id="create-account-heading">Create account</h1>
+                <p class="cms-auth-subline">or <a href="/auth/login">sign in to your account</a></p>
+            </header>
+
+            {% if error|default('') is not empty %}
+                <p class="cms-auth-error" role="alert">{{ error }}</p>
+            {% endif %}
+
+            <form class="cms-auth-form" method="post" action="/auth/register" autocomplete="on" novalidate>
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+
+                <div class="cms-auth-field">
+                    <div class="cms-auth-label-row">
+                        <label class="cms-auth-label" for="username">Username</label>
+                    </div>
+                    <input class="cms-auth-input" id="username" name="username" type="text" autocomplete="username" minlength="1" maxlength="17" value="{{ values.username|default('') }}" aria-describedby="username-hint{% if field_errors.username is defined %} username-error{% endif %}" aria-invalid="{{ field_errors.username is defined ? 'true' : 'false' }}" required>
+                    <p class="cms-auth-hint" id="username-hint">17 characters maximum</p>
+                    {% if field_errors.username is defined %}
+                        <p class="cms-auth-field-error" id="username-error">{{ field_errors.username }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="cms-auth-field">
+                    <div class="cms-auth-label-row">
+                        <label class="cms-auth-label" for="email">Email</label>
+                    </div>
+                    <input class="cms-auth-input" id="email" name="email" type="email" autocomplete="email" value="{{ values.email|default('') }}" aria-describedby="email-hint{% if field_errors.email is defined %} email-error{% endif %}" aria-invalid="{{ field_errors.email is defined ? 'true' : 'false' }}" required>
+                    <p class="cms-auth-hint" id="email-hint">Used for password resets and account notices</p>
+                    {% if field_errors.email is defined %}
+                        <p class="cms-auth-field-error" id="email-error">{{ field_errors.email }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="cms-auth-field">
+                    <div class="cms-auth-label-row">
+                        <label class="cms-auth-label" for="password">Password</label>
+                    </div>
+                    <input class="cms-auth-input" id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="16" aria-describedby="password-hint{% if field_errors.password is defined %} password-error{% endif %}" aria-invalid="{{ field_errors.password is defined ? 'true' : 'false' }}" required>
+                    <p class="cms-auth-hint" id="password-hint">12 to 16 characters</p>
+                    {% if field_errors.password is defined %}
+                        <p class="cms-auth-field-error" id="password-error">{{ field_errors.password }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="cms-auth-field">
+                    <div class="cms-auth-label-row">
+                        <label class="cms-auth-label" for="password_confirmation">Confirm your password</label>
+                    </div>
+                    <input class="cms-auth-input" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="12" maxlength="16" aria-describedby="{% if field_errors.password_confirmation is defined %}password-confirmation-error{% endif %}" aria-invalid="{{ field_errors.password_confirmation is defined ? 'true' : 'false' }}" required>
+                    {% if field_errors.password_confirmation is defined %}
+                        <p class="cms-auth-field-error" id="password-confirmation-error">{{ field_errors.password_confirmation }}</p>
+                    {% endif %}
+                </div>
+
+                {% if has_turnstile %}
+                    <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-action="register"></div>
+                {% endif %}
+
+                <button class="cms-auth-submit ui-button" type="submit">Create account</button>
+            </form>
+
+            <p class="cms-auth-alt">
+                By creating an account you agree to the handling
+                described in the <a href="/privacy">privacy notice</a>.
+            </p>
+
+            {% if has_turnstile %}
+                <p class="cms-auth-turnstile">
+                    <span>Protected by Cloudflare Turnstile</span>
+                    <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Privacy</a>
+                    <a href="https://developers.cloudflare.com/cloudflare-challenges/troubleshooting/challenge-solve-issues/" target="_blank" rel="noopener">Help</a>
+                </p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{# SPDX-License-Identifier: EUPL-1.2 #}
+{#
+    Document metadata shared by every page.
+
+    Include from base.twig with the page context:
+
+        {% include 'layout/_head_meta.twig' %}
+
+    Every variable is optional:
+    - page_title (falls back to brand_name, then 'Your Realm')
+    - meta_description (falls back to the engine description below)
+    - canonical_url (the canonical link is omitted when empty)
+    - theme_color (defaults to the light surface colour)
+    - noindex (true emits noindex, nofollow instead of index, follow)
+    - favicon_href (defaults to the engine SVG; a deployment theme
+      overrides it to point at its own icon)
+
+    The title block is not reachable here, so pages pass page_title
+    instead of relying on the block.
+#}
+{% set meta_title = page_title|default(brand_name|default('Your Realm')) %}
+{% set meta_description = meta_description|default('Content management for your realm: announcements, player tools and account settings.') %}
+{# The light theme surface (--surface, --nd-paper). Meta content cannot use a CSS variable. #}
+{% set theme_color = theme_color|default('#ffffff') %}
+{% if branding_favicon|default('') is not empty %}
+<link rel="icon" href="/branding/favicon">
+{% else %}
+<link rel="icon" type="image/svg+xml" href="{{ favicon_href|default('/favicon.svg') }}">
+{% endif %}
+<meta name="description" content="{{ meta_description }}">
+{% if canonical_url|default('') is not empty %}
+    <link rel="canonical" href="{{ canonical_url }}">
+{% endif %}
+<meta property="og:title" content="{{ meta_title }}">
+<meta property="og:description" content="{{ meta_description }}">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="{{ theme_color }}">
+{% if noindex|default(false) %}
+    <meta name="robots" content="noindex, nofollow">
+{% else %}
+    <meta name="robots" content="index, follow">
+{% endif %}

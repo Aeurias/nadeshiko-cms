@@ -1,0 +1,11 @@
+{
+    "recommendations": [
+        "bmewburn.vscode-intelephense-client",
+        "DavidAnson.vscode-markdownlint",
+        "editorconfig.editorconfig",
+        "ms-azuretools.vscode-docker",
+        "mdeboer.twig",
+        "nhoizey.gremlins",
+        "xdebug.php-debug"
+    ]
+}

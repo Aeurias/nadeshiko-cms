@@ -1,0 +1,13 @@
+# robots.txt for Nadeshiko's CMS.
+# Public pages may be indexed.
+# Sign-in, account, admin, tool and API paths are disallowed.
+
+User-agent: *
+Allow: /
+Disallow: /auth/
+Disallow: /profile/
+Disallow: /admin/
+Disallow: /tools/
+Disallow: /api/
+
+# No Sitemap line yet: there is no public sitemap.

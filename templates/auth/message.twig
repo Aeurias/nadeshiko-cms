@@ -1,0 +1,41 @@
+{# SPDX-License-Identifier: EUPL-1.2 #}
+{#
+    Generic auth message page (sent links, outcomes).
+
+    Variables:
+    - brand_name (optional): the wordmark text, default 'Your Realm'.
+    - heading (optional): page heading, default 'Your account'.
+    - message (optional): body text.
+    - verify_token (optional): renders the verify form with this token.
+    - verify_email_action (optional): form action for that token.
+    - csrf_token.
+#}
+{% extends "auth/layout.twig" %}
+
+{% block title %}{{ heading|default('Your account') }}{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-auth-page--panel">
+        <section class="cms-auth-card" aria-labelledby="message-heading">
+            <header class="cms-auth-header">
+                <p class="cms-auth-wordmark">{{ brand_name|default('Your Realm') }}</p>
+                <h1 class="cms-auth-card__title" id="message-heading">{{ heading|default('Your account') }}</h1>
+            </header>
+
+            {% if message|default('') is not empty %}
+                <p class="cms-auth-message">{{ message }}</p>
+            {% endif %}
+
+            {% if verify_token|default('') is not empty %}
+                <form class="cms-auth-form" method="post" action="{{ verify_email_action|default('/auth/verify-email') }}" data-auto-submit>
+                    <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                    <input type="hidden" name="token" value="{{ verify_token }}">
+                    <button class="cms-auth-submit ui-button" type="submit">Verify my email address</button>
+                </form>
+                <script src="/assets/js/verify-email.js" defer></script>
+            {% endif %}
+
+            <p class="cms-auth-alt"><a href="/auth/login">Sign in to your account</a></p>
+        </section>
+    </div>
+{% endblock %}

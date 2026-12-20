@@ -1,0 +1,89 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Admin audit log viewer for one account.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - account_id (optional number): the account whose activity
+      is shown. Prefills the account search box.
+    - timeline (optional list of maps): security events and
+      tool runs merged newest first by the handler. Each map
+      may carry these keys:
+      - kind_label (optional string): 'Security event' or
+        'Tool run', shown in the Kind column. Falls back to
+        the raw kind value.
+      - kind (optional string): 'security' or 'tool'.
+      - label (optional string): handler-humanised event or
+        tool name, shown in the Event column.
+      - created_at (optional string): handler-formatted UTC
+        timestamp, shown as given.
+      - detail (optional string): handler-built detail text
+        such as the sign-in method or the tool character.
+        A missing or blank value shows 'No details'.
+    - flash and errors are handled by layout/base.twig and are
+      not set here.
+
+    Handler contract, for the route wiring outside this task:
+    - GET /admin/audit?account_id=<id> renders this page for
+      an admin session. A missing or invalid account_id
+      answers with a JSON 400 instead of this page.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Audit log{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page">
+        <section class="cms-auth-card" aria-labelledby="audit-log-heading">
+            <h1 class="cms-auth-card__title" id="audit-log-heading">Audit log</h1>
+
+            <p class="cms-auth-message">Security events and tool runs for one account, newest first. Use the box below to look up a different account.</p>
+
+            <form class="cms-auth-form" method="get" action="/admin/audit">
+                <div class="cms-auth-field">
+                    <label class="cms-auth-label" for="account-id">Account id</label>
+                    <input class="cms-auth-input" id="account-id" name="account_id" type="number" min="1" step="1" inputmode="numeric" value="{{ account_id|default('') }}" required>
+                </div>
+
+                <button class="cms-auth-submit ui-button" type="submit">Show audit log</button>
+            </form>
+
+            {% set timeline_list = timeline|default([]) %}
+
+            {% if timeline_list is empty %}
+                <p class="cms-auth-message">No audit activity to show for this account.</p>
+            {% else %}
+                <div class="cms-table-wrap">
+                    <table class="cms-security-events-table">
+                        <caption class="cms-security-events-table__caption">Audit log for account {{ account_id|default('') }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Kind</th>
+                                <th scope="col">Event</th>
+                                <th scope="col">When</th>
+                                <th scope="col">Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for event in timeline_list %}
+                                {% set kind_label = (event.kind_label|default('')|trim) is not empty ? event.kind_label : event.kind|default('Unknown') %}
+                                {% set event_label = (event.label|default('')|trim) is not empty ? event.label : 'Unknown event' %}
+                                {% set detail_label = (event.detail|default('')|trim) is not empty ? event.detail : 'No details' %}
+                                <tr class="cms-security-events-row">
+                                    <th scope="row">{{ kind_label }}</th>
+                                    <td>{{ event_label }}</td>
+                                    <td>{{ event.created_at|default('Unknown') }}</td>
+                                    <td>{{ detail_label }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

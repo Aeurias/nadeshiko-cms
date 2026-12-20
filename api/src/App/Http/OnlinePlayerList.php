@@ -1,0 +1,121 @@
+<?php
+
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace App\App\Http;
+
+use App\Characters\BotExclusionService;
+use App\Characters\CharacterRecord;
+
+/**
+ * Maps online characters to the rows the public pages render.
+ *
+ * Excluded bot accounts and characters never appear: the same
+ * operator lists the online count respects, applied here so the
+ * names list matches the count. Each row carries the character
+ * identity plus the bundled class and race icon URLs, or null when
+ * the art is missing. The race icon clamps unknown genders to the
+ * neutral art and falls back to it when the gendered file is
+ * absent.
+ */
+final class OnlinePlayerList
+{
+    public const int ONLINE_LIMIT = 48;
+
+    private const string WOW_ASSET_PATH = '/assets/img/wow/';
+
+    private readonly string $publicDir;
+
+    /**
+     * @param ?string $publicDir Docroot holding the bundled game art, resolved from this file when omitted
+     * @param ?BotExclusionService $bots Operator bot lists; null keeps every row (tests and unwired pages)
+     */
+    public function __construct(
+        ?string $publicDir = null,
+        private readonly ?BotExclusionService $bots = null,
+    ) {
+        $this->publicDir = $publicDir ?? dirname(__DIR__, 3) . '/public';
+    }
+
+    /**
+     * @param list<CharacterRecord> $records
+     *
+     * @return list<array{name: string, level: int, class_id: int, race_id: int, gender: int, class_icon: ?string, race_icon: ?string}>
+     */
+    public function players(array $records): array
+    {
+        $records = $this->excludingBots($records);
+
+        $players = [];
+        foreach ($records as $record) {
+            $players[] = [
+                'name' => $record->name,
+                'level' => $record->level,
+                'class_id' => $record->classId,
+                'race_id' => $record->raceId,
+                'gender' => $record->gender,
+                'class_icon' => $this->classIcon($record->classId),
+                'race_icon' => $this->raceIcon($record->raceId, $record->gender),
+            ];
+        }
+
+        return $players;
+    }
+
+    /**
+     * Drop records on an excluded bot account or guid.
+     *
+     * One snapshot fetch of both lists covers the whole input, so a
+     * list change mid-request never tears the rows apart.
+     *
+     * @param list<CharacterRecord> $records
+     *
+     * @return list<CharacterRecord>
+     */
+    private function excludingBots(array $records): array
+    {
+        if ($this->bots === null) {
+            return $records;
+        }
+
+        $excludedAccountIds = $this->bots->excludedAccountIdSet();
+        $excludedGuids = $this->bots->excludedCharacterGuidSet();
+
+        return array_values(array_filter(
+            $records,
+            static fn (CharacterRecord $record): bool => !isset($excludedAccountIds[$record->accountId])
+                && !isset($excludedGuids[$record->guid]),
+        ));
+    }
+
+    private function classIcon(int $classId): ?string
+    {
+        $path = 'class/' . $classId . '.webp';
+
+        return $this->assetExists($path) ? self::WOW_ASSET_PATH . $path : null;
+    }
+
+    private function raceIcon(int $raceId, int $gender): ?string
+    {
+        $gender = $gender > 1 ? 0 : $gender;
+        $path = 'race/' . $raceId . '-' . $gender . '.webp';
+        if ($this->assetExists($path)) {
+            return self::WOW_ASSET_PATH . $path;
+        }
+
+        $fallback = 'race/' . $raceId . '-0.webp';
+
+        return $this->assetExists($fallback) ? self::WOW_ASSET_PATH . $fallback : null;
+    }
+
+    private function assetExists(string $path): bool
+    {
+        return is_file($this->publicDir . self::WOW_ASSET_PATH . $path);
+    }
+}

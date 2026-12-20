@@ -1,0 +1,115 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Branding uploads for the admin settings page.
+
+    Include it from admin/settings.twig inside the Branding tab panel
+    of the main multipart settings form, so one Save settings submit
+    covers both the settings and the branding uploads.
+
+    Variables supplied by SettingsFormReader::formData():
+    - csrf_token (string): posted as '_csrf'.
+    - branding_wordmark_font (string): stored font path, or ''.
+    - branding_wordmark_image (string): stored PNG path, or ''.
+    - branding_favicon (string): stored tab icon path, or ''.
+    - branding_wordmark_text (string): custom wordmark text, or ''.
+    - branding_wordmark_align (string): left, center or right.
+
+    Stored files are served by the application at /branding/<kind>;
+    the upload directory comes from BRANDING_DIR.
+#}
+<section class="cms-admin-section" aria-labelledby="settings-branding-heading">
+    <header class="cms-admin-section__header">
+        <span class="cms-admin-section__icon" aria-hidden="true">
+            <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M7 16V9h10v7H7Z"/></svg>
+        </span>
+        <h2 class="cms-admin-section__title" id="settings-branding-heading">Branding</h2>
+    </header>
+
+    <div class="cms-admin-section__body">
+        <p class="cms-admin-hint">Each file is limited to 512 KB. The PNG wordmark takes precedence over the text wordmark when set. SVG files are never accepted for the tab icon.</p>
+
+        <div class="cms-admin-grid">
+            <div class="cms-admin-field">
+                <label class="cms-admin-label" for="wordmark_font">Wordmark font</label>
+                <p class="cms-admin-hint">
+                    {% if branding_wordmark_font|default('') is not empty %}
+                        Stored. The text wordmark uses it.
+                    {% else %}
+                        No font stored. The text wordmark uses the default font.
+                    {% endif %}
+                </p>
+                {% if branding_wordmark_font|default('') is not empty %}
+                    <p class="cms-branding-font-preview" aria-hidden="true" style="font-family: 'NadeshikoWordmark', var(--nd-font-brand);">The quick brown fox jumps over the lazy dog</p>
+                {% endif %}
+                <input class="cms-admin-input cms-admin-file" id="wordmark_font" name="wordmark_font" type="file" accept=".woff2,.woff,.ttf,.otf,font/woff2,font/woff,font/ttf,font/otf">
+                {% if branding_wordmark_font|default('') is not empty %}
+                    <label class="cms-admin-check" for="reset_wordmark_font">
+                        <input id="reset_wordmark_font" name="reset_wordmark_font" type="checkbox" value="1">
+                        Remove the stored font
+                    </label>
+                {% endif %}
+            </div>
+
+            <div class="cms-admin-field">
+                <label class="cms-admin-label" for="wordmark_image">Wordmark image</label>
+                <p class="cms-admin-hint">
+                    {% if branding_wordmark_image|default('') is not empty %}
+                        Stored. It is shown instead of the text wordmark.
+                    {% else %}
+                        No image stored. The text wordmark is shown.
+                    {% endif %}
+                </p>
+                <input class="cms-admin-input cms-admin-file" id="wordmark_image" name="wordmark_image" type="file" accept=".png,image/png">
+                {% if branding_wordmark_image|default('') is not empty %}
+                    <p class="cms-branding-preview"><img class="cms-branding-preview__image" src="/branding/wordmark_image" alt="Current PNG wordmark"></p>
+                    <label class="cms-admin-check" for="reset_wordmark_image">
+                        <input id="reset_wordmark_image" name="reset_wordmark_image" type="checkbox" value="1">
+                        Remove the stored image
+                    </label>
+                {% endif %}
+            </div>
+
+            <div class="cms-admin-field">
+                <label class="cms-admin-label" for="favicon">Tab icon</label>
+                <p class="cms-admin-hint">
+                    {% if branding_favicon|default('') is not empty %}
+                        Stored. Shown in the browser tab.
+                    {% else %}
+                        No tab icon stored. The engine icon is used.
+                    {% endif %}
+                </p>
+                <input class="cms-admin-input cms-admin-file" id="favicon" name="favicon" type="file" accept=".ico,.png,image/x-icon,image/vnd.microsoft.icon,image/png">
+                {% if branding_favicon|default('') is not empty %}
+                    <p class="cms-branding-preview"><img class="cms-branding-preview__icon" src="/branding/favicon" alt="Current tab icon" width="32" height="32"></p>
+                    <label class="cms-admin-check" for="reset_favicon">
+                        <input id="reset_favicon" name="reset_favicon" type="checkbox" value="1">
+                        Remove the stored tab icon
+                    </label>
+                {% endif %}
+            </div>
+        </div>
+
+        <h3 class="cms-admin-subtitle">Wordmark text and alignment</h3>
+        <p class="cms-admin-hint">The text shown when no PNG wordmark is stored. Leave it empty to use the realm display name. Alignment applies to the header wordmark or image.</p>
+
+        <div class="cms-admin-grid">
+            <div class="cms-admin-field">
+                <label class="cms-admin-label" for="wordmark_text">Wordmark text</label>
+                <input class="cms-admin-input" id="wordmark_text" name="wordmark_text" type="text" maxlength="64" value="{{ branding_wordmark_text|default('') }}">
+            </div>
+
+            <div class="cms-admin-field">
+                <label class="cms-admin-label" for="wordmark_align">Alignment</label>
+                {% set align = branding_wordmark_align|default('left') %}
+                <select class="cms-admin-input" id="wordmark_align" name="wordmark_align">
+                    <option value="left"{{ align == 'left' ? ' selected' }}>Left</option>
+                    <option value="center"{{ align == 'center' ? ' selected' }}>Centre</option>
+                    <option value="right"{{ align == 'right' ? ' selected' }}>Right</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</section>

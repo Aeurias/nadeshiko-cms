@@ -1,0 +1,60 @@
+{# SPDX-License-Identifier: EUPL-1.2 #}
+{#
+    Password reset request page.
+
+    Variables:
+    - brand_name (optional): the wordmark text, default 'Your Realm'.
+    - error (optional): one line shown above the form.
+    - csrf_token, turnstile_site_key (optional).
+#}
+{% extends "auth/layout.twig" %}
+
+{% block title %}Resetting your password{% endblock %}
+
+{% block head_extra %}
+    {% if turnstile_site_key|default('') is not empty %}
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% set has_turnstile = turnstile_site_key|default('') is not empty %}
+    <div class="cms-auth-page cms-auth-page--panel">
+        <section class="cms-auth-card{{ has_turnstile ? ' cms-auth-card--footnote' }}" aria-labelledby="reset-password-heading">
+            <header class="cms-auth-header">
+                <p class="cms-auth-wordmark">{{ brand_name|default('Your Realm') }}</p>
+                <h1 class="cms-auth-card__title" id="reset-password-heading">Resetting your password</h1>
+                <p class="cms-auth-subline"><a href="/auth/login">Back to sign in</a></p>
+            </header>
+
+            {% if error|default('') is not empty %}
+                <p class="cms-auth-error" role="alert">{{ error }}</p>
+            {% endif %}
+
+            <form class="cms-auth-form" method="post" action="/auth/password/request-reset" autocomplete="on">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+
+                <div class="cms-auth-field">
+                    <div class="cms-auth-label-row">
+                        <label class="cms-auth-label" for="username">Username</label>
+                    </div>
+                    <input class="cms-auth-input" id="username" name="username" type="text" autocomplete="username" required>
+                </div>
+
+                {% if has_turnstile %}
+                    <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-action="password-reset-request"></div>
+                {% endif %}
+
+                <button class="cms-auth-submit ui-button" type="submit">Send reset email</button>
+            </form>
+
+            {% if has_turnstile %}
+                <p class="cms-auth-turnstile">
+                    <span>Protected by Cloudflare Turnstile</span>
+                    <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Privacy</a>
+                    <a href="https://developers.cloudflare.com/cloudflare-challenges/troubleshooting/challenge-solve-issues/" target="_blank" rel="noopener">Help</a>
+                </p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

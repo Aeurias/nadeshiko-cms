@@ -1,0 +1,280 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public realm landing page at /.
+
+    The page follows the classic WoW registration landing layout:
+    a key-art hero, About the server with character art, How to
+    connect steps, and Server status with the online players table
+    and Top players shortcuts.
+
+    Variables contract:
+    - brand_name (optional): supplied by the layout context. The
+      layout default applies when it is absent.
+    - realm (optional array): the /status payload with auth_up,
+      world_up, online_count and checked_at. Absent when no status
+      handler is wired, in which case the status block is omitted.
+    - online_players (optional list of maps): currently online
+      characters with name, level, class_icon and race_icon (URL or
+      null when the bundled art has no icon for that id).
+    - online_limit (optional int): the row cap the list was read
+      with, shown beside the online count.
+    - server_info (optional list of label/value maps): facts for
+      the About section, from HOME_SERVER_INFO.
+    - hero_image and info_image (optional URLs): override the
+      bundled placeholder art (HOME_HERO_IMAGE, HOME_INFO_IMAGE).
+    - realmlist_host (optional string): the realm address shown in
+      How to connect (REALMLIST_HOST).
+    - signed_in_hint (optional bool): hides the sign-in button
+      when a session cookie exists.
+    - flash and errors are handled by layout/base.twig.
+
+    Deployments replace this file through THEME_DIR to change
+    wording or art.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }}{% endblock %}
+
+{% block head_extra %}
+    <link rel="preload" href="/assets/fonts/cinzel-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/crimson-pro-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/crimson-pro-italic-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/css/home.css">
+{% endblock %}
+
+{% block content %}
+    {# The bundled art is a replaceable placeholder; deployments
+       override it with HOME_HERO_IMAGE / HOME_INFO_IMAGE. #}
+    {% set banner_image = hero_image|default('') is not empty ? hero_image : '/assets/img/wow/bg/panorama/hero.jpg' %}
+    <section class="cms-home__banner cms-home__banner--art" style="--cms-hero-image: url('{{ banner_image }}')">
+        <h1 class="cms-home__title" id="home-heading">Welcome to {{ realm_name|default('') is not empty ? realm_name : 'Your Realm' }}</h1>
+        <p class="cms-home__tagline">
+            {{ home_tagline|default('') is not empty ? home_tagline : 'Your player account, armory and character tools for this World of Warcraft realm, all in one place.' }}
+        </p>
+        <p class="cms-home__actions">
+            <a class="ui-button ui-button--ghost" href="#about">Get started</a>
+        </p>
+    </section>
+
+    <div class="cms-home">
+        <section class="cms-home__section cms-home__section--dark" id="about" aria-labelledby="about-heading" data-theme="dark">
+            <div class="cms-home__section-head">
+                <h2 class="cms-home__section-title" id="about-heading">About the server</h2>
+                <p class="cms-home__section-sub">
+                    Game version: <b>{{ game_version|default('') is not empty ? game_version : 'Wrath of the Lich King 3.3.5a (AzerothCore)' }}</b>
+                </p>
+            </div>
+            <div class="cms-home__row">
+                <div class="cms-home__row-art">
+                    <img class="cms-home__art" src="{{ info_image|default('') is not empty ? info_image : '/assets/img/wow/art/jaina.webp' }}" alt="">
+                </div>
+                <div class="cms-home__row-body">
+                    <h3 class="cms-home__subtitle">Server information</h3>
+                    {% set info_rows = server_info|default([]) %}
+                    {% if info_rows is empty %}
+                        {# Example rows for a fresh install; a deployment supplies its own through HOME_SERVER_INFO. #}
+                        {% set info_rows = [
+                            {'label': 'Server type', 'value': 'PvE'},
+                            {'label': 'Client', 'value': '3.3.5a (12340)'},
+                            {'label': 'Web armory', 'value': 'Yes'},
+                            {'label': 'Character tools', 'value': 'Yes'}
+                        ] %}
+                    {% endif %}
+                    <ul class="cms-home__checklist">
+                        {% for row in info_rows %}
+                            <li>
+                                <svg class="cms-home__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+                                    <path d="M4 12.5l5 5L20 6.5"/>
+                                </svg>
+                                <span>{{ row.label }}: <b>{{ row.value }}</b></span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="cms-home__section cms-home__section--wash" id="connect" aria-labelledby="connect-heading">
+            {# Film grain: an inline SVG noise filter painted over the
+               section by the empty overlay element below. #}
+            <svg class="cms-noise-defs" aria-hidden="true" focusable="false">
+                <filter id="noiseFilter">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.5" numOctaves="3" stitchTiles="stitch"/>
+                    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.8 0"/>
+                </filter>
+            </svg>
+            <div class="cms-noise-overlay" aria-hidden="true"></div>
+            <div class="cms-home__section-head">
+                <h2 class="cms-home__section-title" id="connect-heading">How to connect</h2>
+                <p class="cms-home__section-sub">
+                    Server address: <code>{{ realmlist_host|default('') is not empty ? realmlist_host : 'wow.example.com' }}</code>
+                </p>
+            </div>
+            <div class="cms-home__row cms-home__row--connect">
+                <div class="cms-home__row-body">
+                    <ol class="cms-home__steps">
+                        <li class="cms-home__step">
+                            <svg class="cms-home__step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
+                                <circle cx="9" cy="8" r="3.5"/>
+                                <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/>
+                                <path d="M18 6v6M15 9h6"/>
+                            </svg>
+                            <div>
+                                <h3 class="cms-home__step-title">Create an account</h3>
+                                <p class="cms-home__step-text">Register with the same username and password you will use in game. <a href="/auth/register">Open the registration page</a>.</p>
+                            </div>
+                        </li>
+                        <li class="cms-home__step">
+                            <svg class="cms-home__step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
+                                <path d="M12 3v11"/>
+                                <path d="M7.5 9.5L12 14l4.5-4.5"/>
+                                <path d="M4 17v2.5h16V17"/>
+                            </svg>
+                            <div>
+                                <h3 class="cms-home__step-title">Download the game</h3>
+                                <p class="cms-home__step-text">
+                                    {% if download_url|default('') is not empty %}
+                                        Download the client from <a href="{{ download_url }}">{{ download_url }}</a> and make sure it matches the version this realm supports.
+                                    {% else %}
+                                        Install World of Warcraft and make sure your client matches the version this realm supports.
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </li>
+                        <li class="cms-home__step">
+                            <svg class="cms-home__step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
+                                <rect x="2.5" y="7" width="19" height="10" rx="4"/>
+                                <circle cx="8" cy="12" r="1.2"/>
+                                <circle cx="16" cy="12" r="1.2"/>
+                            </svg>
+                            <div>
+                                <h3 class="cms-home__step-title">Set up the game</h3>
+                                <p class="cms-home__step-text">Open your World of Warcraft directory and find the data folder for your client language.</p>
+                            </div>
+                        </li>
+                        <li class="cms-home__step">
+                            <svg class="cms-home__step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false">
+                                <rect x="3" y="4" width="18" height="7" rx="1.5"/>
+                                <rect x="3" y="13" width="18" height="7" rx="1.5"/>
+                                <path d="M7 7.5h.01M7 16.5h.01"/>
+                            </svg>
+                            <div>
+                                <h3 class="cms-home__step-title">Change the server address</h3>
+                                <p class="cms-home__step-text">
+                                    Set <code>realmlist {{ realmlist_host|default('') is not empty ? realmlist_host : 'wow.example.com' }}</code> in your realmlist file.
+                                    The <a href="/connect">connection guide</a> has the exact steps.
+                                </p>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+                <div class="cms-home__row-art">
+                    <img class="cms-home__art" src="/assets/img/wow/art/sylvanas.webp" alt="">
+                </div>
+            </div>
+        </section>
+
+        <section class="cms-home__section cms-home__section--dark" id="server-status" aria-labelledby="status-heading" data-theme="dark">
+            <div class="cms-home__section-head">
+                <h2 class="cms-home__section-title" id="status-heading">Server status</h2>
+                {% if show_online_count ?? true %}
+                    <p class="cms-home__section-sub">Online players</p>
+                {% endif %}
+            </div>
+
+            {% if realm is defined %}
+                {% set realm_online = realm.auth_up and realm.world_up %}
+                <p class="cms-home__status" role="status">
+                    <span class="cms-home__realm-name">{{ realm_name|default('') is not empty ? realm_name : 'Your Realm' }}</span>
+                    <span class="cms-pill {{ realm_online ? 'cms-pill--ok' : 'cms-pill--bad' }}">
+                        {{ realm_online ? 'Realm online' : 'Realm offline' }}
+                    </span>
+                    {% if realm.online_count is not null and show_online_count ?? true %}
+                        <span class="cms-pill cms-pill--count">
+                            {{ realm.online_count }} {{ realm.online_count == 1 ? 'player' : 'players' }} online
+                        </span>
+                    {% endif %}
+                    <a class="cms-home__status-link" href="/status">Full status</a>
+                </p>
+            {% endif %}
+
+            {% if online_players|default([]) is not empty %}
+                <div class="cms-home__online">
+                    <p class="cms-home__online-note">
+                        Limited to show {{ online_limit|default(48) }} players
+                    </p>
+                    <table class="cms-home__online-table">
+                        <caption class="cms-home__visually-hidden">Online players</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Race</th>
+                                <th scope="col">Class</th>
+                                <th scope="col">Level</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for player in online_players %}
+                                <tr>
+                                    <th scope="row">{{ player.name }}</th>
+                                    <td>
+                                        {% if player.race_icon|default('') is not empty %}
+                                            <img class="cms-home__game-icon" src="{{ player.race_icon }}" alt="" width="18" height="18" loading="lazy">
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if player.class_icon|default('') is not empty %}
+                                            <img class="cms-home__game-icon" src="{{ player.class_icon }}" alt="" width="18" height="18" loading="lazy">
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ player.level }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            <h3 class="cms-home__subtitle cms-home__subtitle--center">Top players</h3>
+            <nav class="cms-home__boards" aria-label="Leaderboards">
+                <a class="cms-home__board-button" href="/boards#levels">Levels</a>
+                <a class="cms-home__board-button" href="/boards#achievements">Achievements</a>
+                <a class="cms-home__board-button" href="/boards#raid">Raid progress</a>
+                <a class="cms-home__board-button" href="/boards#guild">Guild depth</a>
+            </nav>
+        </section>
+
+        {% set changelog_display = changelog_display|default('full') %}
+        {% if changelog_display != 'hidden' and announcements|default([]) is not empty %}
+            <section class="cms-home__section cms-home__section--dark cms-home__section--separated" id="changelog" aria-labelledby="changelog-heading" data-theme="dark">
+                <div class="cms-home__section-head">
+                    <h2 class="cms-home__section-title" id="changelog-heading">Server changelog</h2>
+                    <p class="cms-home__section-sub">Latest changes on the realm</p>
+                </div>
+                <ol class="cms-home__changelog">
+                    {% for item in announcements %}
+                        <li class="cms-home__changelog-item{% if changelog_display == 'title' %} cms-home__changelog-item--title-only{% endif %}">
+                            {% if changelog_display == 'full' %}
+                                <p class="cms-home__changelog-meta">
+                                    {% if item.published_at|default('') is not empty %}{{ item.published_at }} · {% endif %}{{ item.type|default('Update') }}
+                                </p>
+                            {% endif %}
+                            <h3 class="cms-home__changelog-title">{{ item.title }}</h3>
+                            {% if changelog_display == 'full' and item.excerpt|default('') is not empty %}
+                                <p class="cms-home__changelog-text">{{ item.excerpt }}</p>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+                {% if announcements_enabled ?? true %}
+                    <p class="cms-home__changelog-more">
+                        <a href="/announcements">All updates</a>
+                    </p>
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

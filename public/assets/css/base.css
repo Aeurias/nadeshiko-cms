@@ -1,0 +1,218 @@
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Document shell: typography, header, footer and the skip link.
+ * The house look is Inter everywhere, ink on paper, 2px radii and the
+ * pink accent. No realm branding lives here; the brand name is a
+ * deployment value rendered as plain text.
+ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    font-family: var(--nd-font-ui);
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    background: var(--surface-page);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+main {
+    flex: 1;
+}
+
+header,
+footer {
+    padding: 16px 24px;
+    font-size: 14px;
+}
+
+header {
+    border-bottom: 1px solid var(--border);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/*
+ * The header is a row inside a centred column: the wordmark block
+ * keeps the remaining width (so its text alignment still applies)
+ * and the account actions sit on the right when a session cookie is
+ * present. The 72rem column matches the main site's header width.
+ */
+header.cms-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cms-header__inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 72rem;
+    margin: 0 auto;
+}
+
+.cms-header__inner > p {
+    flex: 1;
+    min-width: 0;
+}
+
+.cms-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+}
+
+.cms-header-actions form {
+    margin: 0;
+}
+
+footer {
+    border-top: 1px solid var(--border);
+    color: var(--text-muted);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+header p,
+footer p {
+    margin: 0;
+}
+
+header p {
+    font-weight: 500;
+}
+
+/*
+ * Wordmark alignment, chosen in admin settings (branding). Left is
+ * the default; the deployment sets centre to match nadeshiko.cc.
+ */
+header p.cms-header--align-center {
+    text-align: center;
+}
+
+header p.cms-header--align-right {
+    text-align: right;
+}
+
+header a {
+    color: var(--text);
+    text-decoration: none;
+}
+
+footer a {
+    color: inherit;
+    text-underline-offset: 2px;
+}
+
+a:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+input,
+button,
+select,
+textarea {
+    font: inherit;
+}
+
+/*
+ * House checkboxes (the site's recipe): a flat square that fills with
+ * the soft accent on hover and with ink when checked, using the paper
+ * colour for the tick. In dark mode the checked box is the pink accent
+ * with an ink tick. The admin switches style their own hidden input,
+ * so they are excluded.
+ */
+input[type="checkbox"]:not(.cms-admin-switch__input) {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+input[type="checkbox"]:not(.cms-admin-switch__input):hover:not(:checked) {
+    background-color: var(--accent-soft);
+    border-color: var(--text);
+}
+
+input[type="checkbox"]:not(.cms-admin-switch__input):checked {
+    background-color: var(--text);
+    border-color: var(--text);
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg viewBox='0 0 16 16' fill='%23ffffff' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0z'/%3E%3C/svg%3E");
+    background-size: contain;
+}
+
+[data-theme="dark"] input[type="checkbox"]:not(.cms-admin-switch__input):checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg viewBox='0 0 16 16' fill='%23111111' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 0 1 0 1.414l-5 5a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L6.5 9.086l4.293-4.293a1 1 0 0 1 1.414 0z'/%3E%3C/svg%3E");
+}
+
+/*
+ * File inputs: the native "Choose file" control is replaced by the
+ * house button recipe (paper fill, hairline, soft pink on hover).
+ */
+input[type="file"] {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+input[type="file"]::file-selector-button {
+    margin-right: 12px;
+    padding: 8px 12px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+input[type="file"]::file-selector-button:hover {
+    background: var(--accent-soft);
+    border-color: var(--text);
+}
+
+/*
+ * Skip link: out of view until focused, then the house pink chip in
+ * the top-left corner.
+ */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+}
+
+.skip-link:focus {
+    left: 8px;
+    top: 8px;
+    z-index: 10;
+    padding: 8px 12px;
+    background: var(--accent);
+    color: var(--on-accent);
+    border-radius: var(--nd-radius);
+}

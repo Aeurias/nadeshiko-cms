@@ -1,0 +1,837 @@
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Auth pages: card, form and field layout.
+ * The --panel modifier matches the Pelican panel login (Filament plus
+ * the house theme): a 512px card, 48px padding with 12px at the foot,
+ * 38px inputs, 42px icon buttons, a 38px submit and a 24px rhythm.
+ * Colours come from the semantic tokens in tokens.css.
+ */
+
+/* Centres the auth card in the page, full width on narrow viewports. */
+.cms-auth-page {
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    padding: 24px 16px;
+    font-family: var(--nd-font-ui);
+}
+
+/* Wash surface with a ring shadow instead of a drop shadow. */
+.cms-auth-card {
+    box-sizing: border-box;
+    width: min(512px, 100%);
+    padding: 48px 48px 12px;
+    background: var(--surface-raised);
+    border-radius: var(--nd-radius);
+    box-shadow: 0 0 0 1px var(--border);
+    color: var(--text);
+}
+
+.cms-auth-card__title {
+    margin: 0 0 24px;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.cms-auth-card a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.cms-auth-card a.ui-button {
+    text-decoration: none;
+}
+
+.cms-auth-card a:focus-visible,
+.cms-auth-input:focus-visible,
+.cms-auth-submit:focus-visible,
+.cms-auth-checkbox__input:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+/* Single error line for a failed sign-in or form submission. */
+.cms-auth-error {
+    margin: 0 0 24px;
+    padding: 12px 16px;
+    background: var(--nd-bad-fill);
+    border: 1px solid var(--nd-bad-edge);
+    border-radius: var(--nd-radius);
+    color: var(--nd-bad-text);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+[data-theme="dark"] .cms-auth-error {
+    background: var(--nd-bad-deep);
+    border-color: var(--nd-bad-line);
+    color: var(--nd-bad-ink);
+}
+
+/* Fields stack on the 24px rhythm. */
+.cms-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.cms-auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cms-auth-label {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.cms-auth-input {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 416px;
+    height: 38px;
+    padding: 0 10px;
+    background: var(--surface-field);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+/* The muted ink keeps the placeholder a step below the typed value. */
+.cms-auth-input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+.cms-auth-input:focus-visible {
+    border-color: var(--text);
+}
+
+.cms-auth-hint {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.cms-auth-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.cms-auth-checkbox__input {
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--text);
+}
+
+/*
+ * Paper at rest with a soft hover and ink when pressed, matching
+ * the shared button recipe in ui.css.
+ */
+.cms-auth-submit {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 416px;
+    height: 38px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.cms-auth-submit:hover {
+    background: var(--accent-soft);
+    border-color: var(--text);
+    color: var(--on-accent);
+}
+
+.cms-auth-submit:active {
+    background: var(--nd-ink);
+    border-color: var(--nd-ink);
+    color: var(--nd-paper);
+}
+
+[data-theme="dark"] .cms-auth-submit:active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+}
+
+/* Forgot, sign-up and back-to-sign-in links under the form. */
+.cms-auth-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+.cms-auth-alt {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.cms-auth-message {
+    margin: 0 0 24px;
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+/* Single column: the card takes the full width under 640px. */
+@media (max-width: 639px) {
+    .cms-auth-page {
+        padding: 16px 12px 24px;
+    }
+
+    .cms-auth-card {
+        padding: 32px 24px 12px;
+    }
+
+    .cms-auth-input,
+    .cms-auth-submit {
+        max-width: none;
+    }
+}
+
+/*
+ * Panel parity. The auth templates opt in with the --panel modifier so
+ * profile, admin and PlayerTools pages keep their current look.
+ *
+ * Every value below is measured from the live panel login on
+ * 17 December 2026: a 512px card, 48px padding (12px at the foot when
+ * the Turnstile note is present), a 22px label row, 38px inputs with
+ * 6px 12px text padding, 42px icon buttons, a 38px submit, a 24px
+ * rhythm and 8px between a label and its input. The wordmark reads
+ * brand_name through --nd-font-brand, so a deployment can swap the
+ * font through THEME_DIR without touching the engine.
+ */
+
+.cms-auth-page--panel {
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 64px 0;
+    font-family: var(--nd-font-ui);
+}
+
+/* Dark mode: the house panorama behind the card instead of a flat
+   black page. The wash keeps the card and its text readable. */
+[data-theme="dark"] .cms-auth-page--panel {
+    background-image:
+        linear-gradient(rgb(12 9 10 / 0.78), rgb(12 9 10 / 0.94)),
+        url('/assets/img/wow/bg/panorama/sections.jpg');
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+.cms-auth-page--panel .cms-auth-card {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: min(512px, 100%);
+    margin-block: auto;
+    padding: 48px;
+    background: #fbfbfc;
+    border-radius: var(--nd-radius);
+    box-shadow:
+        0 0 0 1px rgb(0 0 0 / 0.05),
+        0 1px 2px 0 rgb(0 0 0 / 0.05);
+    color: var(--text);
+}
+
+.cms-auth-page--panel .cms-auth-card--footnote {
+    padding-bottom: 12px;
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-card {
+    background: var(--surface-raised);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.cms-auth-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    font-size: inherit;
+}
+
+.cms-auth-wordmark {
+    margin: 0 0 8px;
+    font-family: var(--nd-font-brand);
+    font-size: 44px;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.cms-auth-page--panel .cms-auth-card__title {
+    margin: 0;
+    color: var(--text);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 32px;
+    text-align: center;
+}
+
+.cms-auth-subline {
+    margin: 8px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    text-align: center;
+}
+
+.cms-auth-page--panel .cms-auth-error {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--nd-bad-text);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-error {
+    background: none;
+    color: var(--nd-bad-ink);
+}
+
+.cms-auth-page--panel .cms-auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.cms-auth-page--panel .cms-auth-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cms-auth-label-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 22px;
+}
+
+.cms-auth-page--panel .cms-auth-label {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+.cms-auth-page--panel .cms-auth-label-link {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.cms-auth-page--panel .cms-auth-label-link:hover {
+    color: var(--text);
+    text-decoration: underline;
+}
+
+.cms-auth-page--panel .cms-auth-input {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    height: 38px;
+    padding: 6px 12px;
+    background: var(--surface-field);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 24px;
+}
+
+.cms-auth-page--panel .cms-auth-input:focus-visible {
+    background: var(--nd-accent);
+    border-color: var(--nd-ink);
+    outline: none;
+}
+
+.cms-auth-page--panel .cms-auth-input-group {
+    background: var(--surface-field);
+    border-color: var(--border);
+}
+
+.cms-auth-page--panel .cms-auth-input-group:focus-within {
+    background: var(--nd-accent);
+    border-color: var(--nd-ink);
+}
+
+/* Dark mode: the field fill and line follow the panel's recipe,
+   --nd-night for the fill and --nd-night-line for the edge, with the
+   accent on focus, so an empty field is visible against the card. */
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-input,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-input-group {
+    background: var(--surface-field);
+    border-color: var(--border);
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-input:focus-visible,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-input-group:focus-within {
+    background: var(--surface-inset);
+    border-color: var(--nd-pink);
+}
+
+.cms-auth-page--panel .cms-auth-input-group .cms-auth-input,
+.cms-auth-page--panel .cms-auth-input-group .cms-auth-input:focus-visible,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-input-group .cms-auth-input,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-input-group .cms-auth-input:focus-visible {
+    background: transparent;
+    border: 0;
+    outline: none;
+}
+
+/* Input plus inline actions (the password reveal), one 38px frame. */
+.cms-auth-input-group {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+}
+
+.cms-auth-input-group:focus-within {
+    background: var(--accent-soft);
+    border-color: var(--text);
+}
+
+.cms-auth-input-group .cms-auth-input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 6px 12px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
+.cms-auth-input-group .cms-auth-input:focus-visible {
+    background: transparent;
+    border: 0;
+    outline: none;
+}
+
+.cms-auth-reveal {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: 0 10px 0 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.cms-auth-reveal:hover {
+    color: var(--text-muted);
+}
+
+.cms-auth-reveal:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+}
+
+.cms-auth-reveal svg {
+    width: 24px;
+    height: 24px;
+}
+
+.cms-auth-reveal__icon--hide {
+    display: none;
+}
+
+.cms-auth-reveal[aria-pressed="true"] .cms-auth-reveal__icon--show {
+    display: none;
+}
+
+.cms-auth-reveal[aria-pressed="true"] .cms-auth-reveal__icon--hide {
+    display: block;
+}
+
+.cms-auth-page--panel .cms-auth-checkbox {
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.cms-auth-page--panel .cms-auth-checkbox__input {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.cms-auth-page--panel .cms-auth-hint,
+.cms-auth-page--panel .cms-auth-alt {
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.cms-auth-page--panel .cms-auth-hint {
+    margin: 0;
+}
+
+.cms-auth-page--panel .cms-auth-message {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.cms-auth-page--panel .cms-auth-links {
+    gap: 8px;
+    margin-top: 0;
+}
+
+/* OAuth row: equal-width buttons, 24px provider glyph, 42px tall. */
+.cms-auth-oauth {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cms-auth-oauth-button.ui-button {
+    flex: 1 1 0;
+    gap: 6px;
+    min-width: 0;
+    height: 42px;
+    padding: 8px;
+    font-size: 0.8rem;
+    line-height: 20px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.cms-auth-oauth__icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+}
+
+.cms-auth-passkey {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cms-auth-page--panel .cms-auth-passkey-button.ui-button {
+    gap: 6px;
+    width: 100%;
+    height: 42px;
+    padding: 8px 12px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.cms-auth-passkey__icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+}
+
+.cms-auth-page--panel .cms-auth-submit.ui-button {
+    width: 100%;
+    max-width: none;
+    height: 38px;
+    padding: 8px 12px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.cms-auth-note {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.cms-auth-note:empty {
+    display: none;
+}
+
+.cms-auth-page--panel .cms-auth-checkbox__input:focus-visible,
+.cms-auth-page--panel .cms-auth-submit:focus-visible,
+.cms-auth-page--panel .ui-button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+/* Turnstile note at the card foot. */
+.cms-auth-turnstile {
+    position: relative;
+    top: -6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    color: #9ca3af;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.cms-auth-turnstile a {
+    color: #6b7280;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+@media (max-width: 639px) {
+    .cms-auth-page--panel {
+        padding: 64px 0;
+    }
+
+    .cms-auth-page--panel .cms-auth-card {
+        padding: 48px 24px;
+    }
+
+    .cms-auth-page--panel .cms-auth-card--footnote {
+        padding-bottom: 12px;
+    }
+}
+
+/* Dark mode: the card needs a visible edge and the fields a readable
+   surface, matching the panel's dark login. */
+[data-theme="dark"] .cms-auth-card {
+    background: var(--surface-raised);
+    box-shadow: 0 0 0 1px var(--border), 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .cms-auth-input {
+    background: var(--surface-inset);
+    border-color: var(--nd-night-line);
+}
+
+[data-theme="dark"] .cms-auth-input:hover {
+    border-color: var(--nd-night-muted);
+}
+
+[data-theme="dark"] .cms-auth-submit {
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--nd-pink) 45%, transparent);
+    color: var(--text);
+}
+
+[data-theme="dark"] .cms-auth-submit:hover {
+    background: var(--nd-night-soft);
+    border-color: var(--nd-pink);
+    color: var(--nd-pink);
+}
+
+[data-theme="dark"] .cms-auth-submit:active {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+/* Remember me: the native box is kept for keyboard and screen readers
+   but drawn by the label, so the checked state can be the house pink
+   with an ink tick in either theme. */
+.cms-auth-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cms-auth-checkbox .cms-auth-checkbox__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cms-auth-checkbox label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.cms-auth-checkbox label::before {
+    content: "";
+    box-sizing: border-box;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    background: var(--surface);
+    border: 1px solid var(--text-muted);
+    border-radius: 2px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+[data-theme="dark"] .cms-auth-checkbox__input:not(:checked) + label::before {
+    background: var(--nd-night-inset);
+}
+
+.cms-auth-checkbox label::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    width: 8px;
+    height: 4px;
+    border-left: 2px solid var(--on-accent);
+    border-bottom: 2px solid var(--on-accent);
+    transform: translateY(-65%) rotate(-45deg);
+    opacity: 0;
+}
+
+.cms-auth-checkbox__input:checked + label::before {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.cms-auth-checkbox__input:checked + label::after {
+    opacity: 1;
+}
+
+.cms-auth-checkbox__input:focus-visible + label::before {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Field level validation: the input is marked by its aria-invalid
+   attribute and the message sits under the field. */
+.cms-auth-input[aria-invalid="true"] {
+    border-color: var(--nd-bad);
+}
+
+[data-theme="dark"] .cms-auth-input[aria-invalid="true"] {
+    border-color: var(--nd-bad-line);
+}
+
+.cms-auth-field-error {
+    margin: 6px 0 0;
+    color: var(--nd-bad-text);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+[data-theme="dark"] .cms-auth-field-error {
+    color: var(--nd-bad-ink);
+}
+
+/* Panel auth parity: house colours for the wordmark, sign-up link and
+   buttons, following the live panel login in both modes. */
+.cms-auth-page--panel .cms-auth-wordmark {
+    color: var(--text);
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-wordmark {
+    color: var(--nd-pink);
+}
+
+.cms-auth-page--panel .cms-auth-subline a {
+    color: var(--accent-ink);
+    font-weight: 500;
+    padding-bottom: 2px;
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-subline a:hover {
+    color: var(--nd-paper);
+}
+
+.cms-auth-page--panel .cms-auth-checkbox label {
+    font-weight: 500;
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-checkbox__input:not(:checked) + label::before {
+    background: rgb(255 255 255 / 0.05);
+    border-color: rgb(255 255 255 / 0.2);
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-checkbox__input:checked + label::before {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-checkbox label::after {
+    border-color: var(--nd-ink);
+}
+
+.cms-auth-page--panel .cms-auth-oauth-button.ui-button,
+.cms-auth-page--panel .cms-auth-passkey-button.ui-button,
+.cms-auth-page--panel .cms-auth-submit.ui-button {
+    text-decoration: none;
+}
+
+.cms-auth-page--panel .cms-auth-oauth-button.ui-button {
+    line-height: 1.42857;
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-oauth-button.ui-button,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-passkey-button.ui-button,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-submit.ui-button {
+    background: transparent;
+    border-color: color-mix(in srgb, var(--nd-pink) 45%, transparent);
+    color: var(--text);
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-oauth-button.ui-button:hover,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-passkey-button.ui-button:hover,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-submit.ui-button:hover {
+    background: var(--surface-inset);
+    border-color: var(--nd-pink);
+    color: var(--nd-pink);
+}
+
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-oauth-button.ui-button:active,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-passkey-button.ui-button:active,
+[data-theme="dark"] .cms-auth-page--panel .cms-auth-submit.ui-button:active {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}

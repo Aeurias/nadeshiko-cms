@@ -1,0 +1,61 @@
+# Lint checks for pull requests and pushes to main.
+#
+# Runner lockdown: this workflow runs on GitHub-hosted runners only.
+# It requests contents: read and needs no write permission.
+
+name: Lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Lightweight repository checks need no Docker, PHP or database, so
+  # they run on the single-CPU ubuntu-slim runner, which is cheaper.
+  lint:
+    name: Lint and docs
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Check EUPL licence headers
+        run: find api/src api/tests api/bin -name '*.php' -print0 | xargs -0 bash scripts/check-license-headers.sh
+
+      - name: Check EUPL licence headers (Twig, CSS, shell)
+        run: python3 scripts/check-file-headers.py
+
+      # The src tree is inside the hard limit, so this is a real
+      # gate: a new oversized src file fails the build. The tests
+      # tree still holds oversized files, so the full check stays a
+      # local Lefthook warning until those are split too.
+      - name: Check line counts (src only)
+        run: bash scripts/check-line-counts.sh --src-only
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Lint Markdown
+        run: npx --yes markdownlint-cli2@0.24.2 --config .github/markdownlint-cli2.json "README.md" "AGENTS.md" "docs/**/*.md" "docker/**/*.md" ".github/**/*.md" "spikes/**/*.md"
+
+      - name: Install PyYAML for spec validation
+        run: pip3 install --quiet "pyyaml==6.0.2"
+
+      - name: Validate OpenAPI description
+        run: python3 scripts/validate-openapi.py
+
+      - name: Check documentation links
+        run: python3 scripts/check-links.py

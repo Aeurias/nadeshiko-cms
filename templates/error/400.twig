@@ -1,0 +1,33 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    House error page for a rejected request (400), such as a stale
+    CSRF token on a form post.
+
+    Variables contract:
+    - status_code (required int): the HTTP status being answered.
+    - error_message (optional string): one sentence for the visitor.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}That request was not accepted - {{ brand_name|default('Your Realm') }}{% endblock %}
+
+{% block content %}
+    <div class="cms-error-page">
+        <section class="cms-error-card" aria-labelledby="error-heading">
+            <p class="cms-error-card__code">{{ status_code }}</p>
+            <h1 class="cms-error-card__title" id="error-heading">
+                That request was not accepted
+            </h1>
+            <p class="cms-error-card__text">
+                {{ error_message|default('The page may have been open for too long. Reload it, then try again.') }}
+            </p>
+            <p class="cms-error-card__actions">
+                <a class="ui-button" href="/auth/login">Sign in</a>
+                <a class="ui-button" href="/">Go to the home page</a>
+            </p>
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!-- SPDX-License-Identifier: EUPL-1.2 -->
+<psalm
+    errorLevel="4"
+    findUnusedVariablesAndParams="false"
+    findUnusedPsalmSuppressions="false"
+>
+    <projectFiles>
+        <directory name="src/App/Http" />
+        <directory name="src/Auth" />
+        <directory name="src/Tool" />
+        <directory name="src/Mail" />
+        <directory name="src/Settings" />
+    </projectFiles>
+    <issueHandlers>
+        <MixedAssignment errorLevel="suppress" />
+        <MixedArgument errorLevel="suppress" />
+        <MixedReturnStatement errorLevel="suppress" />
+        <MixedPropertyFetch errorLevel="suppress" />
+        <MixedMethodCall errorLevel="suppress" />
+        <MixedArrayAccess errorLevel="suppress" />
+    </issueHandlers>
+</psalm>

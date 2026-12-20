@@ -1,0 +1,47 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Password step-up page for sensitive profile actions.
+
+    Variables contract:
+    - csrf_token (string): session CSRF token posted as '_csrf'.
+    - return_path (string): already validated local path to resume.
+    - error (string): a message shown after a rejected password.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Confirm it's you{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-profile-page">
+        <section class="cms-auth-card cms-profile-card" aria-labelledby="step-up-heading">
+            <a class="cms-back" href="/profile">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <h1 class="cms-auth-card__title" id="step-up-heading">Confirm it's you</h1>
+
+            <p class="cms-auth-message">This page needs your current password before it can continue. It stays valid for five minutes.</p>
+
+            {% if error is not empty %}
+                <p class="cms-auth-error" role="alert">{{ error }}</p>
+            {% endif %}
+
+            <form class="cms-auth-form" method="post" action="/profile/step-up">
+                <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                <input type="hidden" name="return" value="{{ return_path }}">
+
+                <div class="cms-auth-field">
+                    <label class="cms-auth-label" for="current_password">Current password</label>
+                    <input class="cms-auth-input" id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+                </div>
+
+                <div class="cms-auth-actions">
+                    <button class="cms-auth-submit ui-button" type="submit">Continue</button>
+                </div>
+            </form>
+        </section>
+    </div>
+{% endblock %}

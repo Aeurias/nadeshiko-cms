@@ -1,0 +1,51 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public changelog page at /changelog: published entries of the
+    Changelog type, newest first, as patch notes.
+
+    Variables contract:
+    - brand_name (optional string): the layout default applies.
+    - entries (optional list of maps): each map may carry
+      - title (string): the entry title.
+      - slug (string): kept with the entry data.
+      - published_date (optional string): formatted date.
+      - body (optional string): plain text, rendered escaped.
+    - flash and errors are handled by layout/base.twig.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Changelog{% endblock %}
+
+{% block content %}
+    <div class="cms-status cms-changelog">
+        <section class="cms-status__section" aria-labelledby="changelog-heading">
+            <header class="cms-status__head">
+                <h1 class="cms-status__title" id="changelog-heading">Patch notes</h1>
+                <p class="cms-status__checked">Changes made to the realm by its administrators: loot, experience, quests and more.</p>
+            </header>
+
+            {% set changelog_entries = entries|default([]) %}
+
+            {% if changelog_entries is empty %}
+                <p class="cms-status__checked">No patch notes yet. Check back soon.</p>
+            {% else %}
+                {% for entry in changelog_entries %}
+                    <article class="cms-changelog__entry" aria-labelledby="changelog-entry-{{ loop.index }}">
+                        <header class="cms-changelog__entry-head">
+                            <h2 class="cms-changelog__entry-title" id="changelog-entry-{{ loop.index }}">{{ entry.title }}</h2>
+                            {% if entry.published_date|default('') is not empty %}
+                                <p class="cms-changelog__entry-date">{{ entry.published_date }}</p>
+                            {% endif %}
+                        </header>
+                        {% if entry.body|default('') is not empty %}
+                            <div class="cms-changelog__entry-body">{{ entry.body|nl2br }}</div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Security activity page.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - events (optional list of maps): one map per security
+      event. Each map may carry these keys:
+      - event_label (optional string): shown in the Event
+        column. The handler humanises the stored event type.
+        A missing or blank value shows 'Unknown event'.
+      - created_at (optional string): display string for the
+        When column. The handler formats this value; this
+        template renders it as given and never reformats dates.
+        A missing or blank value shows 'Unknown'.
+      - ip_address (optional string or null): shown in the IP
+        address column. A missing or blank value shows 'Unknown'.
+      - user_agent (optional string or null): shown in the
+        Device column. A missing or blank value shows
+        'Unknown device'.
+      - auth_method (optional string or null): shown in the
+        Sign-in method column. A missing or blank value shows
+        'Unknown'.
+    - flash and errors are handled by layout/base.twig and are
+      not set here.
+
+    The back link points at '/profile' until the profile route
+    lands.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Security activity{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-profile-page">
+        <section class="cms-auth-card cms-profile-card" aria-labelledby="security-activity-heading">
+            <a class="cms-back" href="/profile">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <h1 class="cms-auth-card__title" id="security-activity-heading">Security activity</h1>
+
+            <p class="cms-auth-message">Recent security events for your account. Check anything you do not recognise, then change your password if a sign-in was not yours.</p>
+
+            {% set events_list = events|default([]) %}
+
+            {% if events_list is empty %}
+                <p class="cms-security-events-empty">No security activity to show right now. When you sign in, the event will appear here.</p>
+            {% else %}
+                <div class="cms-table-wrap">
+                    <table class="cms-security-events-table">
+                        <caption class="cms-security-events-table__caption">Security activity</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Event</th>
+                                <th scope="col">When</th>
+                                <th scope="col">IP address</th>
+                                <th scope="col">Device</th>
+                                <th scope="col">Sign-in method</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for event in events_list %}
+                                {% set event_label = (event.event_label|default('')|trim) is not empty ? event.event_label : 'Unknown event' %}
+                                {% set ip_label = (event.ip_address|default('')|trim) is not empty ? event.ip_address : 'Unknown' %}
+                                {% set device_label = (event.user_agent|default('')|trim) is not empty ? event.user_agent : 'Unknown device' %}
+                                {% set method_label = (event.auth_method|default('')|trim) is not empty ? event.auth_method : 'Unknown' %}
+                                <tr class="cms-security-events-row">
+                                    <th scope="row">{{ event_label }}</th>
+                                    <td>{{ event.created_at|default('Unknown') }}</td>
+                                    <td>{{ ip_label }}</td>
+                                    <td>{{ device_label }}</td>
+                                    <td>{{ method_label }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,5 @@
+# Default owners for everything in the repo.
+* @Aeurias
+
+# CI workflows need maintainer review (runner and permission surface).
+.github/workflows/ @Aeurias

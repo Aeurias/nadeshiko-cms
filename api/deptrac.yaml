@@ -1,0 +1,59 @@
+# Copyright (c) 2026 Nadeshiko
+# Licensed under the EUPL.
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Deptrac layer rules for Nadeshiko's CMS.
+#
+# Layers:
+#   Http         Slim-facing code under App\App (Routes, Http handlers,
+#                middleware). Depends on Services interfaces and services.
+#   Services     Non-PDO code in Auth, Session, Mail, RateLimit,
+#                Status, Characters, Tool, Settings, Announcements,
+#                Leaderboard, Account, Notifications and Log,
+#                including their interfaces. Must not depend on
+#                Http, on the Database layer, or on concrete PDO adapters.
+#   PdoAdapters  Classes whose name contains Pdo in a service module.
+#                They implement the service interfaces in Services and
+#                are the only layer allowed to use the Database layer.
+#   Database     App\Database infrastructure (ConnectionFactory).
+#
+# public/index.php is the composition root and is outside ./src, so it
+# is not analysed here; it wires PDO adapters to the Http handlers.
+deptrac:
+  paths:
+    - ./src
+  layers:
+    Http:
+      name: Http
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\App\\#'
+    Services:
+      name: Services
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\(Auth|Session|Mail|RateLimit|Status|Characters|Tool|Settings|Announcements|Leaderboard|Account|Notifications|Log)\\(?!Pdo|Passkey\\Pdo)#'
+    PdoAdapters:
+      name: PdoAdapters
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\(Auth|Session|Mail|RateLimit|Status|Characters|Tool|Settings|Announcements|Leaderboard)(\\Passkey)?\\Pdo#'
+    Database:
+      name: Database
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\Database\\#'
+    Modules:
+      name: Modules
+      collectors:
+        - type: classNameRegex
+          value: '#^App\\Modules\\#'
+  ruleset:
+    Http:
+      - Services
+    Services: []
+    PdoAdapters:
+      - Services
+      - Database
+    Database: []
+    Modules: []

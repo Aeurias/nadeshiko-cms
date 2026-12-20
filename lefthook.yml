@@ -1,0 +1,36 @@
+assert_lefthook_installed: true
+
+pre-commit:
+  jobs:
+    - name: EUPL licence headers
+      run: bash scripts/check-license-headers.sh {staged_files}
+      glob:
+        - "*.php"
+
+    - name: EUPL licence headers (Twig, CSS, shell)
+      run: python3 scripts/check-file-headers.py {staged_files}
+      glob:
+        - "*.twig"
+        - "*.css"
+        - "*.sh"
+
+    - name: Line counts
+      run: bash scripts/check-line-counts.sh {staged_files}
+      glob:
+        - "*.php"
+
+    - name: PHP syntax (container)
+      run: bash scripts/check-php-syntax.sh {staged_files}
+      glob:
+        - "*.php"
+
+    - name: Markdown lint
+      run: npx --yes markdownlint-cli2 --config .github/markdownlint-cli2.json {staged_files}
+      glob:
+        - "*.md"
+
+    - name: Secret scan (Betterleaks)
+      run: bash -c 'if command -v betterleaks >/dev/null 2>&1; then betterleaks git --pre-commit --staged --redact=100 --config .github/betterleaks.toml; else echo "betterleaks not installed; skipping local secret scan (CI will enforce)"; fi'
+
+    - name: Composer audit
+      run: bash -c 'if command -v composer >/dev/null 2>&1; then (cd api && composer audit --locked); else echo "composer not installed; skipping local dependency audit (CI will enforce)"; fi'

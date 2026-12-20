@@ -1,0 +1,143 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Armory character detail page.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - character (required map when rendered by the handler):
+      - guid (int): character id, used in links back to this page.
+      - name (string): shown as the page heading.
+      - level (int): shown in the Level row.
+      - class_name (string): the handler maps the stored class id
+        to its 3.3.5a name. A missing or blank value shows
+        'Unknown'.
+      - race_name (string): the handler maps the stored race id
+        to its 3.3.5a name. A missing or blank value shows
+        'Unknown'.
+      - gender_label (string): 'Male', 'Female', or 'Unknown'.
+      - online (bool): true renders 'Online', anything else
+        renders 'Offline'.
+      - total_time_hours (int): played time in whole hours,
+        formatted by the handler.
+    - guild (nullable map): null when the character belongs to
+      no guild. When set, it carries these keys:
+      - id (int): guild id. The template links to
+        '/armory/guild/{id}' and heads the link 'Guild #{id}'
+        because the repository has no guild name method yet.
+      - member_count (int): members visible after bot exclusion.
+    - achievements (optional list of maps): the character's most
+      recent achievements, newest first, already capped by the
+      handler. Each map may carry these keys:
+      - achievement (optional int): the achievement id, shown in
+        the Achievement column.
+      - created_at (optional string): the date earned, already
+        formatted by the handler as 'Y-m-d H:i:s UTC'.
+    - flash and errors are handled by layout/base.twig and are
+      not set here.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - {{ character.name|default('Unknown character') }}{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-armory-page">
+        <section class="cms-auth-card cms-armory-card" aria-labelledby="armory-character-heading">
+            {% set character_map = character|default({}) %}
+            {% set character_name = (character_map.name|default('')|trim) is not empty ? character_map.name : 'Unknown character' %}
+            {% set class_label = (character_map.class_name|default('')|trim) is not empty ? character_map.class_name : 'Unknown' %}
+            {% set race_label = (character_map.race_name|default('')|trim) is not empty ? character_map.race_name : 'Unknown' %}
+            {% set gender_label = (character_map.gender_label|default('')|trim) is not empty ? character_map.gender_label : 'Unknown' %}
+            {% set total_hours = character_map.total_time_hours|default(0) %}
+            {% set guild_summary = guild|default(null) %}
+            {% set achievements_list = achievements|default([]) %}
+
+            <a class="cms-back" href="/armory/search">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <h1 class="cms-auth-card__title" id="armory-character-heading">{{ character_name }}</h1>
+
+            <p class="cms-auth-message">Character details from the armory. The list updates when the character next plays in the game.</p>
+
+            <div class="cms-table-wrap">
+                <table class="cms-armory-character-table">
+                    <caption class="cms-armory-character-table__caption">Character details</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Field</th>
+                            <th scope="col">Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">Level</th>
+                            <td>{{ character_map.level|default('Unknown') }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Class</th>
+                            <td>{{ class_label }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Race</th>
+                            <td>{{ race_label }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Gender</th>
+                            <td>{{ gender_label }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Status</th>
+                            <td>{{ character_map.online|default(false) ? 'Online' : 'Offline' }}</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Time played</th>
+                            <td>{{ total_hours }} {{ total_hours == 1 ? 'hour' : 'hours' }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 class="cms-armory-section-heading">Guild</h2>
+
+            {% if guild_summary is not null %}
+                {% set guild_members = guild_summary.member_count|default(0) %}
+                <p>
+                    <a href="/armory/guild/{{ guild_summary.id|default('') }}">Guild #{{ guild_summary.id|default('') }}</a>
+                    has {{ guild_members }} {{ guild_members == 1 ? 'member' : 'members' }}.
+                </p>
+            {% else %}
+                <p>This character is not in a guild.</p>
+            {% endif %}
+
+            <h2 class="cms-armory-section-heading">Achievements</h2>
+
+            {% if achievements_list is empty %}
+                <p class="cms-armory-achievements-empty">No achievements to show right now.</p>
+            {% else %}
+                <div class="cms-table-wrap">
+                    <table class="cms-armory-achievements-table">
+                        <caption class="cms-armory-achievements-table__caption">Achievements</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Achievement</th>
+                                <th scope="col">Date earned</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for achievement in achievements_list %}
+                                <tr class="cms-armory-achievement-row">
+                                    <td>{{ achievement.achievement|default('Unknown') }}</td>
+                                    <td>{{ achievement.created_at|default('Unknown') }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

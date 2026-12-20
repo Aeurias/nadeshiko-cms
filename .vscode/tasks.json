@@ -1,0 +1,120 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Stack Up",
+            "detail": "Build and start all Docker services (app, database and SOAP stub).",
+            "type": "shell",
+            "command": "docker compose up -d --build",
+            "problemMatcher": [],
+            "presentation": {
+                "panel": "dedicated",
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "Stack Down",
+            "detail": "Stop and remove the running Docker services without deleting volumes.",
+            "type": "shell",
+            "command": "docker compose down",
+            "problemMatcher": [],
+            "presentation": {
+                "panel": "dedicated",
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "Stack Status",
+            "detail": "Show the current state and ports of the Docker services.",
+            "type": "shell",
+            "command": "docker compose ps",
+            "problemMatcher": [],
+            "presentation": {
+                "panel": "dedicated",
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "Logs",
+            "detail": "Follow live logs from all Docker services until the task is stopped.",
+            "type": "shell",
+            "command": "docker compose logs -f",
+            "problemMatcher": [],
+            "presentation": {
+                "panel": "dedicated",
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "PHPStan",
+            "detail": "Run PHPStan level 8 with strict rules inside the app container and list every error in the Problems panel.",
+            "type": "shell",
+            "command": "docker compose exec -T app vendor/bin/phpstan analyse --no-progress --error-format=raw",
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            },
+            "problemMatcher": {
+                "owner": "phpstan",
+                "fileLocation": ["relative", "${workspaceFolder}/api"],
+                "pattern": {
+                    "regexp": "^(?:\\/app\\/)?([^:]+):(\\d+):(.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "message": 3
+                }
+            },
+            "presentation": {
+                "panel": "dedicated",
+                "reveal": "silent"
+            }
+        },
+        {
+            "label": "PHPUnit",
+            "detail": "Run the PHPUnit test suite inside the app container.",
+            "type": "shell",
+            "command": "docker compose exec app vendor/bin/phpunit",
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": {
+                "panel": "dedicated",
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "Markdown Lint",
+            "detail": "Lint all Markdown files with the repo markdownlint-cli2 config.",
+            "type": "shell",
+            "command": "npx --yes markdownlint-cli2 --config .markdownlint-cli2.json \"README.md\" \"AGENTS.md\" \"docs/**/*.md\" \"docker/**/*.md\" \".github/**/*.md\" \"spikes/**/*.md\"",
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": {
+                "panel": "dedicated",
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "SRP6 Spike (Python)",
+            "detail": "Run the SRP6 test-vector proof with the host Python 3.",
+            "type": "shell",
+            "command": "python spikes/srp6/srp6_vectors.py",
+            "group": "test",
+            "problemMatcher": [],
+            "presentation": {
+                "panel": "dedicated",
+                "reveal": "always"
+            }
+        },
+        {
+            "label": "Sync PHP Vendor From Container",
+            "detail": "Copy api/vendor out of the app container so Intelephense on the host can resolve PHPUnit and dependencies. Re-run after dependency changes.",
+            "type": "shell",
+            "command": "$env:DB_ROOT_PASSWORD='localdev-only-change-me'; if (Test-Path api/vendor) { Remove-Item api/vendor -Recurse -Force }; docker compose cp app:/app/vendor api/vendor",
+            "problemMatcher": [],
+            "presentation": {
+                "panel": "dedicated",
+                "reveal": "always"
+            }
+        }
+    ]
+}

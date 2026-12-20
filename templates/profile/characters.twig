@@ -1,0 +1,101 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Your characters page.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - characters (optional list of maps): one map per character.
+      Each map may carry these keys:
+      - name (optional string): shown in the Character column.
+        A missing or blank value shows 'Unknown character'.
+      - level (optional string or number): shown in the Level
+        column. A missing or blank value shows 'Unknown'.
+      - class_name (optional string): shown in the Class column.
+        The handler maps the stored class id to its 3.3.5a name.
+        A missing or blank value shows 'Unknown'.
+      - class_id (optional int): picks the class icon from the
+        bundled art. Zero or absent renders no icon.
+      - race_name (optional string): shown in the Race column.
+        The handler maps the stored race id to its 3.3.5a name.
+        A missing or blank value shows 'Unknown'.
+      - race_id (optional int): picks the race icon from the
+        bundled art. Zero or absent renders no icon.
+      - online (optional bool): true renders 'Online' in the
+        Status column, anything else renders 'Offline'.
+    - flash and errors are handled by layout/base.twig and are
+      not set here.
+
+    The back link points at '/profile' until the profile route
+    lands.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Your characters{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-profile-page">
+        <section class="cms-auth-card cms-profile-card" aria-labelledby="characters-heading">
+            <a class="cms-back" href="/profile">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <h1 class="cms-auth-card__title" id="characters-heading">Your characters</h1>
+
+            <p class="cms-auth-message">These are the characters on your account. The list updates when you next sign in to the game.</p>
+
+            {% set characters_list = characters|default([]) %}
+
+            {% if characters_list is empty %}
+                <p class="cms-characters-empty">You have no characters to show right now. Create a character in the game and it will appear here.</p>
+            {% else %}
+                <div class="cms-table-wrap">
+                    <table class="cms-characters-table">
+                        <caption class="cms-characters-table__caption">Your characters</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Character</th>
+                                <th scope="col">Level</th>
+                                <th scope="col">Class</th>
+                                <th scope="col">Race</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for character in characters_list %}
+                                {% set character_name = (character.name|default('')|trim) is not empty ? character.name : 'Unknown character' %}
+                                {% set character_level = (((character.level|default('')) ~ '')|trim) is not empty ? character.level : 'Unknown' %}
+                                {% set class_label = (character.class_name|default('')|trim) is not empty ? character.class_name : 'Unknown' %}
+                                {% set race_label = (character.race_name|default('')|trim) is not empty ? character.race_name : 'Unknown' %}
+                                {% set class_icon_id = character.class_id|default(0) %}
+                                {% set race_icon_id = character.race_id|default(0) %}
+                                <tr class="cms-characters-row">
+                                    <th scope="row">{{ character_name }}</th>
+                                    <td>{{ character_level }}</td>
+                                    <td>
+                                        {# Icons come from the bundled 3.3.5a art; an unknown id renders nothing. #}
+                                        {% if class_icon_id %}
+                                            <img class="cms-char-icon" src="/assets/img/wow/class/{{ class_icon_id }}.webp" alt="" width="18" height="18" loading="lazy">
+                                        {% endif %}
+                                        {{ class_label }}
+                                    </td>
+                                    <td>
+                                        {% if race_icon_id %}
+                                            <img class="cms-char-icon" src="/assets/img/wow/race/{{ race_icon_id }}-0.webp" alt="" width="18" height="18" loading="lazy">
+                                        {% endif %}
+                                        {{ race_label }}
+                                    </td>
+                                    <td>{{ character.online|default(false) ? 'Online' : 'Offline' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+        </section>
+    </div>
+{% endblock %}

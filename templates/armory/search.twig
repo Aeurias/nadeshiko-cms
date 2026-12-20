@@ -1,0 +1,130 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Armory character search page.
+
+    Variables contract (keep-vars: the handler always sets all
+    three on every render, in every state):
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - query (string): the trimmed 'q' query value, echoed back
+      into the search box. Empty on the bare form render.
+    - error (nullable string): message for the current state, or
+      null when there is nothing to report. The handler uses
+      'Enter at least 3 characters.' for a short query and
+      'No character found.' when no visible character matches,
+      including a bot-excluded match.
+    - result_character (nullable map): null except after a
+      successful search. When set, it carries these keys:
+      - guid (int): used to link the name to
+        '/armory/character/{guid}'.
+      - name (string): shown in the Character column.
+      - level (int): shown in the Level column.
+      - class_name (string): the handler maps the stored class
+        id to its 3.3.5a name.
+      - race_name (string): the handler maps the stored race id
+        to its 3.3.5a name.
+      - online (bool): true renders 'Online', anything else
+        renders 'Offline'.
+    - flash and errors are handled by layout/base.twig and are
+      not set here. The singular 'error' above is separate.
+
+    The form submits by GET to '/armory/search' with the input
+    named 'q', so the search URL stays bookmarkable.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Armory search{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-armory-page">
+        <section class="cms-auth-card cms-armory-card" aria-labelledby="armory-search-heading">
+            {% set search_query = query|default('') %}
+            {% set search_error = error|default(null) %}
+            {% set found_character = result_character|default(null) %}
+
+            <a class="cms-back" href="/profile">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <h1 class="cms-auth-card__title" id="armory-search-heading">Armory search</h1>
+
+            <p class="cms-auth-message">Search the armory by character or guild name. Character names match exactly; guild names match part of the name.</p>
+
+            <form class="cms-armory-search-form" method="get" action="/armory/search">
+                <label for="armory-search-q">Character name</label>
+                <input class="cms-auth-input" id="armory-search-q" name="q" type="search" value="{{ search_query }}" autocomplete="off">
+                <button class="ui-button cms-armory-search-button" type="submit">Search</button>
+            </form>
+
+            {% if (search_error|default('') ~ '') is not empty %}
+                <p class="cms-armory-search-error" role="alert">{{ search_error }}</p>
+            {% endif %}
+
+            {% if found_character is not null %}
+                <h2 class="cms-armory-section-heading">Search result</h2>
+
+                {% set result_name = (found_character.name|default('')|trim) is not empty ? found_character.name : 'Unknown character' %}
+                {% set class_label = (found_character.class_name|default('')|trim) is not empty ? found_character.class_name : 'Unknown' %}
+                {% set race_label = (found_character.race_name|default('')|trim) is not empty ? found_character.race_name : 'Unknown' %}
+
+                <div class="cms-table-wrap">
+                    <table class="cms-armory-search-table">
+                        <caption class="cms-armory-search-table__caption">Search result</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Character</th>
+                                <th scope="col">Level</th>
+                                <th scope="col">Class</th>
+                                <th scope="col">Race</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="cms-armory-search-row">
+                                <th scope="row">
+                                    {% if (found_character.guid|default('') ~ '')|trim is not empty %}
+                                        <a href="/armory/character/{{ found_character.guid }}">{{ result_name }}</a>
+                                    {% else %}
+                                        {{ result_name }}
+                                    {% endif %}
+                                </th>
+                                <td>{{ found_character.level|default('Unknown') }}</td>
+                                <td>{{ class_label }}</td>
+                                <td>{{ race_label }}</td>
+                                <td>{{ found_character.online|default(false) ? 'Online' : 'Offline' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            {% if guild_results|default([]) is not empty %}
+                <h2 class="cms-armory-section-heading">Guilds</h2>
+
+                <div class="cms-table-wrap">
+                    <table class="cms-armory-search-table">
+                        <caption class="cms-armory-search-table__caption">Guilds</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Guild</th>
+                                <th scope="col">Members</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for guild in guild_results %}
+                                <tr class="cms-armory-search-row">
+                                    <th scope="row"><a href="/armory/guild/{{ guild.guild_id }}">{{ guild.name }}</a></th>
+                                    <td>{{ guild.member_count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Signed-in devices (sessions) page.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - sessions (optional list of maps): one map per signed-in
+      session. Each map may carry these keys:
+      - user_agent (optional string or null): shown in the Device
+        column. A missing or blank value shows 'Unknown device'.
+      - ip_address (optional string or null): shown in the IP
+        address column. A missing or blank value shows 'Unknown'.
+      - created_at (optional string): display string for the
+        Signed in column. The handler formats this value; this
+        template renders it as given and never reformats dates.
+        A missing or blank value shows 'Unknown'.
+      - last_seen_at (optional string): display string for the
+        Last active column. The handler formats this value; this
+        template renders it as given and never reformats dates.
+        A missing or blank value shows 'Unknown'.
+      - is_current (optional bool): true marks the row with the
+        text '(this device)' and suppresses its revoke form. The
+        current session is signed out elsewhere, never revoked
+        here.
+      - session_token_hash (string, required for non-current
+        rows): posted back to identify the session to revoke.
+        The template also accepts the 'token_hash' key as a
+        fallback.
+    - csrf_token (optional string): posted as '_csrf' on every
+      form on this page. The handler must supply it.
+    - current_password is never pre-filled. Each revoke form
+      carries an optional password field, posted back as
+      'current_password', as step-up proof when the session has
+      no fresh step-up.
+    - has_other_sessions (optional bool): when true, the 'Revoke
+      all other sessions' form is shown. When it is absent, this
+      template derives the same condition from the sessions list:
+      the form is shown whenever any non-current session exists.
+    - error (optional string): handler-mapped message from a
+      failed revoke, shown above the table.
+    - flash is handled by layout/base.twig and is not set here.
+
+    Handler contract, for the route wiring follow-up outside
+    this task:
+    - POST /profile/sessions/revoke accepts 'session_token_hash',
+      '_csrf' and the optional 'current_password'. It revokes
+      only that session, and only for the signed-in account. It
+      must refuse to revoke the current session.
+    - POST /profile/sessions/revoke-others accepts '_csrf' and
+      the optional 'current_password'. It revokes every session
+      except the current one, and is a safe no-op when there is
+      nothing to revoke.
+    - A correct 'current_password' counts as step-up proof when
+      the session has no fresh step-up.
+    - Native form posts get a 303 back to this page, carrying
+      '?error=<code>' when the action fails; clients that ask for
+      JSON keep the JSON answer.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Your sessions{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-profile-page">
+        <section class="cms-auth-card cms-profile-card" aria-labelledby="sessions-heading">
+            <a class="cms-back" href="/profile">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <h1 class="cms-auth-card__title" id="sessions-heading">Your sessions</h1>
+
+            {% if error|default('') is not empty %}
+                <p class="cms-auth-error" role="alert">{{ error }}</p>
+            {% endif %}
+
+            <p class="cms-auth-message">These are the devices signed in to your account. Revoke any you do not recognise.</p>
+
+            {% set sessions_list = sessions|default([]) %}
+            {% set other_sessions = sessions_list|filter(session => not session.is_current|default(false)) %}
+            {% set show_revoke_others = has_other_sessions|default(false) or other_sessions is not empty %}
+
+            {% if sessions_list is empty %}
+                <p class="cms-sessions-empty">You have no signed-in devices to show right now. If you sign in on another device, it will appear here.</p>
+            {% else %}
+                <p class="cms-auth-hint" id="revoke-password-hint">Revoking needs a recent sign-in. If yours is not recent, enter your current password in the form.</p>
+
+                <div class="cms-table-wrap">
+                    <table class="cms-sessions-table">
+                        <caption class="cms-sessions-table__caption">Signed-in devices</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Device</th>
+                                <th scope="col">IP address</th>
+                                <th scope="col">Signed in</th>
+                                <th scope="col">Last active</th>
+                                <th scope="col">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for session in sessions_list %}
+                                {% set device_label = (session.user_agent|default('')|trim) is not empty ? session.user_agent : 'Unknown device' %}
+                                {% set ip_label = (session.ip_address|default('')|trim) is not empty ? session.ip_address : 'Unknown' %}
+                                {% set is_current_session = session.is_current|default(false) %}
+                                <tr class="cms-sessions-row">
+                                    <th scope="row">{{ device_label }}{% if is_current_session %} (this device){% endif %}</th>
+                                    <td>{{ ip_label }}</td>
+                                    <td>{{ session.created_at|default('Unknown') }}</td>
+                                    <td>{{ session.last_seen_at|default('Unknown') }}</td>
+                                    <td>
+                                        {% if not is_current_session %}
+                                            <form class="cms-sessions-revoke-form" method="post" action="/profile/sessions/revoke">
+                                                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                                                <input type="hidden" name="session_token_hash" value="{{ session.session_token_hash|default(session.token_hash|default('')) }}">
+                                                <label class="cms-auth-label" for="current_password_{{ loop.index }}">Current password (optional)</label>
+                                                <input class="cms-auth-input" id="current_password_{{ loop.index }}" name="current_password" type="password" autocomplete="current-password" aria-describedby="revoke-password-hint">
+                                                <button class="ui-button cms-sessions-revoke-button" type="submit" aria-label="Revoke session for {{ device_label }} from {{ ip_label }}">Revoke</button>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if show_revoke_others %}
+                    <form class="cms-sessions-revoke-others-form" method="post" action="/profile/sessions/revoke-others">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                        <label class="cms-auth-label" for="revoke_others_password">Current password (optional)</label>
+                        <input class="cms-auth-input" id="revoke_others_password" name="current_password" type="password" autocomplete="current-password" aria-describedby="revoke-password-hint">
+                        <button class="ui-button cms-sessions-revoke-others-button" type="submit">Revoke all other sessions</button>
+                    </form>
+                {% endif %}
+            {% endif %}
+
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,48 @@
+# Copyright (c) 2026 Nadeshiko
+# Licensed under the EUPL.
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Local development stack for the Nadeshiko's CMS application.
+# docker-compose.override.yml adds the local MariaDB (`db`) and
+# SOAP stub (`soap-stub`) services next to `app`.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: nadeshiko-cms-app:local
+    ports:
+      - "127.0.0.1:8910:8080"
+    volumes:
+      # api/ is the application root in the container (/app).
+      # Twig resolves __DIR__ . '/../templates' from
+      # api/public/index.php, which is /app/templates here.
+      # The repository-root templates/ mount there, ahead of
+      # the mostly empty api/templates/ directory.
+      - ./api:/app
+      # Keep the vendor directory built into the image. The
+      # bind mount above would otherwise hide it.
+      - /app/vendor
+      - ./templates:/app/templates:ro
+      # Static assets are served at /assets/ from the docroot
+      # (api/public), so public/assets mounts under it.
+      - ./public/assets:/app/public/assets:ro
+    # Configuration comes from env files. api/.env.example supplies
+    # the committed local-safe defaults. api/.env, when present,
+    # overrides those defaults. Copy the example file to api/.env
+    # and fill in local values. Never put real secrets in a
+    # committed file.
+    env_file:
+      - path: ./api/.env.example
+        required: false
+      - path: ./api/.env
+        required: false
+    # Only APP_ENV is set here. Every other value comes from
+    # api/.env through env_file: an `environment` entry always wins
+    # over env_file, so an empty passthrough would silently shadow the
+    # file (MAIL_TRANSPORT and friends read as empty). Override via
+    # the shell only when a root .env or `--env-file` is in use.
+    environment:
+      APP_ENV: "${APP_ENV:-local}"
+    restart: unless-stopped

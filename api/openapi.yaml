@@ -1,0 +1,2225 @@
+# Nadeshiko's CMS API — OpenAPI specification.
+#
+# Hand-maintained alongside the routes: there is no generator.
+# Update this file in the same change as any route change in
+# api/src/App/Routes.php (registered from api/public/index.php),
+# its handlers in api/src/App/Http/, or the field names in
+# templates/auth/*.twig. This file documents what exists today.
+openapi: 3.1.0
+info:
+  title: Nadeshiko's CMS API
+  version: 0.1.0
+  description: |-
+    Pre-release skeleton for version 0.1.0. It documents the current
+    HTTP surface only, as registered in `api/src/App/Routes.php` and
+    wired in `api/public/index.php`. Handlers and templates, not
+    aspirations, are the source of truth.
+
+    Most `POST` handlers answer JSON and set no redirect. The `GET`
+    pages listed under the Pages and Auth tags answer `text/html`; no
+    schema is defined for HTML bodies beyond noting the media type.
+    A page render that cannot load its template answers
+    `503 {"error":"template_unavailable"}` instead.
+
+    All gated `POST` handlers run the same gates in the same order:
+    CSRF first, then Turnstile, then any repository work. A failed
+    CSRF check answers `400 {"error":"csrf_failed"}`. A failed
+    Turnstile check answers `400 {"error":"verification_failed"}`.
+    Turnstile is fail-closed: a missing token or a missing secret
+    never passes. The widget on the HTML pages appears only when a
+    Turnstile site key is configured; absence of the widget does not
+    remove the server-side check.
+
+    Form posts use `application/x-www-form-urlencoded`. The handlers
+    also decode an `application/json` body with the same field names
+    (`HttpSupport::formValues`), so both media types are listed.
+servers:
+  - url: /
+tags:
+  - name: Health
+    description: Liveness check.
+  - name: Status
+    description: Public realm status.
+  - name: Auth
+    description: Sign in, registration, password reset and email verification.
+  - name: Pages
+    description: Public HTML pages.
+  - name: Profile
+    description: Signed-in profile, sessions, characters and security activity.
+  - name: Armory
+    description: Character, guild and search pages.
+  - name: Tools
+    description: Player self-service tools.
+  - name: OAuth
+    description: External OAuth and Steam sign-in flows.
+  - name: Passkeys
+    description: WebAuthn passkey sign-in and credential management.
+  - name: Admin
+    description: Administrator settings, bans and audit pages.
+  - name: Announcements
+    description: Public announcements and changelogs.
+paths:
+  /healthz:
+    get:
+      tags:
+        - Health
+      summary: Check service health
+      description: |-
+        Answers `200 {"status":"ok"}`. Defined inline in
+        `Routes::register`.
+      operationId: getHealthz
+      responses:
+        '200':
+          description: Service is up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+  /status:
+    get:
+      tags:
+        - Status
+      summary: Show the realm status page
+      description: |-
+        Human status page (`status.twig`, rendered as a public page):
+        realm pills, the checked-at stamp and the online player table
+        when each service is wired. Both lookups are fail-soft, so a
+        failing service omits only its own section. The JSON payload
+        lives at `/status.json`. No schema is defined for the HTML body.
+      operationId: getStatusPage
+      responses:
+        '200':
+          description: Status page, with or without realm data.
+  /status.json:
+    get:
+      tags:
+        - Status
+      summary: Get realm status
+      description: |-
+        Always answers `200` with the four-key status payload, even
+        when degraded: a missing service or a failed probe answers
+        both up flags false and `online_count` null. Hosts, ports and
+        failure detail never appear in the body.
+      operationId: getStatus
+      responses:
+        '200':
+          description: Realm status payload, healthy or degraded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusPayload'
+              example:
+                auth_up: true
+                world_up: true
+                online_count: 0
+                checked_at: '2026-01-01T00:00:00Z'
+  /connect:
+    get:
+      tags:
+        - Pages
+      summary: Show the connection guide
+      description: |-
+        Player connection guide (`connection-guide.twig`, rendered as
+        a public page: no pre-auth CSRF cookie and no Turnstile
+        widget). The realmlist host comes from the `REALMLIST_HOST`
+        environment variable when it is set and non-empty; otherwise
+        the template shows its neutral example default. No schema is
+        defined for the HTML body.
+      operationId: getConnectionGuidePage
+      responses:
+        '200':
+          description: Connection guide page.
+          content:
+            text/html:
+              schema:
+                type: string
+                description: HTML page. Body is not schema-defined.
+              example: '<!doctype html><html lang="en"><title>How to connect</title></html>'
+        '503':
+          $ref: '#/components/responses/TemplateUnavailable'
+  /auth/login:
+    get:
+      tags:
+        - Auth
+      summary: Show the sign-in page
+      description: |-
+        Sign-in page (`auth/login.twig`). Sets the pre-auth CSRF
+        cookie and renders the matching token as the hidden `_csrf`
+        field. The Turnstile widget and script appear only when
+        `turnstile_site_key` is non-empty (from the
+        `TURNSTILE_SITE_KEY` environment variable); the widget
+        carries `data-action="login"`. No schema is defined for the
+        HTML body.
+      operationId: getLoginPage
+      responses:
+        '200':
+          description: Sign-in page.
+          headers:
+            Set-Cookie:
+              description: >-
+                Pre-auth CSRF cookie `__Host-wow-csrf` (Secure,
+                HttpOnly, SameSite=Lax, Path=/). Its value pairs with
+                the `_csrf` form field.
+              schema:
+                type: string
+          content:
+            text/html:
+              schema:
+                type: string
+                description: HTML page. Body is not schema-defined.
+              example: '<!doctype html><html lang="en"><title>Sign in</title></html>'
+        '503':
+          $ref: '#/components/responses/TemplateUnavailable'
+    post:
+      tags:
+        - Auth
+      summary: Sign in
+      description: |-
+        Gate order: CSRF, then Turnstile (action `login`), then the
+        IP and account rate limits, then the credential check. A
+        wrong or unknown credential answers the same generic
+        `401 {"error":"invalid_credentials"}` either way. On success
+        the response sets the session cookie, expires the pre-auth
+        CSRF cookie, and returns the raw session CSRF token once in
+        the body as `csrf_token` for signed-in forms such as logout.
+      operationId: login
+      security:
+        - preAuthCsrf: []
+      requestBody:
+        $ref: '#/components/requestBodies/LoginRequest'
+      responses:
+        '200':
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              description: >-
+                Session cookie `__Host-wow-session` (Secure,
+                HttpOnly, SameSite=Lax, Path=/), plus an expired
+                `__Host-wow-csrf` cookie clearing the pre-auth pair.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                status: ok
+                csrf_token: example-session-csrf-token
+        '400':
+          description: CSRF or Turnstile gate failed.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/CsrfFailedError'
+                  - $ref: '#/components/schemas/VerificationFailedError'
+              examples:
+                csrfFailed:
+                  value:
+                    error: csrf_failed
+                verificationFailed:
+                  value:
+                    error: verification_failed
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Sign out
+      description: |-
+        CSRF gate only (no Turnstile). With a live session the
+        `_csrf` field (fallback name `csrf_token`) must match the
+        token returned once by the login response; the handler
+        otherwise falls back to the pre-auth cookie pair. On success
+        the session named by the `__Host-wow-session` cookie is
+        destroyed and the cookie is expired in the answer.
+      operationId: logout
+      security:
+        - sessionCookie: []
+      requestBody:
+        $ref: '#/components/requestBodies/LogoutRequest'
+      responses:
+        '200':
+          description: Signed out.
+          headers:
+            Set-Cookie:
+              description: Expired `__Host-wow-session` cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusOkResponse'
+              example:
+                status: ok
+        '400':
+          $ref: '#/components/responses/CsrfFailed'
+  /auth/register:
+    get:
+      tags:
+        - Auth
+      summary: Show the registration page
+      description: |-
+        Registration page (`auth/register.twig`). Sets the pre-auth
+        CSRF cookie and renders the matching token as the hidden
+        `_csrf` field. Fields: `username`, `email`, `password`,
+        `password_confirmation`. The Turnstile widget and script
+        appear only when `turnstile_site_key` is non-empty; the
+        widget carries `data-action="register"`. No schema is
+        defined for the HTML body.
+      operationId: getRegisterPage
+      responses:
+        '200':
+          description: Registration page.
+          headers:
+            Set-Cookie:
+              description: Pre-auth CSRF cookie `__Host-wow-csrf`.
+              schema:
+                type: string
+          content:
+            text/html:
+              schema:
+                type: string
+                description: HTML page. Body is not schema-defined.
+              example: '<!doctype html><html lang="en"><title>Create account</title></html>'
+        '503':
+          $ref: '#/components/responses/TemplateUnavailable'
+    post:
+      tags:
+        - Auth
+      summary: Register an account
+      description: |-
+        Gate order: CSRF, then Turnstile (action `register`), then
+        the IP rate limit, then the credential shape check, then the
+        password confirmation check. A username that already exists
+        answers the same `201 {"status":"ok"}` as a real registration
+        and creates nothing, so the answer cannot enumerate accounts.
+        A valid posted `email` is stored on the new account;
+        verification mail is then addressed only to that stored
+        address, never to a request-supplied address at send time.
+        With no account-creation wiring the handler answers
+        `503 {"error":"registration_unavailable"}`.
+      operationId: register
+      security:
+        - preAuthCsrf: []
+      requestBody:
+        $ref: '#/components/requestBodies/RegisterRequest'
+      responses:
+        '201':
+          description: Account created (or the username was already taken).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusOkResponse'
+              example:
+                status: ok
+        '400':
+          description: A gate, the credential shape, or the confirmation failed.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/CsrfFailedError'
+                  - $ref: '#/components/schemas/VerificationFailedError'
+                  - $ref: '#/components/schemas/InvalidCredentialsShapeError'
+                  - $ref: '#/components/schemas/PasswordConfirmationMismatchError'
+              examples:
+                csrfFailed:
+                  value:
+                    error: csrf_failed
+                verificationFailed:
+                  value:
+                    error: verification_failed
+                invalidCredentialsShape:
+                  value:
+                    error: invalid_credentials_shape
+                    violations:
+                      - password_too_short
+                passwordConfirmationMismatch:
+                  value:
+                    error: password_confirmation_mismatch
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/RegistrationUnavailable'
+  /auth/password/forgot:
+    get:
+      tags:
+        - Auth
+      summary: Show the password reset request page
+      description: |-
+        Forgot-password page (`auth/forgot.twig`). Sets the pre-auth
+        CSRF cookie and renders the matching token as the hidden
+        `_csrf` field. The form posts to
+        `/auth/password/request-reset` with a `username` field. The
+        Turnstile widget and script appear only when
+        `turnstile_site_key` is non-empty; the widget carries
+        `data-action="password-reset-request"`. No schema is defined
+        for the HTML body.
+      operationId: getPasswordForgotPage
+      responses:
+        '200':
+          description: Password reset request page.
+          headers:
+            Set-Cookie:
+              description: Pre-auth CSRF cookie `__Host-wow-csrf`.
+              schema:
+                type: string
+          content:
+            text/html:
+              schema:
+                type: string
+                description: HTML page. Body is not schema-defined.
+              example: '<!doctype html><html lang="en"><title>Resetting your password</title></html>'
+        '503':
+          $ref: '#/components/responses/TemplateUnavailable'
+  /auth/password/request-reset:
+    post:
+      tags:
+        - Auth
+      summary: Request a password reset
+      description: |-
+        Gate order: CSRF, then Turnstile (action
+        `password-reset-request`), then the IP and account rate
+        limits. The account identifier is `username`, or `email`
+        when `username` is empty. The answer is always
+        `200 {"status":"ok"}` once the gates and limits pass, whether
+        or not the account exists, so it never reveals if a reset
+        link was issued. Reset mail is addressed only to the stored
+        account email, never to a request-supplied address.
+      operationId: requestPasswordReset
+      security:
+        - preAuthCsrf: []
+      requestBody:
+        $ref: '#/components/requestBodies/PasswordResetRequestRequest'
+      responses:
+        '200':
+          description: Request accepted (identical whether or not the account exists).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusOkResponse'
+              example:
+                status: ok
+        '400':
+          description: CSRF or Turnstile gate failed.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/CsrfFailedError'
+                  - $ref: '#/components/schemas/VerificationFailedError'
+              examples:
+                csrfFailed:
+                  value:
+                    error: csrf_failed
+                verificationFailed:
+                  value:
+                    error: verification_failed
+        '429':
+          $ref: '#/components/responses/RateLimited'
+  /auth/password/reset:
+    get:
+      tags:
+        - Auth
+      summary: Show the password reset page
+      description: |-
+        Reset page (`auth/reset.twig`). Reads the `token` query
+        parameter (fallback name `reset_token`) and a `username`
+        query parameter, and renders them into the form as the
+        hidden `token` field plus `password` and
+        `password_confirmation` fields. Sets the pre-auth CSRF
+        cookie. The Turnstile widget and script appear only when
+        `turnstile_site_key` is non-empty; the widget carries
+        `data-action="password-reset"`. The page renders even with
+        no token; the token is first checked on the `POST`. No
+        schema is defined for the HTML body.
+      operationId: getPasswordResetPage
+      parameters:
+        - $ref: '#/components/parameters/PasswordResetTokenQuery'
+        - $ref: '#/components/parameters/PasswordResetTokenAliasQuery'
+        - $ref: '#/components/parameters/PasswordResetUsernameQuery'
+      responses:
+        '200':
+          description: Password reset page.
+          headers:
+            Set-Cookie:
+              description: Pre-auth CSRF cookie `__Host-wow-csrf`.
+              schema:
+                type: string
+          content:
+            text/html:
+              schema:
+                type: string
+                description: HTML page. Body is not schema-defined.
+              example: '<!doctype html><html lang="en"><title>Set a new password</title></html>'
+        '503':
+          $ref: '#/components/responses/TemplateUnavailable'
+    post:
+      tags:
+        - Auth
+      summary: Reset the password
+      description: |-
+        Gate order: CSRF, then Turnstile (action `password-reset`),
+        then the token lookup. Order after that: an unknown or spent
+        token answers `invalid_token`; the password policy answers
+        `invalid_password` with `violations`; a mismatched
+        confirmation (when the field is sent) answers
+        `password_confirmation_mismatch`. The token is consumed
+        only as the new verifier is saved. On success every session
+        for the account is destroyed. There is no rate-limit check
+        in this handler.
+      operationId: resetPassword
+      security:
+        - preAuthCsrf: []
+      requestBody:
+        $ref: '#/components/requestBodies/PasswordResetRequest'
+      responses:
+        '200':
+          description: Password reset.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusOkResponse'
+              example:
+                status: ok
+        '400':
+          description: A gate, the token, the password policy, or the confirmation failed.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/CsrfFailedError'
+                  - $ref: '#/components/schemas/VerificationFailedError'
+                  - $ref: '#/components/schemas/InvalidTokenError'
+                  - $ref: '#/components/schemas/InvalidPasswordError'
+                  - $ref: '#/components/schemas/PasswordConfirmationMismatchError'
+              examples:
+                csrfFailed:
+                  value:
+                    error: csrf_failed
+                verificationFailed:
+                  value:
+                    error: verification_failed
+                invalidToken:
+                  value:
+                    error: invalid_token
+                invalidPassword:
+                  value:
+                    error: invalid_password
+                    violations:
+                      - password_too_short
+                passwordConfirmationMismatch:
+                  value:
+                    error: password_confirmation_mismatch
+  /auth/verify-email:
+    get:
+      tags:
+        - Auth
+      summary: Show the email verification confirmation page
+      description: |-
+        Email verification landing page (`auth/message.twig`).
+        Reads the `token` query parameter (fallback name
+        `verify_token`) and only peeks at it: link scanners and
+        prefetchers must not burn it, so nothing is consumed here.
+        A valid token renders a confirmation form posting `token`;
+        an invalid or expired token renders the same generic
+        invalid-link message. Both answers are `200` HTML. This is
+        a public page: no pre-auth CSRF cookie is set and there is
+        no Turnstile widget. No schema is defined for the HTML body.
+      operationId: getVerifyEmailPage
+      parameters:
+        - $ref: '#/components/parameters/EmailVerificationTokenQuery'
+        - $ref: '#/components/parameters/EmailVerificationTokenAliasQuery'
+      responses:
+        '200':
+          description: Confirmation page, or the generic invalid-link message.
+          content:
+            text/html:
+              schema:
+                type: string
+                description: HTML page. Body is not schema-defined.
+              example: '<!doctype html><html lang="en"><title>Email verification</title></html>'
+        '503':
+          $ref: '#/components/responses/TemplateUnavailable'
+    post:
+      tags:
+        - Auth
+      summary: Confirm email verification
+      description: |-
+        The only path that consumes a verification token (`token`
+        field, fallback name `verify_token`). No CSRF gate and no
+        Turnstile gate apply here. Success and failure both render
+        `auth/message.twig` as `200` HTML: success confirms the
+        address, every failure renders the same generic
+        invalid-or-expired message. No account-state change beyond
+        consuming the token happens in this handler.
+      operationId: verifyEmail
+      requestBody:
+        $ref: '#/components/requestBodies/VerifyEmailRequest'
+      responses:
+        '200':
+          description: Verified message, or the generic invalid-link message.
+          content:
+            text/html:
+              schema:
+                type: string
+                description: HTML page. Body is not schema-defined.
+              example: '<!doctype html><html lang="en"><title>Email verified</title></html>'
+        '503':
+          $ref: '#/components/responses/TemplateUnavailable'
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness check
+      operationId: getHealth
+      responses:
+        '200':
+          description: Service is up.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+  /ready:
+    get:
+      tags: [Health]
+      summary: Readiness check (database and core tables)
+      operationId: getReady
+      responses:
+        '200':
+          description: Ready to serve traffic.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, example: ready}
+        '503':
+          description: Not ready (detail never exposed).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, example: not_ready}
+  /:
+    get:
+      tags: [Pages]
+      summary: Realm landing page with cached status, service links and first steps
+      operationId: getHomePage
+      responses:
+        '200':
+          description: HTML page. Body is not schema-defined.
+          content:
+            text/html:
+              schema: {type: string}
+  /privacy:
+    get:
+      tags: [Pages]
+      summary: Privacy notice
+      operationId: getPrivacyPage
+      responses:
+        '200':
+          description: HTML page. Body is not schema-defined.
+          content:
+            text/html:
+              schema: {type: string}
+  /licence:
+    get:
+      tags: [Pages]
+      summary: Licence and source information (EUPL Article 11)
+      operationId: getLicencePage
+      responses:
+        '200':
+          description: HTML page. Body is not schema-defined.
+          content:
+            text/html:
+              schema: {type: string}
+  /auth/password/change:
+    get:
+      tags: [Auth]
+      summary: Change password page
+      operationId: getPasswordChangePage
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML form page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+    post:
+      tags: [Auth]
+      summary: Change password (current password required, throttled)
+      operationId: postPasswordChange
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [current_password, password, password_confirmation]
+              properties:
+                current_password: {type: string}
+                password: {type: string, description: '8 to 16 characters maximum.'}
+                password_confirmation: {type: string}
+                _csrf: {type: string}
+      responses:
+        '200':
+          description: Password changed; other sessions revoked.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '400':
+          description: Invalid current password, policy violations, or confirmation mismatch.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Throttled by the password-change limiter.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/email:
+    get:
+      tags: [Profile]
+      summary: Change email page
+      operationId: getEmailChangePage
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML form page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+    post:
+      tags: [Profile]
+      summary: Request email change (step-up password proof, throttled)
+      operationId: postEmailChange
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [current_password, email]
+              properties:
+                current_password: {type: string}
+                email: {type: string, format: email}
+                _csrf: {type: string}
+      responses:
+        '200':
+          description: Verification mail sent to the pending address.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '400':
+          description: Invalid current password or invalid email.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Throttled by the password-change limiter.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /auth/claim:
+    get:
+      tags: [Auth]
+      summary: Claim page for restricted sessions
+      operationId: getClaimPage
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML form page, or verified message page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+    post:
+      tags: [Auth]
+      summary: Submit claim email (verification link mailed to it)
+      operationId: postClaim
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: {type: string, format: email}
+                _csrf: {type: string}
+      responses:
+        '200':
+          description: Pending email saved and verification token mailed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '400':
+          description: Invalid email or CSRF failure.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Throttled.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/sessions:
+    get:
+      tags: [Profile]
+      summary: List active sessions
+      operationId: getProfileSessions
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/sessions/revoke:
+    post:
+      tags: [Profile]
+      summary: Revoke one session (step-up required)
+      operationId: postRevokeSession
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [session_token_hash]
+              properties:
+                session_token_hash: {type: string}
+                current_password: {type: string}
+                _csrf: {type: string}
+      responses:
+        '200':
+          description: Session revoked.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '403':
+          description: Step-up required (fresh step-up or current password).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '404':
+          description: Unknown, foreign, or current session hash.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/sessions/revoke-others:
+    post:
+      tags: [Profile]
+      summary: Revoke all other sessions (step-up required)
+      operationId: postRevokeOtherSessions
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Other sessions revoked.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '403':
+          description: Step-up required.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/characters:
+    get:
+      tags: [Profile]
+      summary: List own characters
+      operationId: getProfileCharacters
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/security-activity:
+    get:
+      tags: [Profile]
+      summary: Recent security activity for the signed-in account
+      operationId: getSecurityActivity
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /armory/character/{guid}:
+    get:
+      tags: [Armory]
+      summary: Character detail
+      operationId: getCharacterDetail
+      parameters:
+        - name: guid
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: Signed-in mode with no live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '404':
+          description: Missing or bot-excluded character.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /armory/guild/{guildId}:
+    get:
+      tags: [Armory]
+      summary: Guild roster
+      operationId: getGuildViewer
+      parameters:
+        - name: guildId
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '404':
+          description: No visible members.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /armory/search:
+    get:
+      tags: [Armory]
+      summary: Search by character name (minimum 3 characters)
+      operationId: getArmorySearch
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: {type: string}
+      responses:
+        '200':
+          description: HTML page with result or error.
+          content:
+            text/html:
+              schema: {type: string}
+  /tools:
+    get:
+      tags: [Tools]
+      summary: Player tools page
+      operationId: getPlayerTools
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /tools/unstuck:
+    post:
+      tags: [Tools]
+      summary: Unstuck a character (60 second window)
+      operationId: postToolUnstuck
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Tool accepted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '403':
+          description: Tool disabled in settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '404':
+          description: Missing or foreign character.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Cooldown active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '502':
+          description: Tool command failed (detail never exposed).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /tools/mail-return:
+    post:
+      tags: [Tools]
+      summary: Return lost mail (300 second window)
+      operationId: postToolMailReturn
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Tool accepted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '429':
+          description: Cooldown active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '502':
+          description: Tool command failed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /tools/item-restore:
+    post:
+      tags: [Tools]
+      summary: Restore an item by recovery id (3600 second window)
+      operationId: postToolItemRestore
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Tool accepted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '429':
+          description: Cooldown active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '502':
+          description: Tool command failed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /tools/dump:
+    post:
+      tags: [Tools]
+      summary: Dump a character (86400 second window)
+      operationId: postToolDump
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Tool accepted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '429':
+          description: Cooldown active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '502':
+          description: Tool command failed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /tools/rename:
+    post:
+      tags: [Tools]
+      summary: Flag a character for rename at next login (toggle-gated, 30 day window)
+      operationId: postToolRename
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Tool accepted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '403':
+          description: Tool disabled in settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Cooldown active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /tools/customise:
+    post:
+      tags: [Tools]
+      summary: Flag a character for customise at next login (toggle-gated, 30 day window)
+      operationId: postToolCustomise
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Tool accepted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '403':
+          description: Tool disabled in settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Cooldown active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /tools/race-change:
+    post:
+      tags: [Tools]
+      summary: Flag a character for race/faction change at next login (toggle-gated, 30 day window)
+      operationId: postToolRaceChange
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Tool accepted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '403':
+          description: Tool disabled in settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Cooldown active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /tools/deleted-restore:
+    post:
+      tags: [Tools]
+      summary: Restore a deleted character by exact name (toggle-gated, 86400 second window)
+      operationId: postToolDeletedRestore
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Tool accepted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '403':
+          description: Tool disabled in settings.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Cooldown active.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /tools/history:
+    get:
+      tags: [Tools]
+      summary: Past tool outcomes for the signed-in account
+      operationId: getToolHistory
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /auth/oauth/{provider}:
+    get:
+      tags: [OAuth]
+      summary: Start an OAuth flow (303 to provider)
+      operationId: getOAuthStart
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: {type: string, enum: [google, github, discord]}
+      responses:
+        '303':
+          description: Redirect to the provider with a signed state cookie.
+          headers:
+            Location:
+              schema: {type: string}
+            Set-Cookie:
+              schema: {type: string}
+        '404':
+          description: Unknown or unconfigured provider.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /auth/oauth/{provider}/callback:
+    get:
+      tags: [OAuth]
+      summary: OAuth callback (link when signed in with step-up, otherwise linked sign-in only)
+      operationId: getOAuthCallback
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: {type: string}
+        - name: code
+          in: query
+          required: false
+          schema: {type: string}
+        - name: state
+          in: query
+          required: false
+          schema: {type: string}
+      responses:
+        '303':
+          description: Success; redirects to the security activity page.
+          headers:
+            Location:
+              schema: {type: string}
+        '200':
+          description: Generic failure page (no provider detail ever shown).
+          content:
+            text/html:
+              schema: {type: string}
+  /auth/oauth/steam/start:
+    get:
+      tags: [OAuth]
+      summary: Start Steam OpenID sign-in (303 to Steam)
+      operationId: getSteamStart
+      responses:
+        '303':
+          description: Redirect to Steam with a signed state cookie.
+          headers:
+            Location:
+              schema: {type: string}
+            Set-Cookie:
+              schema: {type: string}
+  /auth/oauth/steam/callback:
+    get:
+      tags: [OAuth]
+      summary: Steam OpenID callback (assertion verified server-to-server)
+      operationId: getSteamCallback
+      responses:
+        '303':
+          description: Success; redirects to the security activity page.
+          headers:
+            Location:
+              schema: {type: string}
+        '200':
+          description: Generic failure page.
+          content:
+            text/html:
+              schema: {type: string}
+  /auth/passkey/authentication/options:
+    post:
+      tags: [Passkeys]
+      summary: Passkey authentication options (discoverable credential)
+      operationId: postPasskeyAuthenticationOptions
+      responses:
+        '200':
+          description: PublicKeyCredentialRequestOptions JSON.
+          content:
+            application/json:
+              schema: {type: object}
+  /auth/passkey/authentication/finish:
+    post:
+      tags: [Passkeys]
+      summary: Finish passkey sign-in
+      operationId: postPasskeyAuthenticationFinish
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Serialised PublicKeyCredential assertion.'}
+      responses:
+        '200':
+          description: Signed in; JSON carries the session CSRF token once.
+          content:
+            application/json:
+              schema: {type: object}
+        '400':
+          description: Verification failed (generic).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/passkeys:
+    get:
+      tags: [Passkeys]
+      summary: Credential management page (step-up required)
+      operationId: getPasskeyCredentials
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '403':
+          description: Step-up required.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/passkeys/registration/options:
+    post:
+      tags: [Passkeys]
+      summary: Registration options (step-up required)
+      operationId: postPasskeyRegistrationOptions
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: PublicKeyCredentialCreationOptions JSON.
+          content:
+            application/json:
+              schema: {type: object}
+        '403':
+          description: Step-up required.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/passkeys/registration/finish:
+    post:
+      tags: [Passkeys]
+      summary: Finish passkey registration (step-up required)
+      operationId: postPasskeyRegistrationFinish
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, description: 'Serialised PublicKeyCredential attestation plus a sibling _csrf field.'}
+      responses:
+        '200':
+          description: Credential stored.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '400':
+          description: Verification failed (generic).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '403':
+          description: Step-up required.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/passkeys/rename:
+    post:
+      tags: [Passkeys]
+      summary: Rename a credential (step-up required)
+      operationId: postPasskeyRename
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Renamed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '404':
+          description: Credential not found for this account.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /profile/passkeys/revoke:
+    post:
+      tags: [Passkeys]
+      summary: Revoke a credential (step-up required)
+      operationId: postPasskeyRevoke
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Revoked.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '404':
+          description: Credential not found for this account.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /announcements:
+    get:
+      tags: [Announcements]
+      summary: Published announcements (public)
+      operationId: getAnnouncements
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+  /announcements/{slug}:
+    get:
+      tags: [Announcements]
+      summary: One announcement (drafts and scheduled entries answer 404)
+      operationId: getAnnouncement
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '404':
+          description: Not published or unknown slug.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /admin/settings:
+    get:
+      tags: [Admin]
+      summary: Site settings page (admin only, secrets write-only)
+      operationId: getAdminSettings
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '403':
+          description: Not an administrator.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+    post:
+      tags: [Admin]
+      summary: Save site settings (validated before any write)
+      operationId: postAdminSettings
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '400':
+          description: Invalid settings values (nothing written).
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /admin/announcements:
+    get:
+      tags: [Admin]
+      summary: Admin announcement list including drafts
+      operationId: getAdminAnnouncements
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+    post:
+      tags: [Admin]
+      summary: Create or update an announcement
+      operationId: postAdminAnnouncementSave
+      security:
+        - sessionCookie: []
+      responses:
+        '303':
+          description: Saved; redirects back to the admin announcement list.
+          headers:
+            Location:
+              schema: {type: string}
+        '400':
+          description: Invalid announcement or slug conflict.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /admin/announcements/delete:
+    post:
+      tags: [Admin]
+      summary: Delete an announcement
+      operationId: postAdminAnnouncementDelete
+      security:
+        - sessionCookie: []
+      responses:
+        '303':
+          description: Deleted; redirects back to the admin announcement list.
+          headers:
+            Location:
+              schema: {type: string}
+  /admin/bans:
+    post:
+      tags: [Admin]
+      summary: Ban a website account (revokes its sessions)
+      operationId: postAdminBan
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Banned.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '400':
+          description: Invalid account or expiry.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /admin/bans/unban:
+    post:
+      tags: [Admin]
+      summary: Lift a website ban
+      operationId: postAdminUnban
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Unbanned.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+  /admin/users/force-reset:
+    post:
+      tags: [Admin]
+      summary: Force a password reset (stored-address mail only)
+      operationId: postAdminForcePasswordReset
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Reset mail sent and sessions revoked.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '404':
+          description: Unknown account.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '409':
+          description: No stored email available.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /admin/users/terminate-sessions:
+    post:
+      tags: [Admin]
+      summary: Terminate all sessions for an account and clear its login buckets
+      operationId: postAdminTerminateSessions
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Number terminated returned.
+          content:
+            application/json:
+              schema: {type: object}
+  /admin/character-transfer:
+    post:
+      tags: [Admin]
+      summary: Transfer a character via pdump write and load (admin only, offline only)
+      operationId: postAdminCharacterTransfer
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Transfer commands accepted.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatusOkResponse'}
+        '409':
+          description: Character is online.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '502':
+          description: Tool command failed.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /admin/audit:
+    get:
+      tags: [Admin]
+      summary: Audit timeline for one account (security events and tool runs)
+      operationId: getAdminAudit
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: account_id
+          in: query
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '400':
+          description: Invalid account_id.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /boards:
+    get:
+      tags: [Admin]
+      summary: Leaderboards from the latest snapshots (signed-in only)
+      operationId: getBoards
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: No live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      name: __Host-wow-session
+      in: cookie
+      description: |-
+        Opaque server-side session cookie issued by
+        `POST /auth/login` (Secure, HttpOnly, SameSite=Lax, Path=/,
+        no Domain). The database stores only a hash of the token, so
+        a session can be revoked at once. Required, with its paired
+        CSRF field, for `POST /auth/logout`. The login response
+        returns the matching raw session CSRF token once, as
+        `csrf_token` in the JSON body, for use as the `_csrf` field.
+    preAuthCsrf:
+      type: apiKey
+      name: __Host-wow-csrf
+      in: cookie
+      description: |-
+        Pre-auth CSRF cookie set by the auth `GET` pages (Secure,
+        HttpOnly, SameSite=Lax, Path=/). The cookie value is the raw
+        token plus an HMAC, dot-separated. To pass the CSRF gate the
+        client submits the matching raw token in the request body as
+        the `_csrf` form field (fallback field name `csrf_token`).
+        Handlers read `_csrf`/`csrf_token` from the parsed body only;
+        there is no CSRF header. With a live session cookie present,
+        the same field must instead match the session CSRF token
+        returned by login.
+  parameters:
+    PasswordResetTokenQuery:
+      name: token
+      in: query
+      required: false
+      description: >-
+        Password reset token from the emailed link. Rendered into
+        the reset form as its hidden `token` field.
+      schema:
+        type: string
+      example: example-reset-token
+    PasswordResetTokenAliasQuery:
+      name: reset_token
+      in: query
+      required: false
+      description: Fallback name, read only when `token` is absent.
+      schema:
+        type: string
+      example: example-reset-token
+    PasswordResetUsernameQuery:
+      name: username
+      in: query
+      required: false
+      description: >-
+        Passed through to the reset template as `username`. The
+        reset `POST` does not read a username; it finds the account
+        from the token record.
+      schema:
+        type: string
+      example: player_one
+    EmailVerificationTokenQuery:
+      name: token
+      in: query
+      required: false
+      description: >-
+        Email verification token from the emailed link. Rendered
+        into the confirmation form as its hidden `token` field when
+        the token is currently valid.
+      schema:
+        type: string
+      example: example-verification-token
+    EmailVerificationTokenAliasQuery:
+      name: verify_token
+      in: query
+      required: false
+      description: Fallback name, read only when `token` is absent.
+      schema:
+        type: string
+      example: example-verification-token
+  requestBodies:
+    LoginRequest:
+      required: true
+      description: >-
+        CSRF runs first, then Turnstile. `remember_me` is accepted
+        as boolean true or as a string among `1`, `true`, `on` and
+        `yes` (case-insensitive); the template checkbox sends `1`.
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            $ref: '#/components/schemas/LoginForm'
+          example:
+            _csrf: example-csrf-token
+            username: player_one
+            password: example-password-1
+            remember_me: '1'
+            cf-turnstile-response: example-turnstile-token
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LoginForm'
+    LogoutRequest:
+      required: true
+      description: CSRF gate only. No Turnstile field is read.
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            $ref: '#/components/schemas/LogoutForm'
+          example:
+            _csrf: example-session-csrf-token
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LogoutForm'
+    RegisterRequest:
+      required: true
+      description: >-
+        CSRF first, then Turnstile. `password_confirmation` is
+        checked only when the field is sent. A posted `email` that
+        is empty or invalid is not stored; registration still
+        succeeds.
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            $ref: '#/components/schemas/RegisterForm'
+          example:
+            _csrf: example-csrf-token
+            username: player_one
+            email: player@example.com
+            password: example-password-1
+            password_confirmation: example-password-1
+            cf-turnstile-response: example-turnstile-token
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RegisterForm'
+    PasswordResetRequestRequest:
+      required: true
+      description: >-
+        CSRF first, then Turnstile. The identifier is `username`,
+        or `email` when `username` is empty.
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            $ref: '#/components/schemas/PasswordResetRequestForm'
+          example:
+            _csrf: example-csrf-token
+            username: player_one
+            cf-turnstile-response: example-turnstile-token
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PasswordResetRequestForm'
+    PasswordResetRequest:
+      required: true
+      description: >-
+        CSRF first, then Turnstile. Fallback field names accepted
+        when the primary field is empty: `reset_token` for `token`,
+        `new_password` for `password`, `csrf_token` for `_csrf`, and
+        `turnstile_token` for `cf-turnstile-response`.
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            $ref: '#/components/schemas/PasswordResetForm'
+          example:
+            _csrf: example-csrf-token
+            token: example-reset-token
+            password: example-password-1
+            password_confirmation: example-password-1
+            cf-turnstile-response: example-turnstile-token
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PasswordResetForm'
+    VerifyEmailRequest:
+      required: true
+      description: >-
+        No CSRF and no Turnstile gate. `token` is the field the
+        confirmation form sends; `verify_token` is read as a
+        fallback when `token` is empty.
+      content:
+        application/x-www-form-urlencoded:
+          schema:
+            $ref: '#/components/schemas/VerifyEmailForm'
+          example:
+            token: example-verification-token
+        application/json:
+          schema:
+            $ref: '#/components/schemas/VerifyEmailForm'
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          const: ok
+    StatusPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - auth_up
+        - world_up
+        - online_count
+        - checked_at
+      properties:
+        auth_up:
+          type: boolean
+        world_up:
+          type: boolean
+        online_count:
+          type:
+            - integer
+            - 'null'
+          description: Online character count, or null when it cannot be read.
+        checked_at:
+          type: string
+          format: date-time
+          description: UTC time formatted as `YYYY-MM-DDTHH:MM:SSZ`.
+    StatusOkResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          const: ok
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Machine-readable error code.
+        violations:
+          type: array
+          items:
+            type: string
+          description: Present on invalid_password answers.
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - csrf_token
+      properties:
+        status:
+          type: string
+          const: ok
+        csrf_token:
+          type: string
+          description: >-
+            Raw session CSRF token, delivered exactly once here. Post
+            it as the `_csrf` field (fallback `csrf_token`) on
+            signed-in forms such as logout.
+    CredentialViolation:
+      type: string
+      description: Values from the CredentialShapeViolation enum.
+      enum:
+        - username_empty
+        - username_too_long
+        - username_invalid_utf8
+        - password_empty
+        - password_too_long
+        - password_invalid_utf8
+        - password_too_short
+        - username_forbidden_character
+        - password_forbidden_character
+    CsrfFailedError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          const: csrf_failed
+    VerificationFailedError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          const: verification_failed
+    InvalidCredentialsError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          const: invalid_credentials
+    InvalidCredentialsShapeError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+        - violations
+      properties:
+        error:
+          type: string
+          const: invalid_credentials_shape
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialViolation'
+    InvalidPasswordError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+        - violations
+      properties:
+        error:
+          type: string
+          const: invalid_password
+        violations:
+          type: array
+          items:
+            $ref: '#/components/schemas/CredentialViolation'
+    InvalidTokenError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          const: invalid_token
+    PasswordConfirmationMismatchError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          const: password_confirmation_mismatch
+    RegistrationUnavailableError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          const: registration_unavailable
+    TemplateUnavailableError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          const: template_unavailable
+    RateLimitedError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+        - retry_after
+      properties:
+        error:
+          type: string
+          const: rate_limited
+        retry_after:
+          type: integer
+          description: Seconds until the caller may retry.
+    LoginForm:
+      type: object
+      required:
+        - _csrf
+        - username
+        - password
+        - cf-turnstile-response
+      properties:
+        _csrf:
+          type: string
+          description: Pre-auth (or session) CSRF token. See the preAuthCsrf scheme.
+        csrf_token:
+          type: string
+          description: Fallback name, read only when `_csrf` is empty.
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+        remember_me:
+          description: >-
+            Checkbox value. Accepted as true when boolean true or
+            the string `1`, `true`, `on` or `yes` (case-insensitive).
+          anyOf:
+            - type: boolean
+            - type: string
+        cf-turnstile-response:
+          type: string
+          description: Turnstile token from the widget (action `login`).
+        turnstile_token:
+          type: string
+          description: Fallback name, read only when `cf-turnstile-response` is empty.
+    LogoutForm:
+      type: object
+      required:
+        - _csrf
+      properties:
+        _csrf:
+          type: string
+          description: >-
+            Raw session CSRF token from the login response (or the
+            pre-auth token when no live session record is found).
+        csrf_token:
+          type: string
+          description: Fallback name, read only when `_csrf` is empty.
+    RegisterForm:
+      type: object
+      required:
+        - _csrf
+        - username
+        - email
+        - password
+        - cf-turnstile-response
+      properties:
+        _csrf:
+          type: string
+        csrf_token:
+          type: string
+          description: Fallback name, read only when `_csrf` is empty.
+        username:
+          type: string
+          maxLength: 17
+        email:
+          type: string
+          format: email
+          description: Stored on the account only when it validates.
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 16
+        password_confirmation:
+          type: string
+          format: password
+          description: Checked only when the field is sent.
+        cf-turnstile-response:
+          type: string
+          description: Turnstile token from the widget (action `register`).
+        turnstile_token:
+          type: string
+          description: Fallback name, read only when `cf-turnstile-response` is empty.
+    PasswordResetRequestForm:
+      type: object
+      required:
+        - _csrf
+        - username
+        - cf-turnstile-response
+      properties:
+        _csrf:
+          type: string
+        csrf_token:
+          type: string
+          description: Fallback name, read only when `_csrf` is empty.
+        username:
+          type: string
+          description: Template field. Falls back to `email` when empty.
+        email:
+          type: string
+          description: Fallback identifier, read only when `username` is empty.
+        cf-turnstile-response:
+          type: string
+          description: >-
+            Turnstile token from the widget (action
+            `password-reset-request`).
+        turnstile_token:
+          type: string
+          description: Fallback name, read only when `cf-turnstile-response` is empty.
+    PasswordResetForm:
+      type: object
+      required:
+        - _csrf
+        - token
+        - password
+        - cf-turnstile-response
+      properties:
+        _csrf:
+          type: string
+        csrf_token:
+          type: string
+          description: Fallback name, read only when `_csrf` is empty.
+        token:
+          type: string
+          description: Hidden field rendered from the `token` query parameter.
+        reset_token:
+          type: string
+          description: Fallback name, read only when `token` is empty.
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 16
+        new_password:
+          type: string
+          format: password
+          description: Fallback name, read only when `password` is empty.
+        password_confirmation:
+          type: string
+          format: password
+          description: Checked only when the field is sent.
+        cf-turnstile-response:
+          type: string
+          description: Turnstile token from the widget (action `password-reset`).
+        turnstile_token:
+          type: string
+          description: Fallback name, read only when `cf-turnstile-response` is empty.
+    VerifyEmailForm:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+        verify_token:
+          type: string
+          description: Fallback name, read only when `token` is empty.
+  responses:
+    CsrfFailed:
+      description: CSRF check failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CsrfFailedError'
+          example:
+            error: csrf_failed
+    InvalidCredentials:
+      description: Unknown username or wrong password (same generic answer).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/InvalidCredentialsError'
+          example:
+            error: invalid_credentials
+    RateLimited:
+      description: Rate limit exceeded for the IP, the account, or both.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RateLimitedError'
+          example:
+            error: rate_limited
+            retry_after: 60
+    RegistrationUnavailable:
+      description: Registration account creation is not wired.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RegistrationUnavailableError'
+          example:
+            error: registration_unavailable
+    TemplateUnavailable:
+      description: Page template could not be rendered.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/TemplateUnavailableError'
+          example:
+            error: template_unavailable

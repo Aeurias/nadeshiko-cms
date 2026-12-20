@@ -1,0 +1,151 @@
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Engine design tokens: the single colour, radius and type source.
+ * The palette is deliberately neutral; a deployment overlays its own
+ * brand values (theme directory or a later stylesheet) without
+ * changing any token name. Pages read the semantic aliases (--surface,
+ * --text, --border, --accent); the --nd-* values are the raw palette
+ * underneath.
+ */
+
+:root {
+    /* Raw palette: light surfaces and ink. */
+    --nd-accent: #ececef;
+    --nd-accent-soft: #f5f5f7;
+    --nd-ink: #111111;
+    --nd-paper: #ffffff;
+    --nd-wash: #fafafa;
+    --nd-line: #d9d9d9;
+    --nd-muted: rgb(90 90 96);
+
+    /* Raw palette: dark surfaces. */
+    --nd-night: #0e0e10;
+    --nd-night-soft: #17171a;
+    --nd-night-inset: #222226;
+    --nd-night-line: #2e2e33;
+    --nd-night-text: #f4f4f5;
+    --nd-night-muted: #a1a1a8;
+
+    /* Text and selection. */
+    --nd-text: #111111;
+    --nd-select-bg: #17171a;
+    --nd-select-text: #f5f5f7;
+    --nd-select-dark-bg: #f5f5f7;
+    --nd-select-dark-text: #17171a;
+
+    /* Live status: idle grey and on-air red with glow. */
+    --nd-live-idle: #9ca3af;
+    --nd-live: #ff4a56;
+
+    /*
+     * Status tones: one anchor per state, shared by badges, pills,
+     * banners, meters and toasts. Fills go wash in light and deep in
+     * dark with matching text.
+     */
+    --nd-ok: #16a34a;
+    --nd-ok-fill: #f0fdf4;
+    --nd-ok-edge: #86efac;
+    --nd-ok-line: #86b995;
+    --nd-ok-text: #166534;
+    --nd-ok-deep: #0c2b1a;
+    --nd-ok-ink: #bbf7d0;
+    --nd-warn: #f59e0b;
+    --nd-warn-fill: #fff7ed;
+    --nd-warn-wash: #fffbeb;
+    --nd-warn-edge: #fcd34d;
+    --nd-warn-line: #d6ad78;
+    --nd-warn-text: #92400e;
+    --nd-warn-deep: #3a2403;
+    --nd-warn-ink: #fde68a;
+    --nd-bad: #dc2626;
+    --nd-bad-fill: #fef2f2;
+    --nd-bad-edge: #fca5a5;
+    --nd-bad-line: #d8a0a0;
+    --nd-bad-text: #991b1b;
+    --nd-bad-deep: #3b0a0a;
+    --nd-bad-ink: #fecaca;
+
+    /* Danger actions: text-button red, light 600 and dark 400. */
+    --nd-danger: #dc2626;
+    --nd-danger-bright: #f87171;
+
+    /* Telemetry green for meters. */
+    --nd-meter-ok: #3db866;
+
+    /* Charts and status bars. */
+    --nd-chart-grid: #ececec;
+    --nd-chart-division: #f1f1f1;
+    --nd-chart-drop: #d69e2e;
+    --nd-chart-drop-guide: #c8871a;
+    --nd-chart-down: #bd0101;
+    --nd-chart-up: #2f7d4f;
+    --nd-chart-select: rgb(17 17 17 / 0.15);
+    --nd-bar-nominal: #373a41;
+    --nd-bar-down: #bd0101;
+    --nd-bar-unknown: #e5e7eb;
+
+    /* Every radius is 2px. */
+    --nd-radius: 2px;
+
+    /* Type: Inter for everything. Deployments may override. */
+    --nd-font-ui: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --nd-font-brand: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --nd-font-heading: "Cinzel", "Inter", serif;
+    --nd-font-body: "Crimson Pro", "Inter", serif;
+
+    /* Semantic aliases: light theme is the default. */
+    --surface: var(--nd-paper);
+    --surface-raised: var(--nd-wash);
+    --surface-inset: var(--nd-wash);
+    /*
+     * Surface ladder, page, card, form field. In dark mode the field
+     * step is the inset surface, one step lighter than the card, so
+     * fields and switch rows read as nests inside the card.
+     */
+    --surface-page: var(--nd-paper);
+    --surface-card: var(--nd-wash);
+    --surface-field: var(--nd-paper);
+    --surface-nest: var(--nd-paper);
+    --text: var(--nd-ink);
+    --text-muted: var(--nd-muted);
+    --border: var(--nd-line);
+    --accent: var(--nd-accent);
+    --accent-soft: var(--nd-accent-soft);
+    --on-accent: var(--nd-ink);
+
+    /* Bridge for recipes written against the house token names:
+       they read --nd-pink / --nd-pink-soft, which are the same
+       values as the accent aliases above. */
+    --nd-pink: var(--nd-accent);
+    --nd-pink-soft: var(--nd-accent-soft);
+    /*
+     * Accent as a foreground (icons, rules, link underlines). The
+     * accent fill is a surface and is unreadable as text in light
+     * mode, so light uses the ink and dark keeps the brand accent.
+     */
+    --accent-ink: var(--nd-ink);
+}
+
+/*
+ * Dark theme: selected by data-theme="dark" on html or any section, so
+ * pages can opt in without a global switch.
+ */
+[data-theme="dark"] {
+    --surface: var(--nd-night-soft);
+    --surface-raised: var(--nd-night-soft);
+    --surface-inset: var(--nd-night-inset);
+    --surface-page: var(--nd-night);
+    --surface-card: var(--nd-night-soft);
+    --surface-field: var(--nd-night-inset);
+    --surface-nest: var(--nd-night-inset);
+    --text: var(--nd-night-text);
+    --text-muted: var(--nd-night-muted);
+    --border: var(--nd-night-line);
+    --accent: var(--nd-night-inset);
+    --accent-soft: var(--nd-night-inset);
+    --on-accent: var(--nd-night-text);
+    --accent-ink: var(--nd-pink);
+}
