@@ -1,0 +1,77 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Sign-in methods page: linked providers and their actions.
+
+    Variables contract:
+    - providers (list of maps): key, name, start_url, linked (bool),
+      email (optional string), linked_at (string), last_login_at (string).
+    - csrf_token (string): session CSRF token for the unlink forms.
+    - step_up_fresh (bool): whether linking and unlinking are allowed yet.
+    - error (string): a message after a refused action.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Sign-in methods{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-profile-page">
+        <section class="cms-auth-card cms-profile-card" aria-labelledby="sign-in-methods-heading">
+            <a class="cms-back" href="/profile">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <h1 class="cms-auth-card__title" id="sign-in-methods-heading">Sign-in methods</h1>
+
+            <p class="cms-auth-message">Your game account password is always the main way in. Link a provider to sign in with it too, or remove one you no longer use.</p>
+
+            {% if error is not empty %}
+                <p class="cms-auth-error" role="alert">{{ error }}</p>
+            {% endif %}
+
+            {% if providers is empty %}
+                <p class="cms-auth-message">No sign-in providers are enabled on this site yet.</p>
+            {% else %}
+                {% if not step_up_fresh %}
+                    <div class="cms-method-confirm" role="note">
+                        <p class="cms-method-confirm__text">Confirm it is you before changing sign-in methods.</p>
+                        <a class="ui-button cms-method-confirm__button" href="/profile/step-up?return=%2Fprofile%2Fsign-in-methods">Confirm it's you</a>
+                    </div>
+                {% endif %}
+
+                <ul class="cms-method-list">
+                    {% for provider in providers %}
+                        <li class="cms-method-row">
+                            <div class="cms-method-row__info">
+                                <span class="cms-method-row__name">{{ provider.name }}</span>
+                                {% if provider.linked %}
+                                    <span class="cms-method-row__state cms-method-row__state--linked">
+                                        Linked{% if provider.email is not empty %} as {{ provider.email }}{% endif %}
+                                        {% if provider.linked_at is not empty %}<span class="cms-method-row__meta">since {{ provider.linked_at }}</span>{% endif %}
+                                    </span>
+                                {% else %}
+                                    <span class="cms-method-row__state">Not linked</span>
+                                {% endif %}
+                            </div>
+
+                            {% if step_up_fresh %}
+                                {% if provider.linked %}
+                                    <form class="cms-method-row__action" method="post" action="/profile/oauth/{{ provider.key }}/unlink">
+                                        <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+                                        <button class="ui-button cms-method-row__button" type="submit">Unlink</button>
+                                    </form>
+                                {% elseif provider.start_url is not empty %}
+                                    <div class="cms-method-row__action">
+                                        <a class="ui-button cms-method-row__button" href="{{ provider.start_url }}">Link</a>
+                                    </div>
+                                {% endif %}
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

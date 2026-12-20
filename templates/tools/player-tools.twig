@@ -1,0 +1,265 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Player tools page.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - characters (optional list of maps): the signed-in account's
+      own characters. Each map may carry these keys:
+      - name (string): posted as 'character' and shown in the
+        select on each form.
+      - level (optional string or number): shown after the name
+        when present and not blank.
+    - csrf_token (optional string): posted as '_csrf' on every
+      form on this page. The handler must supply it.
+    - history (optional list of maps): the signed-in account's
+      recent tool runs for the history page. Each map may carry
+      'tool', 'character_name', 'success' and 'created_at'. The
+      section renders only when the list is not empty, so the
+      plain tools page passes an empty list.
+    - flash and errors are handled by layout/base.twig and are
+      not set here.
+    - notice (optional string): success message from the last tool
+      action, already turned from its code by the handler.
+    - error (optional string): failure message from the last tool
+      action, already turned from its code by the handler.
+
+    Every tool action answers a browser form post with a 303 back
+    to this page carrying ?notice=<code> or ?error=<code>;
+
+    Handler contract, for the route wiring outside this task:
+    - POST /tools/unstuck accepts 'character' and '_csrf'.
+    - POST /tools/mail-return accepts 'character', 'mail_id'
+      and '_csrf'.
+    - POST /tools/item-restore accepts 'character', 'restore_id'
+      and '_csrf'.
+    - POST /tools/dump accepts 'character' and '_csrf'.
+    - POST /tools/rename accepts 'character' and '_csrf'.
+    - POST /tools/customise accepts 'character' and '_csrf'.
+    - POST /tools/race-change accepts 'character' and '_csrf'.
+    - POST /tools/deleted-restore accepts 'character' (the
+      deleted character's name, typed because deleted
+      characters are not in the character list) and '_csrf'.
+    - GET /tools/history renders this template with 'history'.
+    - The back link points at '/profile', like the other
+      profile pages.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Player tools{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-profile-page cms-tools-page">
+        <section class="cms-auth-card cms-profile-card" aria-labelledby="player-tools-heading">
+            <a class="cms-back" href="/profile">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+            <h1 class="cms-auth-card__title" id="player-tools-heading">Player tools</h1>
+
+            <p class="cms-auth-message">These tools work only on your own characters. Choose a character, then use the tool you need.</p>
+
+            {% if notice is not empty %}
+                <p class="cms-tool-notice" role="status">{{ notice }}</p>
+            {% endif %}
+            {% if error is not empty %}
+                <p class="cms-auth-error" role="alert">{{ error }}</p>
+            {% endif %}
+
+            {% set pending_characters = [] %}
+            {% for character in characters|default([]) %}
+                {% if character.pending is not empty %}
+                    {% set pending_characters = pending_characters|merge([character]) %}
+                {% endif %}
+            {% endfor %}
+            {% if pending_characters is not empty %}
+                <div class="cms-tool-pending">
+                    <h2>Waiting for your next login</h2>
+                    <p>The game client finishes these on the character selection screen. Log out fully and back in to continue them.</p>
+                    <ul>
+                        {% for character in pending_characters %}
+                            <li><b>{{ character.name }}</b>: {{ character.pending|join(', ') }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            {% set characters_list = characters|default([]) %}
+            {% set no_characters = characters_list is empty %}
+
+            {% if no_characters %}
+                <p class="cms-player-tools-empty">No characters on this account.</p>
+            {% endif %}
+
+            <h2>Unstuck a character</h2>
+            <p>Moves your character to its hearth location. Repeats within 60 seconds may be delayed.</p>
+            <form class="cms-player-tools-form" method="post" action="/tools/unstuck">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                <div>
+                    <label for="unstuck-character">Character</label>
+                    <select id="unstuck-character" name="character" required{% if no_characters %} disabled{% endif %}>
+                        {% for character in characters_list %}
+                            {% set level_label = (character.level|default('') ~ '')|trim %}
+                            <option value="{{ character.name }}">{{ character.name }}{% if level_label is not empty %} (level {{ level_label }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="ui-button cms-player-tools-button" type="submit"{% if no_characters %} disabled{% endif %}>Unstuck my character</button>
+            </form>
+
+            <h2>Mail and recovered items</h2>
+            <p>Return a mail to its sender, or restore an item you destroyed or sold. Pick the character first; the lists belong to that character. Repeats may be delayed.</p>
+            <form class="cms-player-tools-form cms-player-tools-picker" method="get" action="/tools">
+                <div>
+                    <label for="mailbox-character">Character</label>
+                    <select id="mailbox-character" name="character"{% if no_characters %} disabled{% endif %}>
+                        {% for character in characters_list %}
+                            {% set level_label = (character.level|default('') ~ '')|trim %}
+                            <option value="{{ character.name }}"{% if character.name == selected_character|default('') %} selected{% endif %}>{{ character.name }}{% if level_label is not empty %} (level {{ level_label }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="ui-button cms-player-tools-button" type="submit"{% if no_characters %} disabled{% endif %}>Show this character's mail and items</button>
+            </form>
+
+            {% if selected_character|default('') is not empty %}
+                <h3>Mail you can return</h3>
+                {% if mail|default([]) is empty %}
+                    <p class="cms-player-tools-empty">No mail to return right now.</p>
+                {% else %}
+                    <ul class="cms-tool-rows">
+                        {% for entry in mail %}
+                            <li class="cms-tool-row">
+                                <div class="cms-tool-row__info">
+                                    <span class="cms-tool-row__title">{{ entry.subject is not empty ? entry.subject : '(no subject)' }}</span>
+                                    <span class="cms-tool-row__meta">From {{ entry.sender_name is not empty ? entry.sender_name : 'the server' }} &middot; {{ entry.delivered_at }}{% if entry.attachment_count > 0 %} &middot; {{ entry.attachment_count }} attachment{{ entry.attachment_count == 1 ? '' : 's' }}{% endif %}{% if entry.money > 0 %} &middot; {{ entry.money }} copper{% endif %}</span>
+                                </div>
+                                <form class="cms-tool-row__action" method="post" action="/tools/mail-return">
+                                    <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                                    <input type="hidden" name="character" value="{{ selected_character }}">
+                                    <input type="hidden" name="mail_id" value="{{ entry.id }}">
+                                    <button class="ui-button cms-tool-row__button" type="submit">Return</button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+
+                <h3>Items you can restore</h3>
+                {% if recovery_items|default([]) is empty %}
+                    <p class="cms-player-tools-empty">No recoverable items right now.</p>
+                {% else %}
+                    <ul class="cms-tool-rows">
+                        {% for entry in recovery_items %}
+                            <li class="cms-tool-row">
+                                <div class="cms-tool-row__info">
+                                    <span class="cms-tool-row__title">{{ entry.label }}{% if entry.count > 1 %} &times; {{ entry.count }}{% endif %}</span>
+                                    {% if entry.deleted_at is not empty %}
+                                        <span class="cms-tool-row__meta">Deleted {{ entry.deleted_at }}</span>
+                                    {% endif %}
+                                </div>
+                                <form class="cms-tool-row__action" method="post" action="/tools/item-restore">
+                                    <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                                    <input type="hidden" name="character" value="{{ selected_character }}">
+                                    <input type="hidden" name="restore_id" value="{{ entry.id }}">
+                                    <button class="ui-button cms-tool-row__button" type="submit">Restore</button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endif %}
+
+            <h2>Create a character dump</h2>
+            <p>Writes a copy of your character to a file on the server, named after the character. It is not emailed or downloaded: ask an admin if you need the file. Repeats within 24 hours may be delayed.</p>
+            <form class="cms-player-tools-form" method="post" action="/tools/dump">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                <div>
+                    <label for="dump-character">Character</label>
+                    <select id="dump-character" name="character" required{% if no_characters %} disabled{% endif %}>
+                        {% for character in characters_list %}
+                            {% set level_label = (character.level|default('') ~ '')|trim %}
+                            <option value="{{ character.name }}">{{ character.name }}{% if level_label is not empty %} (level {{ level_label }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="ui-button cms-player-tools-button" type="submit"{% if no_characters %} disabled{% endif %}>Create a character dump</button>
+            </form>
+
+            <h2>Rename a character</h2>
+            <p>Marks your character for a rename at its next login. You choose the new name then.</p>
+            <form class="cms-player-tools-form" method="post" action="/tools/rename">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                <div>
+                    <label for="rename-character">Character</label>
+                    <select id="rename-character" name="character" required{% if no_characters %} disabled{% endif %}>
+                        {% for character in characters_list %}
+                            {% set level_label = (character.level|default('') ~ '')|trim %}
+                            <option value="{{ character.name }}">{{ character.name }}{% if level_label is not empty %} (level {{ level_label }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="ui-button cms-player-tools-button" type="submit"{% if no_characters %} disabled{% endif %}>Rename my character</button>
+            </form>
+
+            <h2>Customise a character</h2>
+            <p>Marks your character for an appearance change at its next login. You choose the new appearance then.</p>
+            <form class="cms-player-tools-form" method="post" action="/tools/customise">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                <div>
+                    <label for="customise-character">Character</label>
+                    <select id="customise-character" name="character" required{% if no_characters %} disabled{% endif %}>
+                        {% for character in characters_list %}
+                            {% set level_label = (character.level|default('') ~ '')|trim %}
+                            <option value="{{ character.name }}">{{ character.name }}{% if level_label is not empty %} (level {{ level_label }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="ui-button cms-player-tools-button" type="submit"{% if no_characters %} disabled{% endif %}>Customise my character</button>
+            </form>
+
+            <h2>Change faction and race</h2>
+            <p>Marks your character for a faction change at its next login. You then choose a race of the opposite faction.</p>
+            <form class="cms-player-tools-form" method="post" action="/tools/race-change">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                <div>
+                    <label for="race-change-character">Character</label>
+                    <select id="race-change-character" name="character" required{% if no_characters %} disabled{% endif %}>
+                        {% for character in characters_list %}
+                            {% set level_label = (character.level|default('') ~ '')|trim %}
+                            <option value="{{ character.name }}">{{ character.name }}{% if level_label is not empty %} (level {{ level_label }}){% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="ui-button cms-player-tools-button" type="submit"{% if no_characters %} disabled{% endif %}>Change my character's faction</button>
+            </form>
+
+            <h2>Restore a deleted character</h2>
+            <p>Restores a deleted character by name when it still belongs to your account. Type the deleted character's exact name.</p>
+            <form class="cms-player-tools-form" method="post" action="/tools/deleted-restore">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                <div>
+                    <label for="deleted-restore-character">Deleted character name</label>
+                    <input id="deleted-restore-character" name="character" type="text" pattern="[A-Za-z]{2,12}" maxlength="12" autocomplete="off" required>
+                </div>
+                <button class="ui-button cms-player-tools-button" type="submit">Restore this character</button>
+            </form>
+
+            {% set history_list = history|default([]) %}
+            {% if history_list is not empty %}
+                <h2>Tool history</h2>
+                <p>Your most recent tool uses, newest first.</p>
+                <ul class="cms-player-tools-history">
+                    {% for entry in history_list %}
+                        <li>{{ entry.tool }} — {{ entry.character_name|default('') }} — {% if entry.success %}succeeded{% else %}failed{% endif %} — {{ entry.created_at|default('') }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+
+        </section>
+    </div>
+{% endblock %}

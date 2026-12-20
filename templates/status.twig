@@ -1,0 +1,90 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public realm status page at /status.
+
+    Variables contract:
+    - brand_name (optional string): the layout default applies.
+    - realm (optional array): the /status payload with auth_up,
+      world_up, online_count and checked_at. Absent when the status
+      handler failed or is not wired.
+    - online_players (optional list of maps): online characters with
+      name, level, class_icon and race_icon (URL or null).
+    - online_limit (optional int): the row cap the list was read with.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Realm status{% endblock %}
+
+{% block content %}
+    <div class="cms-status">
+        <section class="cms-status__section" aria-labelledby="status-heading">
+            <header class="cms-status__head">
+                <h1 class="cms-status__title" id="status-heading">Realm status</h1>
+                {% if realm is defined %}
+                    {% set realm_online = realm.auth_up and realm.world_up %}
+                    <p class="cms-status__pills" role="status">
+                        <span class="cms-pill {{ realm_online ? 'cms-pill--ok' : 'cms-pill--bad' }}">
+                            {{ realm_online ? 'Realm online' : 'Realm offline' }}
+                        </span>
+                        <span class="cms-pill">
+                            Auth {{ realm.auth_up ? 'up' : 'down' }}
+                        </span>
+                        <span class="cms-pill">
+                            World {{ realm.world_up ? 'up' : 'down' }}
+                        </span>
+                        {% if realm.online_count is not null and show_online_count ?? true %}
+                            <span class="cms-pill cms-pill--count">
+                                {{ realm.online_count }} {{ realm.online_count == 1 ? 'player' : 'players' }} online
+                            </span>
+                        {% endif %}
+                    </p>
+                    {% if realm.checked_at|default('') is not empty %}
+                        <p class="cms-status__checked">Checked at {{ realm.checked_at }}</p>
+                    {% endif %}
+                {% else %}
+                    <p class="cms-status__checked">The realm status is unavailable right now.</p>
+                {% endif %}
+            </header>
+
+            {% if online_players|default([]) is not empty %}
+                <p class="cms-status__note">Limited to show {{ online_limit|default(48) }} players</p>
+                <div class="cms-status__table-wrap">
+                    <table class="cms-status__table">
+                        <caption class="cms-status__visually-hidden">Online players</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Race</th>
+                                <th scope="col">Class</th>
+                                <th scope="col">Level</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for player in online_players %}
+                                <tr>
+                                    <th scope="row">{{ player.name }}</th>
+                                    <td>
+                                        {% if player.race_icon|default('') is not empty %}
+                                            <img class="cms-status__icon" src="{{ player.race_icon }}" alt="" width="18" height="18" loading="lazy">
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if player.class_icon|default('') is not empty %}
+                                            <img class="cms-status__icon" src="{{ player.class_icon }}" alt="" width="18" height="18" loading="lazy">
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ player.level }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            <p class="cms-status__back"><a href="/changelog">Patch notes</a> · <a href="/">Back to the home page</a></p>
+        </section>
+    </div>
+{% endblock %}

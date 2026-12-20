@@ -1,0 +1,634 @@
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Realm landing page at /: key-art hero, About the server, How to
+ * connect and Server status with the online players table.
+ */
+
+/* Banner: the realm's key art behind the title. Deployments supply
+   the art; without it, a quiet ink gradient. */
+.cms-home__banner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 50.4vh;
+    padding: 96px 24px;
+    background: linear-gradient(135deg, #2a2226, #111111);
+    color: #ffffff;
+    text-align: center;
+}
+
+.cms-home__banner--art {
+    background-image: linear-gradient(180deg, rgba(17, 17, 17, 0.25), rgba(17, 17, 17, 0.7)), var(--cms-hero-image);
+    background-size: cover;
+    background-position: center;
+}
+
+.cms-home__title {
+    margin: 0 0 12px;
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+.cms-home__tagline {
+    max-width: 560px;
+    margin: 0 auto;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 16px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+}
+
+.cms-home__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 24px 0 0;
+}
+
+.cms-home__actions--start {
+    justify-content: flex-start;
+}
+
+/* Page column and alternating sections. */
+.cms-home {
+    max-width: 1100px;
+    margin: 0 auto;
+    font-family: var(--nd-font-ui);
+}
+
+.cms-home__section {
+    padding: 56px 24px;
+}
+
+.cms-home__section--wash {
+    background: var(--surface-raised);
+}
+
+/* Film grain on the How to connect section: the inline SVG noise
+   filter in home.twig is painted by an empty overlay element that
+   spans the full section and sits behind the content. */
+.cms-home__section--wash {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+
+.cms-noise-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+/* The section caps every direct child at the reading column; the
+   grain must span the whole section instead. */
+.cms-home__section > .cms-noise-defs,
+.cms-home__section > .cms-noise-overlay {
+    max-width: none;
+    margin: 0;
+}
+
+.cms-noise-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    filter: url(#noiseFilter);
+    opacity: 0.12;
+}
+
+[data-theme="dark"] .cms-noise-overlay {
+    opacity: 0.60;
+}
+
+.cms-home__section-head {
+    margin: 0 auto 32px;
+    text-align: center;
+}
+
+.cms-home__section-title {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.cms-home__section-title::after {
+    content: "";
+    display: block;
+    width: 48px;
+    height: 2px;
+    margin: 10px auto 0;
+    background: var(--accent-ink);
+}
+
+.cms-home__section-sub {
+    margin: 10px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* Two-column rows: art on one side, text on the other. */
+.cms-home__row {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+}
+
+.cms-home__row--reverse {
+    flex-direction: row-reverse;
+}
+
+.cms-home__row-art {
+    flex: 0 0 42%;
+    display: flex;
+    justify-content: center;
+}
+
+.cms-home__art {
+    max-width: 100%;
+    max-height: 420px;
+    height: auto;
+}
+
+.cms-home__row-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.cms-home__subtitle {
+    margin: 0 0 14px;
+    font-size: 20px;
+    font-weight: 500;
+}
+
+.cms-home__subtitle--center {
+    margin-top: 32px;
+    text-align: center;
+}
+
+/* Server information checklist. */
+.cms-home__checklist {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.cms-home__checklist li {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.cms-home__check {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--accent-ink);
+    transform: translateY(3px);
+}
+
+.cms-home__muted {
+    margin: 8px 0 0;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* How to connect steps. */
+.cms-home__steps {
+    display: grid;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cms-home__step {
+    display: flex;
+    gap: 16px;
+}
+
+.cms-home__step-icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-top: 2px;
+    color: var(--accent-ink);
+}
+
+.cms-home__step-title {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.cms-home__step-text {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Server status. */
+.cms-home__status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin: 0 0 20px;
+}
+
+.cms-home__realm-name {
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+
+.cms-home__status-link {
+    font-size: 13px;
+}
+
+/* Online players: the classic striped table with game icons. */
+.cms-home__online {
+    margin: 0 auto;
+    max-width: 900px;
+}
+
+.cms-home__online-note {
+    margin: 0 0 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.cms-home__online-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: center;
+}
+
+.cms-home__online-table th,
+.cms-home__online-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.cms-home__online-table thead th {
+    font-weight: 600;
+}
+
+.cms-home__online-table tbody tr:nth-child(odd) {
+    background: var(--surface-raised);
+}
+
+.cms-home__game-icon {
+    display: inline-block;
+    vertical-align: middle;
+    image-rendering: pixelated;
+}
+
+/* Top players buttons. */
+.cms-home__boards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+.cms-home__board-button {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: var(--nd-radius);
+    background: var(--surface-raised);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cms-home__board-button:hover {
+    background: var(--accent-soft);
+}
+
+.cms-home__board-button:active {
+    background: var(--nd-ink);
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px var(--nd-ink);
+}
+
+.cms-home__board-button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+/* Dark mode follows the house button recipe: faint pink outline at
+   rest, pink outline and soft fill on hover, pink fill on press. */
+[data-theme="dark"] .cms-home__board-button {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nd-pink) 45%, transparent);
+}
+
+[data-theme="dark"] .cms-home__board-button:hover {
+    background: var(--nd-night-soft);
+    color: var(--nd-pink);
+    box-shadow: inset 0 0 0 1px var(--nd-pink);
+}
+
+[data-theme="dark"] .cms-home__board-button:active {
+    background: var(--nd-pink);
+    color: var(--nd-ink);
+    box-shadow: inset 0 0 0 1px var(--nd-pink);
+}
+
+.cms-home__visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (max-width: 900px) {
+    .cms-home__row,
+    .cms-home__row--reverse {
+        flex-direction: column;
+    }
+
+    .cms-home__row-art {
+        flex: none;
+        order: -1;
+    }
+
+    .cms-home__art {
+        max-height: 260px;
+    }
+}
+
+@media (max-width: 640px) {
+    .cms-home__banner {
+        padding: 64px 16px;
+    }
+
+    .cms-home__title {
+        font-size: 30px;
+    }
+
+    .cms-home__section {
+        padding: 40px 16px;
+    }
+
+    .cms-home__section-title {
+        font-size: 22px;
+    }
+
+    .cms-home__online-table th,
+    .cms-home__online-table td {
+        padding: 6px 4px;
+    }
+}
+
+/* Ghost button on the key-art hero: the standard button is too solid
+   over photography, so the hero uses an outline variant. */
+.cms-home__banner .ui-button--ghost {
+    background: transparent;
+    color: #ffffff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+}
+
+.cms-home__banner .ui-button--ghost:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.cms-home__banner .ui-button--ghost:active {
+    background: #111111;
+    color: #ffffff;
+}
+
+/* Realm typography: Cinzel for headings, Crimson Pro for body copy,
+   matching the WoW realm-site look while Inter keeps the UI chrome. */
+.cms-home {
+    font-family: var(--nd-font-body);
+    font-size: 17px;
+}
+
+.cms-home__title,
+.cms-home__section-title,
+.cms-home__subtitle,
+.cms-home__step-title {
+    font-family: var(--nd-font-heading);
+    letter-spacing: 0.04em;
+}
+
+.cms-home__title {
+    font-size: 44px;
+}
+
+.cms-home__section-title {
+    font-weight: 600;
+}
+
+.cms-home__tagline {
+    font-family: var(--nd-font-body);
+    font-size: 19px;
+    font-style: italic;
+}
+
+.cms-home__step-text,
+.cms-home__muted,
+.cms-home__checklist {
+    font-size: 16px;
+}
+
+.cms-home__board-button,
+.cms-home__online-table {
+    font-family: var(--nd-font-ui);
+    font-size: 13px;
+}
+
+/* One continuous panorama behind the whole page below the hero,
+   kept quiet with a low-opacity overlay. The art is replaceable
+   template material (see public/assets/img/wow/README.md). Both
+   themes hold the panorama at the same opacity; the sections that
+   stay dark in light mode show it over the night surface. */
+.cms-home {
+    position: relative;
+    isolation: isolate;
+}
+
+.cms-home::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: url("/assets/img/wow/bg/panorama/sections.jpg");
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+/* About the server, Server status and Server changelog always use the
+   dark theme, in light mode too, so the panorama sits on the night
+   surface with the light text, icons and accents of dark mode. The
+   night base is painted below the shared panorama layer (z-index -2
+   against the panorama's -1) so the panorama keeps showing through at
+   its usual opacity. */
+.cms-home__section--dark {
+    position: relative;
+    color: var(--text);
+}
+
+.cms-home__section--dark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: var(--nd-night);
+    pointer-events: none;
+}
+
+/* Full-bleed sections: the backgrounds and washes span the viewport,
+   and only the content is constrained to the reading column. */
+.cms-home {
+    max-width: none;
+}
+
+.cms-home__section {
+    padding: 56px 24px;
+}
+
+.cms-home__section--separated {
+    position: relative;
+}
+
+.cms-home__section--separated::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: min(1100px, calc(100% - 48px));
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--border) 20%, var(--border) 80%, transparent);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.cms-home__section > * {
+    max-width: 1100px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.cms-home__section > .cms-home__section-head {
+    margin-bottom: 32px;
+}
+
+.cms-home__section > .cms-home__online {
+    max-width: 900px;
+}
+
+@media (max-width: 640px) {
+    .cms-home__section {
+        padding: 40px 16px;
+    }
+}
+
+/* Inline links: the house pink underline, text kept at the body
+   colour so it reads on both themes. Buttons are excluded. */
+.cms-home a:not(.cms-home__board-button):not(.ui-button) {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--accent-ink);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+.cms-home a:not(.cms-home__board-button):not(.ui-button):hover {
+    background: var(--accent-soft);
+}
+
+/* Server changelog: the latest announcements as a quiet timeline. */
+.cms-home__changelog {
+    display: grid;
+    gap: 16px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+}
+
+.cms-home__changelog-item {
+    padding: 16px 20px;
+    background: var(--surface-raised);
+    border-radius: var(--nd-radius);
+    box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.cms-home__changelog-meta {
+    margin: 0 0 6px;
+    color: var(--text-muted);
+    font-family: var(--nd-font-ui);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.cms-home__changelog-title {
+    margin: 0 0 6px;
+    font-family: var(--nd-font-heading);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.cms-home__changelog-item--title-only .cms-home__changelog-title {
+    margin: 0;
+}
+
+.cms-home__changelog-text {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.cms-home__changelog-more {
+    margin: 20px auto 0;
+    text-align: center;
+    font-size: 14px;
+}
+
+/* Inline commands: monospace on a quiet inset so realmlist lines and
+   paths read as code rather than odd prose. */
+.cms-home code {
+    padding: 2px 6px;
+    border-radius: var(--nd-radius);
+    background: var(--surface-inset);
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.9em;
+}

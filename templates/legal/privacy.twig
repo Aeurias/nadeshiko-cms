@@ -1,0 +1,180 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public privacy notice: a template default, not an authoritative notice.
+
+    Every deployment must review and replace it with its own notice. The
+    visible template notice below marks the default, and a deployment that
+    overrides this file (THEME_DIR) removes it with its own text.
+
+    Variables contract:
+    - No variables are required. All copy is static in this template.
+    - brand_name (optional), flash and errors are handled by
+      layout/base.twig and are not set here.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Privacy notice{% endblock %}
+
+{% block content %}
+    <article class="cms-page" aria-labelledby="privacy-heading">
+        <h1 class="cms-page__title" id="privacy-heading">Privacy notice</h1>
+
+        <div class="cms-page__body">
+            <p class="cms-template-notice">
+                Template notice: this is a default privacy notice supplied with
+                Nadeshiko's CMS. The technical details below describe what the
+                software stores and are kept accurate with the code. Replace
+                this notice with your own before launch and have it reviewed.
+            </p>
+
+            <p>
+                This notice explains, in short, what personal data this site holds,
+                why it holds it, and how long it keeps it.
+            </p>
+
+            <section aria-labelledby="privacy-who-heading">
+                <h2 id="privacy-who-heading">Who controls your data</h2>
+
+                <p>
+                    The operator of this site is the data controller. Use the
+                    contact details published for this site for privacy requests.
+                    Do not send passwords or other secrets to that contact.
+                </p>
+            </section>
+
+            <section aria-labelledby="privacy-what-heading">
+                <h2 id="privacy-what-heading">What we collect</h2>
+
+                <ul>
+                    <li>
+                        Account details: your username, game account id, and the
+                        email address on your website profile.
+                    </li>
+                    <li>
+                        Sign-in details: hashes of session and single-use tokens,
+                        never the raw tokens, plus the IP address and browser
+                        user agent recorded when you sign in.
+                    </li>
+                    <li>
+                        Security history: sign-in successes and failures, with
+                        time, IP address, user agent and sign-in method. For a
+                        failed attempt against an unknown username we record the
+                        username that was tried.
+                    </li>
+                    <li>
+                        Linked sign-in methods you choose: a linked provider
+                        account id and provider-reported email address, and
+                        passkey public keys. Nothing stored for passkeys can sign
+                        an assertion on its own.
+                    </li>
+                    <li>
+                        Abuse protection: hashed identifiers for sign-in,
+                        registration and reset rate limits. The raw IP address,
+                        email address or username is not stored there.
+                    </li>
+                    <li>
+                        Tool history: each player tool run, with the character
+                        name, the item or mail id involved, and whether it
+                        succeeded.
+                    </li>
+                    <li>
+                        Game data we read: your characters, guild membership,
+                        levels and play time, from the game database. We do not
+                        write to that database.
+                    </li>
+                </ul>
+            </section>
+
+            <section aria-labelledby="privacy-why-heading">
+                <h2 id="privacy-why-heading">Why we use it</h2>
+
+                <p>
+                    We use account details to provide the service you asked for.
+                    That includes signing you in, keeping sessions secure, and
+                    sending account mail you requested, such as password reset
+                    and email verification links.
+                </p>
+
+                <p>
+                    We use security history, rate limit hashes and tool audit
+                    records to protect accounts and run the service safely. That
+                    is our legitimate interest. You may object to processing
+                    based on legitimate interests. See Your rights below.
+                </p>
+            </section>
+
+            <section aria-labelledby="privacy-length-heading">
+                <h2 id="privacy-length-heading">How long we keep it</h2>
+
+                <ul>
+                    <li>
+                        Sessions expire after 30 minutes idle, after 2 hours
+                        absolute, or after 1 year if you choose 'Remember me'.
+                        Activity renews the idle expiry up to the absolute
+                        limit. Expired sessions are deleted.
+                    </li>
+                    <li>
+                        Password reset and verification tokens are single-use
+                        hashes. A used token cannot be used again but is kept,
+                        marked as used, until it expires. The purge deletes
+                        expired tokens.
+                    </li>
+                    <li>
+                        Rate limit buckets are deleted when their window expires.
+                    </li>
+                    <li>
+                        Security events are kept for 180 days by default, or the
+                        retention period configured by the operator, and are then
+                        deleted.
+                    </li>
+                    <li>
+                        Website profile, linked providers and passkeys are kept
+                        until you remove them or your account linkage is erased.
+                    </li>
+                </ul>
+            </section>
+
+            <section aria-labelledby="privacy-whoelse-heading">
+                <h2 id="privacy-whoelse-heading">Who else receives data</h2>
+
+                <ul>
+                    <li>
+                        Cloudflare Turnstile, when it is configured: the
+                        verification token, and your IP address when present.
+                    </li>
+                    <li>
+                        Sign-in providers you link, such as Google when it is
+                        enabled: the sign-in request. We store no provider
+                        tokens.
+                    </li>
+                    <li>
+                        The mail service the operator configures: your email
+                        address and the account mail you requested.
+                    </li>
+                </ul>
+            </section>
+
+            <section aria-labelledby="privacy-rights-heading">
+                <h2 id="privacy-rights-heading">Your rights</h2>
+
+                <p>
+                    You may ask to see your personal data, correct it, delete
+                    it, receive a copy of it, restrict its use, or object to
+                    processing based on legitimate interests. Contact us at the
+                    controller contact above. We verify identity with
+                    proportionate checks before we disclose data, and we never
+                    disclose credential material such as password verifiers or
+                    token hashes.
+                </p>
+
+                <p>
+                    If we cannot resolve your concern, you may complain to the
+                    UK Information Commissioner's Office.
+                </p>
+            </section>
+        </div>
+    </article>
+{% endblock %}

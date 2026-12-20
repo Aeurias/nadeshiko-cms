@@ -1,0 +1,84 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Licence and source page. This page gives the information to the
+    public required by Article 11 of the European Union Public
+    Licence (EUPL) when a work is communicated through a website:
+    the licensor, the licence, and how it can be accessed,
+    concluded, stored and reproduced.
+
+    Variables contract:
+    - source_repo_url (string): the source repository URL, supplied
+      by LicencePageHandler from deployment wiring. Never hardcode a
+      repository address in this template.
+    - brand_name (optional), flash and errors are handled by
+      layout/base.twig and are not set here.
+#}
+{% extends "layout/base.twig" %}
+
+{% set source_repo_url = source_repo_url|default('https://github.com/Aeurias/nadeshiko-cms') %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Licence and source code{% endblock %}
+
+{% block content %}
+    <article class="cms-page" aria-labelledby="licence-heading">
+        <h1 class="cms-page__title" id="licence-heading">Licence and source code</h1>
+
+        <div class="cms-page__body">
+            <section aria-labelledby="licence-name-heading">
+                <h2 id="licence-name-heading">Licence</h2>
+
+                <p>
+                    This software is licensed under the European Union Public
+                    Licence (EUPL), version 1.2. Copyright (c) 2026 Nadeshiko.
+                    The Licensor is Nadeshiko, reachable at
+                    <a href="https://nadeshiko.cc">nadeshiko.cc</a> or through
+                    the source repository.
+                </p>
+
+                <p>
+                    Read the licence at
+                    <a href="https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32017D0863">EUPL version 1.2 on EUR-Lex</a>
+                    or in the <code>LICENSE</code> file in the
+                    <a href="{{ source_repo_url }}">source repository</a>.
+                    Both are the same Licence; if they differ, the official
+                    EUPL 1.2 text governs.
+                </p>
+
+                <p>
+                    You accept the Licence by using any right it grants, such
+                    as copying, modifying or redistributing the software (EUPL
+                    Article 10). Keep a copy with every copy you store,
+                    distribute or communicate, and copy the licence text as
+                    often as you need, with the copyright and licence notices
+                    kept intact.
+                </p>
+            </section>
+
+            <section aria-labelledby="licence-source-heading">
+                <h2 id="licence-source-heading">Source code</h2>
+
+                <p>
+                    The source code is available at
+                    <a href="{{ source_repo_url }}">{{ source_repo_url }}</a>.
+                    To copy it to your own machine, run:
+                </p>
+
+                <pre><code>git clone {{ source_repo_url }}</code></pre>
+            </section>
+
+            <section aria-labelledby="licence-third-party-heading">
+                <h2 id="licence-third-party-heading">Third-party notices</h2>
+
+                <p>
+                    Dependencies and bundled assets keep their own licence
+                    terms. Listing them here does not relicense them under the
+                    EUPL. The full inventory is in the <code>NOTICE</code> file
+                    in the <a href="{{ source_repo_url }}">source repository</a>.
+                </p>
+            </section>
+        </div>
+    </article>
+{% endblock %}

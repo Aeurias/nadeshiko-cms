@@ -1,0 +1,63 @@
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Shared button recipe. Neutral at rest (white with a soft ink border),
+ * light grey on hover, solid ink when held. Dark rests transparent with
+ * paper text, lifts on hover and inverts when held. Transition is 0.15s
+ * on everything.
+ */
+
+.ui-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    color: #111111;
+    border: 1px solid rgb(0 0 0 / 0.15);
+    border-radius: var(--nd-radius);
+    box-shadow: none;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.ui-button:hover {
+    background-color: var(--nd-accent);
+    border-color: #111111;
+    color: #111111;
+}
+
+.ui-button:active {
+    background-color: #111111;
+    border-color: #111111;
+    color: #ffffff;
+}
+
+.ui-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+[data-theme="dark"] .ui-button {
+    background-color: transparent;
+    border: 1px solid rgb(255 255 255 / 0.45);
+    color: #f4f4f5;
+}
+
+[data-theme="dark"] .ui-button:hover {
+    background-color: var(--nd-night-inset);
+    border-color: #f4f4f5;
+    color: #f4f4f5;
+}
+
+[data-theme="dark"] .ui-button:active {
+    background-color: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #111111;
+}

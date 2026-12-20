@@ -1,0 +1,88 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Your profile landing page.
+
+    Variables contract:
+    - is_admin (bool, optional): whether the account holds the CMS
+      admin role. When true, an Admin entry is shown.
+    - brand_name (optional string): shown in the page title.
+    - flash and errors are handled by layout/base.twig.
+
+    Each entry is a card linking to an existing page or action.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Your profile{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-profile-page">
+        <section class="cms-auth-card cms-profile-card" aria-labelledby="profile-heading">
+            <h1 class="cms-auth-card__title" id="profile-heading">Your profile</h1>
+
+            <p class="cms-auth-message">Review your characters, sign-in methods and recent activity, or download a copy of your data.</p>
+
+            <nav class="cms-profile-links" aria-label="Your profile pages">
+                <a class="cms-profile-link" href="/profile/characters">
+                    <span class="cms-profile-link__title">Characters</span>
+                    <span class="cms-profile-link__text">The characters on your game account.</span>
+                </a>
+                <a class="cms-profile-link" href="/tools">
+                    <span class="cms-profile-link__title">Player tools</span>
+                    <span class="cms-profile-link__text">Unstuck, mail return, item restore and character actions.</span>
+                </a>
+                <a class="cms-profile-link" href="/profile/email">
+                    <span class="cms-profile-link__title">Email address</span>
+                    <span class="cms-profile-link__text">Change the email on your account.</span>
+                </a>
+                <a class="cms-profile-link" href="/profile/passkeys">
+                    <span class="cms-profile-link__title">Passkeys</span>
+                    <span class="cms-profile-link__text">Manage the passkeys you use to sign in.</span>
+                </a>
+                <a class="cms-profile-link" href="/profile/sign-in-methods">
+                    <span class="cms-profile-link__title">Sign-in methods</span>
+                    <span class="cms-profile-link__text">Link or remove the providers you sign in with.</span>
+                </a>
+                <a class="cms-profile-link" href="/auth/password/change">
+                    <span class="cms-profile-link__title">Password</span>
+                    <span class="cms-profile-link__text">Change the password on your game account.</span>
+                </a>
+                <a class="cms-profile-link" href="/profile/sessions">
+                    <span class="cms-profile-link__title">Sessions</span>
+                    <span class="cms-profile-link__text">Devices signed in to your account.</span>
+                </a>
+                <a class="cms-profile-link" href="/profile/security-activity">
+                    <span class="cms-profile-link__title">Security activity</span>
+                    <span class="cms-profile-link__text">Recent sign-ins and account events.</span>
+                </a>
+                <a class="cms-profile-link" href="/profile/data-export">
+                    <span class="cms-profile-link__title">Data export</span>
+                    <span class="cms-profile-link__text">Download a copy of your account data.</span>
+                </a>
+            </nav>
+
+            {% if is_admin ?? false %}
+                <section class="cms-profile-admin" aria-labelledby="admin-tools-heading">
+                    <h2 class="cms-profile-admin__heading" id="admin-tools-heading">Admin tools</h2>
+
+                    <nav class="cms-profile-links" aria-label="Admin tools">
+                        <a class="cms-profile-link cms-profile-link--admin" href="/admin/settings">
+                            <span class="cms-profile-link__title">Admin settings</span>
+                            <span class="cms-profile-link__text">Site settings, pages, branding and mail.</span>
+                        </a>
+                        <a class="cms-profile-link cms-profile-link--admin" href="/admin/announcements">
+                            <span class="cms-profile-link__title">Patch notes</span>
+                            <span class="cms-profile-link__text">Write and edit patch notes and announcements.</span>
+                        </a>
+                        <a class="cms-profile-link cms-profile-link--admin" href="/admin/audit">
+                            <span class="cms-profile-link__title">Audit log</span>
+                            <span class="cms-profile-link__text">Recent administrative actions.</span>
+                        </a>
+                    </nav>
+                </section>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

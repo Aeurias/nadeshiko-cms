@@ -1,0 +1,10 @@
+.git
+**/.git
+vendor
+**/vendor
+.env
+**/.env
+dumps
+**/dumps
+backups
+**/backups

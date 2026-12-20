@@ -1,0 +1,127 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Passkey management page.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - credentials (optional list of maps): one map per passkey
+      on the signed-in account. Each map may carry these keys:
+      - id (int): the passkey row id, posted back as
+        'credential_id' on the rename and remove forms.
+      - name (optional string or null): the user-chosen label.
+        A missing or blank value shows 'Unnamed passkey'.
+      - created_at (optional string): display string for the
+        Added column. The handler formats this value; this
+        template renders it as given and never reformats dates.
+        A missing or blank value shows 'Unknown'.
+      - last_used_at (optional string or null): display string
+        for the Last used column, formatted by the handler like
+        created_at. A missing or blank value shows 'Never used'.
+      - transports (optional list of strings): transport labels
+        reported at registration, shown comma-separated. An
+        empty list shows 'Not reported'.
+    - csrf_token (optional string): posted as '_csrf' on every
+      form on this page, and mirrored in the hidden
+      #passkey-csrf-token input that passkey.js reads. The
+      handler must supply it.
+
+    Handler contract, for the route wiring follow-up outside
+    this task:
+    - POST /profile/passkeys/registration/options and
+      POST /profile/passkeys/registration/finish are called by
+      passkey.js only. Both need a signed-in session with a
+      fresh step-up proof.
+    - POST /profile/passkeys/rename accepts 'credential_id',
+      'name' and '_csrf'. It answers JSON, so passkey.js
+      intercepts the form submit and reloads on success; the
+      plain form post still works without JavaScript.
+    - POST /profile/passkeys/revoke accepts 'credential_id'
+      and '_csrf', with the same JavaScript behaviour.
+    - Removing every passkey is allowed: the game password is
+      always the root credential, so nobody is locked out.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Passkeys{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-profile-page">
+        <section class="cms-auth-card cms-profile-card" aria-labelledby="passkey-heading">
+            <h1 class="cms-auth-card__title" id="passkey-heading">Passkeys</h1>
+
+            <p class="cms-auth-message">Passkeys let you sign in to this site with your fingerprint, face or device PIN. Game login still uses your password.</p>
+
+            <p class="cms-auth-message">You can remove a passkey at any time. Your password always stays as the root credential, so removing every passkey does not lock you out.</p>
+
+            <p id="passkey-error" class="cms-passkey-message" role="alert" hidden></p>
+            <p id="passkey-status" class="cms-passkey-message" role="status"></p>
+
+            <h2 class="cms-passkey-subheading">Add a passkey</h2>
+
+            <p class="cms-auth-message">Use a phone, tablet or computer with a fingerprint, face or PIN unlock. Your device will ask you to confirm.</p>
+
+            <input type="hidden" id="passkey-csrf-token" name="_csrf" value="{{ csrf_token|default('') }}">
+            <button class="ui-button cms-passkey-register-button" id="passkey-register-button" type="button">Add a passkey</button>
+
+            <h2 class="cms-passkey-subheading">Your passkeys</h2>
+
+            {% set credentials_list = credentials|default([]) %}
+
+            {% if credentials_list is empty %}
+                <p class="cms-passkeys-empty">You have no passkeys yet. Add one to sign in faster on this site.</p>
+            {% else %}
+                <div class="cms-table-wrap">
+                    <table class="cms-passkeys-table">
+                        <caption class="cms-passkeys-table__caption">Your passkeys</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Added</th>
+                                <th scope="col">Last used</th>
+                                <th scope="col">Transports</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for credential in credentials_list %}
+                                {% set passkey_label = (credential.name|default('')|trim) is not empty ? credential.name : 'Unnamed passkey' %}
+                                {% set last_used_label = (credential.last_used_at|default('')|trim) is not empty ? credential.last_used_at : 'Never used' %}
+                                {% set transports_list = credential.transports|default([]) %}
+                                <tr class="cms-passkeys-row">
+                                    <th scope="row">{{ passkey_label }}</th>
+                                    <td>{{ credential.created_at|default('Unknown') }}</td>
+                                    <td>{{ last_used_label }}</td>
+                                    <td>{{ transports_list is not empty ? transports_list|join(', ') : 'Not reported' }}</td>
+                                    <td>
+                                        <form class="cms-passkeys-rename-form" data-passkey-action="rename" method="post" action="/profile/passkeys/rename">
+                                            <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                                            <input type="hidden" name="credential_id" value="{{ credential.id|default('') }}">
+                                            <label>
+                                                Name
+                                                <input class="cms-auth-input" type="text" name="name" value="{{ credential.name|default('') }}" maxlength="64">
+                                            </label>
+                                            <button class="ui-button cms-passkeys-rename-button" type="submit" aria-label="Save name for {{ passkey_label }}">Save name</button>
+                                        </form>
+                                        <form class="cms-passkeys-revoke-form" data-passkey-action="revoke" method="post" action="/profile/passkeys/revoke">
+                                            <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                                            <input type="hidden" name="credential_id" value="{{ credential.id|default('') }}">
+                                            <button class="ui-button cms-passkeys-revoke-button" type="submit" aria-label="Remove {{ passkey_label }}">Remove</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+
+            <p class="cms-auth-alt"><a href="/profile/security-activity">Back to security activity</a></p>
+        </section>
+    </div>
+
+    <script src="/assets/js/passkey.js" defer></script>
+{% endblock %}

@@ -1,0 +1,41 @@
+# Dependencies
+**/vendor/
+**/node_modules/
+
+# Build output
+/dist/
+/public/build/
+
+# WordPress-free PHP artefacts
+*.log
+cache/
+uploads/
+backups/
+
+# Secrets - never commit real env files
+.env
+.env.*
+!.env.example
+
+# Local database dumps - contain real salt/verifier hashes, never commit
+/dumps/
+backups/
+
+# Test artefacts
+**/.phpunit.result.cache
+**/.php-cs-fixer.cache
+**/.deptrac.cache
+**/build/
+coverage.xml
+
+# Local runtime state (status cache, local mail log)
+api/var/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/tasks.json
+!.vscode/settings.json

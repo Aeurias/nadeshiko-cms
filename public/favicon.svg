@@ -1,0 +1,5 @@
+<!-- Copyright (c) 2026 Nadeshiko. Licensed under the EUPL. SPDX-License-Identifier: EUPL-1.2 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <rect width="32" height="32" rx="2" fill="#ececef"/>
+  <path d="M10 23V9l12 14V9" fill="none" stroke="#111111" stroke-width="3"/>
+</svg>

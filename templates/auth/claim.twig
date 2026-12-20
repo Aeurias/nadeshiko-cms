@@ -1,0 +1,43 @@
+{# SPDX-License-Identifier: EUPL-1.2 #}
+{#
+    Email verification page shown after a game account is claimed.
+
+    Variables:
+    - brand_name (optional): the wordmark text, default 'Your Realm'.
+    - error (optional): one line shown above the form.
+    - email (optional): prefilled address.
+    - csrf_token.
+#}
+{% extends "auth/layout.twig" %}
+
+{% block title %}Verify your email address{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-auth-page--panel">
+        <section class="cms-auth-card" aria-labelledby="claim-heading">
+            <header class="cms-auth-header">
+                <p class="cms-auth-wordmark">{{ brand_name|default('Your Realm') }}</p>
+                <h1 class="cms-auth-card__title" id="claim-heading">Verify your email address</h1>
+            </header>
+
+            <p class="cms-auth-message">Your account tools unlock after you verify your email address. Enter the address you want to use, then open the link we send to it.</p>
+
+            {% if error|default('') is not empty %}
+                <p class="cms-auth-error" role="alert">{{ error }}</p>
+            {% endif %}
+
+            <form class="cms-auth-form" method="post" action="/auth/claim" autocomplete="on">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+
+                <div class="cms-auth-field">
+                    <div class="cms-auth-label-row">
+                        <label class="cms-auth-label" for="email">Email address</label>
+                    </div>
+                    <input class="cms-auth-input" id="email" name="email" type="email" value="{{ email|default('') }}" autocomplete="email" required>
+                </div>
+
+                <button class="cms-auth-submit ui-button" type="submit">Verify email address</button>
+            </form>
+        </section>
+    </div>
+{% endblock %}

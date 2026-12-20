@@ -1,0 +1,238 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Leaderboard boards page.
+
+    Variables contract (the handler always sets all four lists
+    on every render, in every state):
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - level_entries (list of maps): the level board, highest
+      level first, then most time played. Each map carries:
+      - guid (int): links the name to '/armory/character/{guid}'.
+      - name (string): shown in the Character column.
+      - level (int): shown in the Level column.
+      - total_time_hours (int): played time in whole hours.
+      - guild_id (nullable int): links to '/armory/guild/{id}'
+        as 'Guild #{id}', or shows a dash when null.
+    - achievement_entries (list of maps): the achievement count
+      board. Each map carries guid, name and guild_id as above,
+      plus achievement_count (int).
+    - raid_entries (list of maps): the raid progression board,
+      deepest tier first, then earliest achievement. Each map
+      carries guid, name and guild_id as above, plus:
+      - tier_label (string): the deepest raid tier with a
+        recorded achievement, named by the handler.
+      - achieved_at (nullable string): the earliest recorded
+        achievement date at that tier, or null.
+    - guild_entries (list of maps): the guild depth board, one
+      row per guild. Each map carries:
+      - guild_id (nullable int): links the guild heading to
+        '/armory/guild/{id}'.
+      - guid (int): the current member who reached the deepest
+        tier, linked from the member name.
+      - name (string): that member's character name.
+      - tier_label and achieved_at: as in raid_entries.
+    - flash and errors are handled by layout/base.twig and are
+      not set here.
+
+    Guild depth uses current guild members only. Membership at
+    the time of an achievement is not recorded, so no guild
+    first-kill date is claimed.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Leaderboards{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-armory-page">
+        <section class="cms-auth-card cms-armory-card" aria-labelledby="leaderboards-heading">
+            {% set level_rows = level_entries|default([]) %}
+            {% set achievement_rows = achievement_entries|default([]) %}
+            {% set raid_rows = raid_entries|default([]) %}
+            {% set guild_rows = guild_entries|default([]) %}
+
+            <a class="cms-back" href="/profile">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span>Back</span>
+            </a>
+
+            <h1 class="cms-auth-card__title" id="leaderboards-heading">Leaderboards</h1>
+
+            <p class="cms-auth-message">The top characters and guilds on this realm. Boards update when an operator rebuilds the snapshots.</p>
+
+            <nav class="cms-board-tabs" data-board-tabs aria-label="Boards">
+                <a class="cms-board-tab is-active" id="board-tab-levels" href="#levels">Levels</a>
+                <a class="cms-board-tab" id="board-tab-achievements" href="#achievements">Achievements</a>
+                <a class="cms-board-tab" id="board-tab-raid" href="#raid">Raid progress</a>
+                <a class="cms-board-tab" id="board-tab-guild" href="#guild">Guild depth</a>
+            </nav>
+
+            <div class="cms-board-panel" id="levels" data-board-panel>
+            <h2 class="cms-armory-section-heading">Highest level</h2>
+
+            {% if level_rows is not empty %}
+                <div class="cms-table-wrap">
+                    <table class="cms-armory-character-table">
+                        <caption class="cms-armory-character-table__caption">Highest level characters</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Rank</th>
+                                <th scope="col">Character</th>
+                                <th scope="col">Level</th>
+                                <th scope="col">Time played</th>
+                                <th scope="col">Guild</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in level_rows %}
+                                {% set entry_hours = entry.total_time_hours|default(0) %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <th scope="row"><a href="/armory/character/{{ entry.guid|default('') }}">{{ entry.name|default('Unknown character') }}</a></th>
+                                    <td>{{ entry.level|default('Unknown') }}</td>
+                                    <td>{{ entry_hours }} {{ entry_hours == 1 ? 'hour' : 'hours' }}</td>
+                                    <td>
+                                        {% if entry.guild_id|default(null) is not null %}
+                                            <a href="/armory/guild/{{ entry.guild_id }}">Guild #{{ entry.guild_id }}</a>
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="cms-empty">No characters have been recorded on this board yet.</p>
+            {% endif %}
+            </div>
+
+            <div class="cms-board-panel" id="achievements" data-board-panel>
+            <h2 class="cms-armory-section-heading">Most achievements</h2>
+
+            {% if achievement_rows is not empty %}
+                <div class="cms-table-wrap">
+                    <table class="cms-armory-character-table">
+                        <caption class="cms-armory-character-table__caption">Characters with the most achievements</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Rank</th>
+                                <th scope="col">Character</th>
+                                <th scope="col">Achievements</th>
+                                <th scope="col">Guild</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in achievement_rows %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <th scope="row"><a href="/armory/character/{{ entry.guid|default('') }}">{{ entry.name|default('Unknown character') }}</a></th>
+                                    <td>{{ entry.achievement_count|default(0) }}</td>
+                                    <td>
+                                        {% if entry.guild_id|default(null) is not null %}
+                                            <a href="/armory/guild/{{ entry.guild_id }}">Guild #{{ entry.guild_id }}</a>
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="cms-empty">No characters have been recorded on this board yet.</p>
+            {% endif %}
+            </div>
+
+            <div class="cms-board-panel" id="raid" data-board-panel>
+            <h2 class="cms-armory-section-heading">Raid progression</h2>
+
+            <p class="cms-auth-message">Each character shows the deepest raid tier with a recorded achievement, and the earliest date it reached that tier.</p>
+
+            {% if raid_rows is not empty %}
+                <div class="cms-table-wrap">
+                    <table class="cms-armory-character-table">
+                        <caption class="cms-armory-character-table__caption">Raid progression by character</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Rank</th>
+                                <th scope="col">Character</th>
+                                <th scope="col">Deepest raid tier</th>
+                                <th scope="col">Reached</th>
+                                <th scope="col">Guild</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in raid_rows %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <th scope="row"><a href="/armory/character/{{ entry.guid|default('') }}">{{ entry.name|default('Unknown character') }}</a></th>
+                                    <td>{{ entry.tier_label|default('Unknown tier') }}</td>
+                                    <td>{{ entry.achieved_at|default('') is not empty ? entry.achieved_at : 'Unknown' }}</td>
+                                    <td>
+                                        {% if entry.guild_id|default(null) is not null %}
+                                            <a href="/armory/guild/{{ entry.guild_id }}">Guild #{{ entry.guild_id }}</a>
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="cms-empty">No raid achievements have been recorded on this board yet.</p>
+            {% endif %}
+            </div>
+
+            <div class="cms-board-panel" id="guild" data-board-panel>
+            <h2 class="cms-armory-section-heading">Guild raid depth</h2>
+
+            <p class="cms-auth-message">Guild depth uses current guild members only. The member named reached the tier stated. Guild membership at the time of an achievement is not recorded.</p>
+
+            {% if guild_rows is not empty %}
+                <div class="cms-table-wrap">
+                    <table class="cms-armory-character-table">
+                        <caption class="cms-armory-character-table__caption">Raid depth by guild</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Rank</th>
+                                <th scope="col">Guild</th>
+                                <th scope="col">Deepest raid tier</th>
+                                <th scope="col">Reached by</th>
+                                <th scope="col">Reached</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in guild_rows %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <th scope="row">
+                                        {% if entry.guild_id|default(null) is not null %}
+                                            <a href="/armory/guild/{{ entry.guild_id }}">Guild #{{ entry.guild_id }}</a>
+                                        {% else %}
+                                            Unknown guild
+                                        {% endif %}
+                                    </th>
+                                    <td>{{ entry.tier_label|default('Unknown tier') }}</td>
+                                    <td><a href="/armory/character/{{ entry.guid|default('') }}">{{ entry.name|default('Unknown character') }}</a></td>
+                                    <td>{{ entry.achieved_at|default('') is not empty ? entry.achieved_at : 'Unknown' }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="cms-empty">No guild raid achievements have been recorded on this board yet.</p>
+            {% endif %}
+            </div>
+        </section>
+    </div>
+    <script src="/assets/js/boards.js" defer></script>
+{% endblock %}

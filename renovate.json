@@ -1,0 +1,45 @@
+{
+    "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+    "extends": ["config:recommended"],
+    "enabledManagers": ["composer", "dockerfile", "docker-compose", "github-actions"],
+    "dependencyDashboard": {
+        "enabled": true
+    },
+    "labels": ["dependencies"],
+    "automerge": false,
+    "prConcurrentLimit": 3,
+    "prHourlyLimit": 2,
+    "commitHourlyLimit": 2,
+    "lockFileMaintenance": {
+        "enabled": true
+    },
+    "major": {
+        "dependencyDashboardApproval": true
+    },
+    "packageRules": [
+        {
+            "description": "Wait three days before proposing Composer releases",
+            "matchDatasources": ["packagist"],
+            "minimumReleaseAge": "3 days",
+            "prCreation": "not-pending",
+            "internalChecksFilter": "strict"
+        },
+        {
+            "description": "Group non-major Composer updates into one pull request",
+            "matchDatasources": ["packagist"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "Composer dependencies"
+        },
+        {
+            "description": "Group GitHub Actions updates",
+            "matchManagers": ["github-actions"],
+            "groupName": "GitHub Actions"
+        },
+        {
+            "description": "Group Docker image updates",
+            "matchManagers": ["dockerfile", "docker-compose"],
+            "matchUpdateTypes": ["minor", "patch"],
+            "groupName": "Docker images"
+        }
+    ]
+}

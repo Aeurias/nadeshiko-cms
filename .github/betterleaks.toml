@@ -1,0 +1,131 @@
+# Betterleaks configuration for Nadeshiko's CMS.
+# Extends the default rules built into the betterleaks binary.
+# Never add a real secret to this repository.
+#
+# Uses the [[allowlists]] syntax from gitleaks v8.25.0 onwards, which
+# betterleaks v1 translates. Full-history proof scan on 2026-12-20 used
+# ghcr.io/betterleaks/betterleaks:v1 (v1.10.1):
+# `detect --source /repo --config /repo/.github/betterleaks.toml`.
+# CI pins the v1.10.1 release binary by SHA-256; see the workflows.
+
+title = "Nadeshiko's CMS Betterleaks configuration"
+
+[extend]
+useDefault = true
+
+# Deliberately NOT allowlisted: dumps/** and any *.sql dump under dumps/.
+# dumps/ is gitignored (/dumps/ in .gitignore) because local database
+# dumps contain real salt and verifier material. A path allowlist here
+# would suppress detection if a dump were force-added (`git add -f`),
+# so secrets in dumps must still fire. Do not add dumps/ paths below.
+
+# SRP6 spike test vectors: spikes/srp6/ holds published, synthetic
+# vectors (username TestUser; fake passwords Pass1234, hunter2 and
+# S3cret!Pass; fixed salts and derived verifier hex). Those values are
+# intentionally public test data and must never be reused as real
+# credentials. Real secrets must never be added under spikes/.
+[[allowlists]]
+description = "SRP6 spike test vectors in spikes/srp6 use published fake passwords"
+paths = [
+  '''(^|/)spikes/srp6/''',
+]
+
+# .env.example templates hold empty values only (api/.env.example:
+# APP_KEY=, DB_CMS_PASS=, TURNSTILE_SECRET_KEY= and so on). Allowlist
+# only empty-assignment lines in an .env.example file, so a real value
+# pasted into a template still fires.
+[[allowlists]]
+description = "Empty assignments in .env.example templates"
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''(^|/)\.env\.example$''',
+]
+regexes = [
+  '''^[A-Za-z_][A-Za-z0-9_]*=$''',
+]
+
+# Published local-development placeholder passwords. These exact
+# strings appear in docker-compose.override.yml,
+# docker/db/init/01-create-test-databases.sql,
+# api/tests/Integration/PdoRepositoriesIntegrationTest.php and
+# .github/workflows/tests.yml (ci-only-password, for the throwaway
+# CI MariaDB service). They are public, provide no protection, and
+# must be changed before any non-throwaway use. Only the exact
+# strings are allowlisted.
+[[allowlists]]
+description = "Published local-development placeholder passwords"
+regexes = [
+  '''dev-only-change-me''',
+  '''localdev-only-change-me''',
+  '''ci-only-password''',
+]
+
+# Synthetic passwords used only as test inputs and documentation
+# examples outside spikes/: SRP6 and password-policy fixtures
+# (Pass1234, hunter2, S3cret!Pass), the password-change test
+# constants old-secret-1 and new-secret-99, ZeroDumpFixturesTest's
+# FixturePass1, the breached-password corpus word password123 in
+# BreachPasswordCheckerTest, and the OpenAPI example value
+# example-password-1 in api/openapi.yaml. These are published fake
+# values, not credentials. Copies under spikes/srp6/ are also
+# covered by the spikes/srp6 path allowlist above.
+[[allowlists]]
+description = "Published synthetic test and example passwords"
+regexes = [
+  '''Pass1234''',
+  '''hunter2''',
+  '''S3cret!Pass''',
+  '''old-secret-1''',
+  '''new-secret-99''',
+  '''FixturePass1''',
+  '''password123''',
+  '''example-password-1''',
+]
+
+# This configuration file necessarily contains the placeholder
+# literals listed above, so its own text is not a finding.
+[[allowlists]]
+description = "Scanner configuration contains placeholder patterns, not secrets"
+paths = [
+  '''(gitleaks|betterleaks)\.toml$''',
+]
+
+# Historical accident: api/.php-cs-fixer.cache was committed once
+# (2d37b72) before the cache path was gitignored and the file
+# deleted. The cache embeds fixer metadata and test-file snippets,
+# not real credentials. The path is gitignored now; this entry
+# only stops full-history scans from re-flagging that one commit.
+[[allowlists]]
+description = "Deleted php-cs-fixer cache file from history (gitignored since)"
+paths = [
+  '''(^|/)api/\.php-cs-fixer\.cache$''',
+]
+
+# Password-toggle aria labels in the client script are UI text,
+# not credentials; the generic-password rule fires on the words
+# alone. Match the whole line so only these labels are covered.
+[[allowlists]]
+description = "Password-toggle aria labels in auth.js are UI text, not credentials"
+regexTarget = "line"
+regexes = [
+  '''Hide password''',
+  '''Show password''',
+]
+
+# Canary secret values planted by AdminSettingsHandlerTest to
+# prove settings secrets are never rendered back. Published fake
+# values only.
+[[allowlists]]
+description = "Canary secret values in admin settings tests"
+regexes = [
+  '''CANARY-SMTP-PASSWORD-12345''',
+  '''CANARY-GOOGLE-SECRET-abcde''',
+  '''CANARY-TURNSTILE-SECRET-67890''',
+  '''old-smtp-password''',
+  '''new-smtp-password''',
+  '''new-turnstile-secret''',
+  '''new-google-secret''',
+  '''keep-smtp-password''',
+  '''keep-google-secret''',
+]

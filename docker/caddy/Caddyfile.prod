@@ -1,0 +1,22 @@
+{$APP_DOMAIN} {
+	root * /app/public
+	encode zstd gzip
+	try_files {path} {path}/ /index.php?{query}
+	php_fastcgi app:9000
+	file_server
+
+	# Static assets are fingerprinted by content hash in dev; in
+	# production they are served from the mounted docroot. Give
+	# them a long-lived cache so repeat visits do not revalidate.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=86400"
+
+	log {
+		output stdout
+	}
+
+	# Token-bearing URLs must never reach the access log.
+	log_skip /auth/password/reset*
+	log_skip /auth/verify-email*
+	log_skip /auth/oauth/*/callback*
+}

@@ -1,0 +1,31 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    House server-error page. Shown instead of the Slim error page
+    whenever error details are not displayed (production). Details
+    and a stack trace are kept in the development page.
+
+    Variables contract:
+    - status_code (required int): 500.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}Something went wrong - {{ brand_name|default('Your Realm') }}{% endblock %}
+
+{% block content %}
+    <div class="cms-error-page">
+        <section class="cms-error-card" aria-labelledby="error-heading">
+            <p class="cms-error-card__code">{{ status_code }}</p>
+            <h1 class="cms-error-card__title" id="error-heading">Something went wrong</h1>
+            <p class="cms-error-card__text">
+                The page could not be loaded. Nothing you did was lost, and
+                the problem has been recorded. Try again in a moment.
+            </p>
+            <p class="cms-error-card__actions">
+                <a class="ui-button" href="/">Go to the home page</a>
+            </p>
+        </section>
+    </div>
+{% endblock %}

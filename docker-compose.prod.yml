@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: EUPL-1.2
+# Copyright (c) 2026 Nadeshiko — Licensed under the EUPL.
+#
+# Production stack: the php-fpm application behind Caddy.
+# Local development uses docker-compose.yml plus
+# docker-compose.override.yml instead. See
+# docs/production-compose.md before first use.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: api/Dockerfile.prod
+    image: nadeshiko-cms-app:prod
+    env_file:
+      - path: ./api/.env
+        required: true
+    environment:
+      APP_ENV: production
+      TWIG_CACHE_DIR: /app/var/log/twig
+      BRANDING_DIR: /app/var/branding
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - app_status_cache:/app/var/log/status-cache
+      - app_twig_cache:/app/var/log/twig
+      - app_branding:/app/var/branding
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    expose:
+      - "9000"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  caddy:
+    image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN to the public hostname.}
+    volumes:
+      - ./docker/caddy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
+      - ./api/public:/app/public:ro
+      - ./public/assets:/app/public/assets:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    depends_on:
+      - app
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  app_status_cache:
+  app_twig_cache:
+  app_branding:
+  caddy_data:
+  caddy_config:

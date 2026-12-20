@@ -1,0 +1,33 @@
+{# SPDX-License-Identifier: EUPL-1.2 #}
+{#
+    Shown after a registration submission, whether or not the username
+    was free, so the form cannot tell a visitor which usernames exist.
+
+    Variables:
+    - brand_name (optional): the wordmark text, default 'Your Realm'.
+#}
+{% extends "auth/layout.twig" %}
+
+{% block title %}Check your email{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page cms-auth-page--panel">
+        <section class="cms-auth-card" aria-labelledby="register-sent-heading">
+            <header class="cms-auth-header">
+                <p class="cms-auth-wordmark">{{ brand_name|default('Your Realm') }}</p>
+                <h1 class="cms-auth-card__title" id="register-sent-heading">Check your email</h1>
+            </header>
+
+            <p class="cms-auth-hint">
+                If those details are valid, your account is ready and a
+                verification link is on its way to your inbox. Open it to
+                finish setting up, then <a href="/auth/login">sign in</a>.
+            </p>
+
+            <p class="cms-auth-alt">
+                Nothing arrived after a few minutes? Check your spam
+                folder, or <a href="/auth/register">try again</a>.
+            </p>
+        </section>
+    </div>
+{% endblock %}

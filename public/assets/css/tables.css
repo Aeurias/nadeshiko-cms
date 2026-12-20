@@ -1,0 +1,378 @@
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Data tables and the chrome around them: sessions, characters,
+ * security activity, passkeys, armory, boards and the admin audit log.
+ *
+ * One component family. Every table keeps its page hook
+ * (cms-sessions-table and so on) and sits in a .cms-table-wrap, so a
+ * narrow screen scrolls the table instead of the page. All hooks
+ * resolve to the same chrome here.
+ *
+ * Numeric alignment rule: counts and other quantities carry
+ * .cms-table__number on the cell. The cell is right-aligned with
+ * tabular figures, so digits line up down the column. Units stay in
+ * the column head, per the house style guide.
+ */
+
+:root {
+    /*
+     * Row hover wash. tokens.css has no hover alias, so name one here.
+     * It reads the accent wash, so a deployment that re-values the
+     * accent re-values the hover too. No literal colour is introduced.
+     */
+    --cms-table-hover: var(--accent-soft);
+}
+
+/* Scroll wrapper: the table keeps its width, the wrapper takes the overflow. */
+.cms-table-wrap {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+/*
+ * Table base. Each page hook is listed so the family is explicit and a
+ * new table only needs its own hook added to these groups.
+ */
+.cms-sessions-table,
+.cms-characters-table,
+.cms-passkeys-table,
+.cms-security-events-table,
+.cms-armory-character-table,
+.cms-armory-guild-table,
+.cms-armory-search-table,
+.cms-armory-achievements-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+}
+
+/* Captions read as the table's title bar. Heads stay sentence case. */
+.cms-sessions-table__caption,
+.cms-characters-table__caption,
+.cms-passkeys-table__caption,
+.cms-security-events-table__caption,
+.cms-armory-character-table__caption,
+.cms-armory-guild-table__caption,
+.cms-armory-search-table__caption,
+.cms-armory-achievements-table__caption {
+    padding: 10px 12px;
+    background: var(--surface-raised);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+}
+
+/* Header cells: 14px, muted, sentence case as written in the template. */
+.cms-table-wrap thead th {
+    padding: 8px 12px;
+    background: var(--surface-raised);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+}
+
+/* Body cells: one padding and one hairline divider for every table. */
+.cms-table-wrap tbody th,
+.cms-table-wrap tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+/* Row headers name the row, so they read as text, not as a column head. */
+.cms-table-wrap tbody th {
+    color: var(--text);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.cms-table-wrap tbody tr:last-child th,
+.cms-table-wrap tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* Hover: every row lifts, and the row hooks stay available to extend. */
+.cms-table-wrap tbody tr,
+.cms-sessions-row,
+.cms-characters-row,
+.cms-passkeys-row,
+.cms-security-events-row,
+.cms-armory-guild-row,
+.cms-armory-search-row,
+.cms-armory-achievement-row {
+    transition: background-color 0.15s ease;
+}
+
+.cms-table-wrap tbody tr:hover,
+.cms-sessions-row:hover,
+.cms-characters-row:hover,
+.cms-passkeys-row:hover,
+.cms-security-events-row:hover,
+.cms-armory-guild-row:hover,
+.cms-armory-search-row:hover,
+.cms-armory-achievement-row:hover {
+    background: var(--cms-table-hover);
+}
+
+/* Numeric rule: counts go right, with tabular figures. */
+.cms-table__number {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/*
+ * Empty state: one short message, optionally with an action link.
+ * The page hooks all share the component; cms-empty is the name for
+ * new tables.
+ */
+.cms-empty,
+.cms-sessions-empty,
+.cms-characters-empty,
+.cms-passkeys-empty,
+.cms-security-events-empty,
+.cms-armory-guild-empty,
+.cms-armory-achievements-empty {
+    margin: 0 0 16px;
+    padding: 20px 16px;
+    background: var(--surface-raised);
+    border: 1px dashed var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.cms-empty a,
+.cms-sessions-empty a,
+.cms-characters-empty a,
+.cms-passkeys-empty a,
+.cms-security-events-empty a,
+.cms-armory-guild-empty a,
+.cms-armory-achievements-empty a {
+    color: var(--text);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.cms-empty a:hover,
+.cms-sessions-empty a:hover,
+.cms-characters-empty a:hover,
+.cms-passkeys-empty a:hover,
+.cms-security-events-empty a:hover,
+.cms-armory-guild-empty a:hover,
+.cms-armory-achievements-empty a:hover {
+    color: var(--text-muted);
+}
+
+/*
+ * Profile and armory pages reuse the auth card, but their tables need
+ * more than the 512px auth width. Doubled selectors win over auth.css
+ * whatever order the stylesheets load in.
+ */
+.cms-auth-page.cms-profile-page,
+.cms-auth-page.cms-armory-page {
+    align-items: flex-start;
+}
+
+.cms-auth-card.cms-profile-card,
+.cms-auth-card.cms-armory-card {
+    width: min(960px, 100%);
+}
+
+/* Section headings inside table pages. */
+.cms-armory-section-heading,
+.cms-passkey-subheading {
+    margin: 24px 0 8px;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+/* Passkey status and error lines: quiet when empty, red when an alert. */
+.cms-passkey-message {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cms-passkey-message:empty {
+    display: none;
+}
+
+.cms-passkey-message[role="alert"] {
+    color: var(--nd-bad-text);
+}
+
+[data-theme="dark"] .cms-passkey-message[role="alert"] {
+    color: var(--nd-bad-ink);
+}
+
+/* Armory search: label above a flexible input and the search button. */
+.cms-armory-search-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.cms-armory-search-form label {
+    flex-basis: 100%;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.cms-armory-search-form input {
+    box-sizing: border-box;
+    flex: 1 1 200px;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.cms-armory-search-form input:focus-visible {
+    border-color: var(--text);
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.ui-button.cms-armory-search-button {
+    flex: none;
+    height: 38px;
+    padding: 0 16px;
+    white-space: nowrap;
+}
+
+.cms-armory-search-error {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    background: var(--nd-bad-fill);
+    border: 1px solid var(--nd-bad-edge);
+    border-radius: var(--nd-radius);
+    color: var(--nd-bad-text);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+[data-theme="dark"] .cms-armory-search-error {
+    background: var(--nd-bad-deep);
+    border-color: var(--nd-bad-line);
+    color: var(--nd-bad-ink);
+}
+
+/* Action forms inside table cells: fields wrap above their button. */
+.cms-sessions-revoke-form,
+.cms-sessions-revoke-others-form,
+.cms-passkeys-rename-form,
+.cms-passkeys-revoke-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 6px;
+    margin: 0;
+}
+
+.cms-passkeys-revoke-form {
+    margin-top: 6px;
+}
+
+.cms-sessions-revoke-form .cms-auth-label,
+.cms-sessions-revoke-others-form .cms-auth-label {
+    flex-basis: 100%;
+    font-size: 13px;
+}
+
+.cms-sessions-revoke-form .cms-auth-input,
+.cms-sessions-revoke-others-form .cms-auth-input {
+    flex: 1 1 140px;
+    max-width: none;
+    height: 32px;
+    font-size: 14px;
+}
+
+.cms-passkeys-rename-form label {
+    display: flex;
+    flex: 1 1 140px;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    font-size: 13px;
+}
+
+.cms-passkeys-rename-form input[type="text"] {
+    box-sizing: border-box;
+    width: 100%;
+    height: 32px;
+    padding: 0 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+}
+
+.cms-passkeys-rename-form input[type="text"]:focus-visible {
+    border-color: var(--text);
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+/*
+ * Compact action buttons; the shared .ui-button recipe supplies colour.
+ * The doubled selector keeps these sizes whatever order the sheets load in.
+ */
+.ui-button.cms-sessions-revoke-button,
+.ui-button.cms-sessions-revoke-others-button,
+.ui-button.cms-passkeys-rename-button,
+.ui-button.cms-passkeys-revoke-button,
+.ui-button.cms-passkey-register-button {
+    padding: 4px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.ui-button.cms-passkey-register-button {
+    margin: 0 0 8px;
+}
+
+.ui-button.cms-passkeys-revoke-button {
+    color: var(--nd-danger);
+}
+
+.ui-button.cms-passkeys-revoke-button:hover {
+    color: var(--nd-bad-text);
+}
+
+[data-theme="dark"] .ui-button.cms-passkeys-revoke-button:hover {
+    color: var(--nd-bad-ink);
+}

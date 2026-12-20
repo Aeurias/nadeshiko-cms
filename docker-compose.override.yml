@@ -1,0 +1,61 @@
+# Copyright (c) 2026 Nadeshiko
+# Licensed under the EUPL.
+# SPDX-License-Identifier: EUPL-1.2
+#
+# Local development only. Never use this file in production.
+# It adds a local MariaDB instance and a SOAP stub next to the
+# `app` service in docker-compose.yml. It is picked up
+# automatically by `docker compose` when present.
+
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      # Required, with no default: set DB_ROOT_PASSWORD in your
+      # shell or a root .env file before running docker compose.
+      MYSQL_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in your shell or a root .env}"
+    volumes:
+      - dbdata:/var/lib/mysql
+      # SQL in this directory runs once, on first initialisation
+      # of an empty data volume.
+      - ./docker/db/init:/docker-entrypoint-initdb.d:ro
+      # Real AzerothCore dumps for local import. This directory
+      # is not created here. Create it yourself before acquiring
+      # any dump, and keep it out of git.
+      - ./dumps:/dumps:ro
+    ports:
+      - "127.0.0.1:8936:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+    restart: unless-stopped
+
+  soap-stub:
+    build:
+      context: ./docker/soap-stub
+    ports:
+      # Host port 17878 avoids clashing with a real SOAP port.
+      - "127.0.0.1:17878:7878"
+    environment:
+      SOAP_STUB_LOG: "/var/log/soap-stub/commands.log"
+    volumes:
+      - soapstub-logs:/var/log/soap-stub
+    restart: unless-stopped
+
+  # Local development only: captures outgoing mail so SMTP sends can
+  # be proven without a real server. Ports stay on loopback; never
+  # expose Mailpit beyond this machine. Web UI on host port 8025,
+  # SMTP on host port 1025.
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    restart: unless-stopped
+
+volumes:
+  dbdata:
+  soapstub-logs:

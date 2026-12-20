@@ -1,0 +1,85 @@
+# Administrator guide
+
+Administrators manage the CMS, not the game server. Game bans, game account deletion and worldserver settings stay with the game operator.
+
+Bootstrap the first administrator from the host shell:
+
+```bash
+docker compose exec app php bin/admin.php promote YOUR_USERNAME --by=your-name
+docker compose exec app php bin/admin.php list
+docker compose exec app php bin/admin.php demote YOUR_USERNAME
+```
+
+Promotion requires a verified CMS email. The last remaining administrator cannot be demoted.
+
+## Settings at `/admin/settings`
+
+Plain settings save directly. Secret fields are write-only: an empty field keeps the stored secret, a non-empty field replaces it, and saved secrets are never shown again. One form saves every tab. Invalid values reject the whole save and write nothing.
+
+Tabs:
+
+- **General:** registration, realm, home changelog, pages and header links.
+- **Design:** appearance theme and design tokens.
+- **Captcha:** Cloudflare Turnstile site key, secret key and expected hostname.
+- **Mail:** transport (`smtp`, `sendmail`, `log` or none), SMTP settings, sender details and test mail.
+- **OAuth:** enable toggles and credentials for all eleven providers.
+- **Misc:** sessions, retention, player tools and cooldowns.
+- **Branding:** wordmark font, wordmark image, favicon, wordmark text and alignment.
+
+Notes:
+
+- `realm.realmlist_host` is stored but `/connect` reads `REALMLIST_HOST` from the environment.
+- The online player count toggle also shows or hides the bot-excluded online player names list (up to 48 names) on the home and status pages.
+- Page toggles hide `connect`, `announcements`, `changelog`, `armory`, `boards` and `tools` with a 404. The status page always stays on. Header links are toggled separately under Header links.
+- Turning off `pages.announcements_enabled` also hides the home page "All updates" link.
+- `home.changelog_display` controls the home page changelog: `full` shows date, type, title and description, `title` shows only titles and `hidden` removes the section.
+- `session.idle_seconds` and `session.absolute_seconds` override the defaults (1800 and 7200 seconds). Remember me uses a fixed 31536000-second absolute cap.
+- `retention.security_event_days` sets the purge CLI default (180 days when unset).
+- Player tool toggles and cooldowns are described in [Tools and SOAP](tools.md#cooldowns-and-toggles).
+
+## Test mail
+
+`POST /admin/settings/test-mail` sends a test message to the signed-in administrator's stored email address. Missing mail configuration returns `503 {"error":"mail_unavailable"}`.
+
+## Player search, bans and resets
+
+Use the admin search first, then act on the returned account ID.
+
+- **Website ban:** `POST /admin/bans` with account ID, reason and optional expiry. Banning ends live sessions. This does not ban the game account.
+- **Unban:** `POST /admin/bans/unban`.
+- **Force password reset:** `POST /admin/users/force-reset` mails a reset token to the stored address.
+- **Terminate sessions:** `POST /admin/users/terminate-sessions` ends live sessions and clears rate-limit buckets.
+- **Character transfer:** `POST /admin/character-transfer` uses the pdump load tool. It needs target confirmation and an offline target character. Test it on a throwaway character first.
+
+## Announcements
+
+- Admin list and editor: `/admin/announcements`.
+- Save and delete redirect back to the list with a notice.
+- Public pages: `/announcements`, `/announcements/{slug}` and `/changelog`.
+- Body text is escaped, never rendered as HTML. Types are `announcement` and `changelog`. A row is public only when `published_at` is set and not in the future.
+
+## Audit viewer
+
+`/admin/audit` shows security events and tool audit rows. It never shows passwords, salts, verifiers, tokens or SOAP credentials.
+
+## Boards, bots and online players
+
+Rebuild the public boards offline:
+
+```bash
+docker compose exec app php bin/build-leaderboards.php
+```
+
+Seed operator-confirmed bot exclusions before launch:
+
+```bash
+docker compose exec app php bin/seed-bot-exclusions.php --dry-run
+docker compose exec app php bin/seed-bot-exclusions.php --confirm
+```
+
+Bot exclusions come from `wow_cms.bot_excluded_accounts` and `wow_cms.bot_excluded_characters`. There is no query-time heuristic. They exclude bots from the online count, online player names, armory search and leaderboard builders. Staff accounts (`account_access.gmlevel > 0`) are excluded from leaderboards but still counted online. Review the initial playerbot list before seeding.
+
+## Data export and erasure
+
+- Players export their own data at `/profile/data-export` after step-up.
+- Erasure is a host CLI, never a web endpoint: `php bin/erase-account.php <username>` for a dry run, then add `--confirm`. See [Data export and erasure](data-rights.md).

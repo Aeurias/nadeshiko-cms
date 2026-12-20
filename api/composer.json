@@ -1,0 +1,63 @@
+{
+    "name": "nadeshiko/cms",
+    "description": "EUPL-1.2 WoW CMS: server-rendered Slim 4 application with Twig and PDO.",
+    "type": "project",
+    "license": "EUPL-1.2",
+    "require": {
+        "php": ">=8.5",
+        "ext-gmp": "*",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "ext-soap": "*",
+        "league/oauth2-google": "^5.0",
+        "slim/psr7": "^1.8",
+        "slim/slim": "^4.15",
+        "slim/twig-view": "^3.4",
+        "symfony/mailer": "^8.2",
+        "twig/twig": "^3.31",
+        "web-auth/webauthn-lib": "^5.3"
+    },
+    "require-dev": {
+        "deptrac/deptrac": "^4.7",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "infection/infection": "^0.35",
+        "phpmd/phpmd": "^3.0",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.1",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "phpunit/phpunit": "^13.0",
+        "vimeo/psalm": "^7.41"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.5.0"
+        },
+        "sort-packages": true,
+        "allow-plugins": {
+            "infection/extension-installer": true
+        }
+    },
+    "scripts": {
+        "analyse": "phpstan analyse --no-progress",
+        "analyse:deptrac": "deptrac analyse --no-cache --no-progress",
+        "cs:check": "php-cs-fixer fix --dry-run --using-cache=no --show-progress=none",
+        "phpmd": "phpmd analyze src --format=text --ruleset=phpmd.xml --no-progress",
+        "test": "phpunit",
+        "check": [
+            "@composer validate --strict",
+            "@analyse",
+            "@test"
+        ]
+    }
+}

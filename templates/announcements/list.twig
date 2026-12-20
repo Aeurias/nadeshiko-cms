@@ -1,0 +1,52 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public announcements page.
+
+    Variables contract:
+    - brand_name (optional string): shown in the page title. The
+      layout default 'Your Realm' applies when it is absent.
+    - announcements (optional list of maps): published entries,
+      newest first. Each map may carry these keys:
+      - title (string): shown as the link text.
+      - slug (string): used in the /announcements/<slug> link.
+      - type_label (optional string): 'Announcement' or
+        'Changelog', shown with the date.
+      - published_date (optional string): handler-formatted
+        date, shown as given.
+    - flash and errors are handled by layout/base.twig and are
+      not set here.
+
+    Handler contract, for the route wiring outside this task:
+    - GET /announcements renders this page.
+    - GET /announcements/{slug} renders one entry. Drafts and
+      scheduled entries never appear here.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Announcements{% endblock %}
+
+{% block content %}
+    <div class="cms-auth-page">
+        <section class="cms-auth-card" aria-labelledby="announcements-heading">
+            <h1 class="cms-auth-card__title" id="announcements-heading">Announcements</h1>
+
+            <p class="cms-auth-message">News and updates from the realm. Changelog entries also appear here.</p>
+
+            {% set announcements_list = announcements|default([]) %}
+
+            {% if announcements_list is empty %}
+                <p class="cms-auth-message">No announcements to show right now. Check back soon.</p>
+            {% else %}
+                {% for announcement in announcements_list %}
+                    <article>
+                        <h2><a href="/announcements/{{ announcement.slug }}">{{ announcement.title }}</a></h2>
+                        <p class="cms-auth-message">{{ announcement.type_label|default('Announcement') }} · {{ announcement.published_date|default('') }}</p>
+                    </article>
+                {% endfor %}
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{# SPDX-License-Identifier: EUPL-1.2 #}
+{#
+    Sign-in page.
+
+    Variables:
+    - brand_name (optional): the wordmark text, default 'Your Realm'.
+    - error (optional): one line shown above the form.
+    - values (optional map): submitted username, kept after a failure.
+    - csrf_token, return_path: the pre-auth CSRF pair and the post-login path.
+    - turnstile_site_key (optional): renders the widget and the footer note.
+    - oauth_providers (optional): enabled provider keys, in display order.
+#}
+{% extends "auth/layout.twig" %}
+
+{% block title %}Sign in{% endblock %}
+
+{% block head_extra %}
+    {% if turnstile_site_key|default('') is not empty %}
+        <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {% set has_turnstile = turnstile_site_key|default('') is not empty %}
+    {% set provider_names = {
+        google: 'Google', github: 'GitHub', discord: 'Discord', steam: 'Steam',
+        facebook: 'Facebook', x: 'X', linkedin: 'LinkedIn', gitlab: 'GitLab',
+        bitbucket: 'Bitbucket', slack: 'Slack', authentik: 'Authentik'
+    } %}
+    <div class="cms-auth-page cms-auth-page--panel">
+        <section class="cms-auth-card{{ has_turnstile ? ' cms-auth-card--footnote' }}" aria-labelledby="sign-in-heading">
+            <header class="cms-auth-header">
+                <p class="cms-auth-wordmark">{{ brand_name|default('Your Realm') }}</p>
+                <h1 class="cms-auth-card__title" id="sign-in-heading">Sign in</h1>
+                <p class="cms-auth-subline">or <a href="/auth/register">sign up for an account</a></p>
+            </header>
+
+            {% if error|default('') is not empty %}
+                <p class="cms-auth-error" role="alert">{{ error }}</p>
+            {% endif %}
+
+            <form class="cms-auth-form" method="post" action="/auth/login" autocomplete="on">
+                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                <input type="hidden" name="return" value="{{ return_path|default('/profile') }}">
+
+                <div class="cms-auth-field">
+                    <div class="cms-auth-label-row">
+                        <label class="cms-auth-label" for="username">Username</label>
+                    </div>
+                    <input class="cms-auth-input" id="username" name="username" type="text" autocomplete="username" value="{{ values.username|default('') }}" autofocus required>
+                </div>
+
+                <div class="cms-auth-field">
+                    <div class="cms-auth-label-row">
+                        <label class="cms-auth-label" for="password">Password</label>
+                        <a class="cms-auth-label-link" href="/auth/password/forgot">Forgot password?</a>
+                    </div>
+                    <div class="cms-auth-input-group">
+                        <input class="cms-auth-input" id="password" name="password" type="password" autocomplete="current-password" required>
+                        <button class="cms-auth-reveal" type="button" data-password-toggle="password" aria-controls="password" aria-pressed="false" aria-label="Show password">
+                            <svg class="cms-auth-reveal__icon cms-auth-reveal__icon--show" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/>
+                                <path fill-rule="evenodd" d="M1.323 11.447C2.811 6.976 7.028 3.75 12.001 3.75c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113-1.487 4.471-5.705 7.697-10.677 7.697-4.97 0-9.186-3.223-10.675-7.69a1.762 1.762 0 0 1 0-1.113ZM17.25 12a5.25 5.25 0 1 1-10.5 0 5.25 5.25 0 0 1 10.5 0Z" clip-rule="evenodd"/>
+                            </svg>
+                            <svg class="cms-auth-reveal__icon cms-auth-reveal__icon--hide" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                <path d="M3.53 2.47a.75.75 0 0 0-1.06 1.06l18 18a.75.75 0 1 0 1.06-1.06l-18-18ZM22.676 12.553a11.249 11.249 0 0 1-2.631 4.31l-3.099-3.099a5.25 5.25 0 0 0-6.71-6.71L7.759 4.577a11.217 11.217 0 0 1 4.242-.827c4.97 0 9.185 3.223 10.675 7.69.12.362.12.752 0 1.113Z"/>
+                                <path d="M15.75 12c0 .18-.013.357-.037.53l-4.244-4.243A3.75 3.75 0 0 1 15.75 12ZM12.53 15.713l-4.243-4.244a3.75 3.75 0 0 0 4.244 4.243Z"/>
+                                <path d="M6.75 12c0-.619.107-1.213.304-1.764l-3.1-3.1a11.25 11.25 0 0 0-2.63 4.31c-.12.362-.12.752 0 1.114 1.489 4.467 5.704 7.69 10.675 7.69 1.5 0 2.933-.294 4.242-.827l-2.477-2.477A5.25 5.25 0 0 1 6.75 12Z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="cms-auth-checkbox">
+                    <input class="cms-auth-checkbox__input" id="remember" name="remember_me" type="checkbox" value="1">
+                    <label for="remember">Remember me</label>
+                </div>
+
+                {% if oauth_providers|default([]) is not empty %}
+                    <div class="cms-auth-oauth" role="group" aria-label="Sign in with another service">
+                        {% for provider in oauth_providers %}
+                            {% set provider_name = provider_names[provider]|default(provider|capitalize) %}
+                            <a class="cms-auth-oauth-button oauth-provider-link ui-button"
+                               href="{{ provider == 'steam' ? '/auth/oauth/steam/start' : '/auth/oauth/' ~ provider }}"
+                               aria-label="Continue with {{ provider_name }}">
+                                {{ include('auth/_provider-icon.twig', {provider: provider}) }}
+                                <span class="cms-auth-oauth__label" aria-hidden="true">{{ provider_name }}</span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="cms-auth-passkey">
+                    <button class="cms-auth-passkey-button ui-button" id="passkey-login-button" type="button">
+                        <svg class="cms-auth-passkey__icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                            <path d="M16.555 3.843l3.602 3.602a2.877 2.877 0 0 1 0 4.069l-2.643 2.643a2.877 2.877 0 0 1 -4.069 0l-.301 -.301l-6.558 6.558a2 2 0 0 1 -1.239 .578l-.175 .008h-1.172a1 1 0 0 1 -.993 -.883l-.007 -.117v-1.172a2 2 0 0 1 .467 -1.284l.119 -.13l.414 -.414h2v-2h2v-2l2.144 -2.144l-.301 -.301a2.877 2.877 0 0 1 0 -4.069l2.643 -2.643a2.877 2.877 0 0 1 4.069 0"/>
+                            <path d="M15 9h.01"/>
+                        </svg>
+                        <span>Authenticate using a passkey</span>
+                    </button>
+                    <p class="cms-auth-note" id="passkey-status" role="status"></p>
+                    <p class="cms-auth-note" id="passkey-error" role="alert"></p>
+                </div>
+
+                {% if has_turnstile %}
+                    <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-action="login"></div>
+                {% endif %}
+
+                <button class="cms-auth-submit ui-button" type="submit">Sign in</button>
+            </form>
+
+            {% if has_turnstile %}
+                <p class="cms-auth-turnstile">
+                    <span>Protected by Cloudflare Turnstile</span>
+                    <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Privacy</a>
+                    <a href="https://developers.cloudflare.com/cloudflare-challenges/troubleshooting/challenge-solve-issues/" target="_blank" rel="noopener">Help</a>
+                </p>
+            {% endif %}
+        </section>
+    </div>
+    <script src="/assets/js/passkey.js" defer></script>
+    <script src="/assets/js/auth.js" defer></script>
+{% endblock %}

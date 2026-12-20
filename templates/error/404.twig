@@ -1,0 +1,41 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    House error page for 404 not found and 405 method not allowed.
+
+    Variables contract:
+    - status_code (required int): the HTTP status being answered.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ status_code == 405 ? 'Method not allowed' : 'Page not found' }} - {{ brand_name|default('Your Realm') }}{% endblock %}
+
+{% block content %}
+    <div class="cms-error-page">
+        <section class="cms-error-card" aria-labelledby="error-heading">
+            <p class="cms-error-card__code">{{ status_code }}</p>
+            <h1 class="cms-error-card__title" id="error-heading">
+                {% if status_code == 405 %}
+                    That page does not accept this request
+                {% else %}
+                    We could not find that page
+                {% endif %}
+            </h1>
+            <p class="cms-error-card__text">
+                {% if status_code == 405 %}
+                    The address exists, but not for the method you used.
+                    Try opening it in your browser address bar.
+                {% else %}
+                    The link may be old, or the page may have moved. Check
+                    the address, or start again from the home page.
+                {% endif %}
+            </p>
+            <p class="cms-error-card__actions">
+                <a class="ui-button" href="/">Go to the home page</a>
+                <a class="ui-button" href="/auth/login">Sign in</a>
+            </p>
+        </section>
+    </div>
+{% endblock %}

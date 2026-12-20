@@ -1,0 +1,126 @@
+{# SPDX-License-Identifier: EUPL-1.2 #}
+<!DOCTYPE html>
+<html lang="en-GB" data-theme-preference="{{ appearance_theme|default('system') }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ brand_name|default('Your Branding') }}{% endblock %}</title>
+    {# Applies the saved appearance before first paint, so no flash. #}
+    <script src="/assets/js/theme.js"></script>
+    {# Asset paths assume public/assets/ is served at /assets/. Owner to confirm the final URL prefix with the api routing. #}
+    <link rel="preload" href="/assets/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/css/tokens.css">
+    <link rel="stylesheet" href="/assets/css/base.css">
+    <link rel="stylesheet" href="/assets/css/ui.css">
+    <link rel="stylesheet" href="/assets/css/cms.css">
+    <link rel="stylesheet" href="/assets/css/auth.css">
+    <link rel="stylesheet" href="/assets/css/pages.css">
+    <link rel="stylesheet" href="/assets/css/tables.css">
+    <link rel="stylesheet" href="/assets/css/fonts.css">
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml">
+    {% include 'layout/_head_meta.twig' %}
+    {# Admin-chosen colour overrides (validated hex values) sit after
+       tokens.css so they win; empty when nothing is customised. #}
+    {% if design_tokens_css|default('') is not empty %}
+        <style>{{ design_tokens_css|raw }}</style>
+    {% endif %}
+    {# An uploaded wordmark font overrides the text wordmark's family. #}
+    {% if branding_wordmark_font|default('') is not empty %}
+        <style>
+            @font-face {
+                font-family: 'NadeshikoWordmark';
+                src: url('/branding/wordmark_font');
+                font-display: swap;
+            }
+
+            .cms-wordmark {
+                font-family: 'NadeshikoWordmark', sans-serif;
+            }
+        </style>
+    {% endif %}
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    {# Brand name and wordmark are deployment configuration. The generic engine ships
+       no realm branding; downstream deployments overlay their name, logo, fonts and
+       CSS custom properties at deploy time (same pattern as the Pelican panel theme). #}
+    {% block site_header %}
+    <header class="cms-header">
+        <div class="cms-header__inner">
+            <p class="cms-header--align-{{ branding_wordmark_align|default('left') }}">
+                <a class="cms-wordmark" href="/">
+                    {% if branding_wordmark_image|default('') is not empty %}
+                        <img src="/branding/wordmark_image" alt="{{ brand_name|default('Your Branding') }}">
+                    {% elseif branding_wordmark_text|default('') is not empty %}
+                        {{ branding_wordmark_text }}
+                    {% else %}
+                        {{ brand_name|default('Your Branding') }}
+                    {% endif %}
+                </a>
+            </p>
+            <nav class="cms-header-nav" aria-label="Main">
+                {% if (pages_connect_enabled ?? true) and (nav_connect_link ?? true) %}<a href="/connect">Connect</a>{% endif %}
+                {% if (pages_armory_enabled ?? true) and (nav_armory_link ?? true) %}<a href="/armory/search">Armory</a>{% endif %}
+                {% if (pages_boards_enabled ?? true) and (nav_boards_link ?? true) %}<a href="/boards">Leaderboards</a>{% endif %}
+                {% if (pages_changelog_enabled ?? true) and (show_changelog_link ?? true) %}<a href="/changelog">Changelog</a>{% endif %}
+            </nav>
+            {% if signed_in_hint|default(false) %}
+                <div class="cms-header-actions">
+                    <a class="ui-button" href="/profile">Your profile</a>
+                    <form method="post" action="/auth/logout">
+                        <input type="hidden" name="_csrf" value="{{ session_csrf_hint|default('') }}">
+                        <button class="ui-button" type="submit">Sign out</button>
+                    </form>
+                </div>
+            {% else %}
+                <div class="cms-header-actions">
+                    <a class="ui-button" href="/auth/login">Sign in</a>
+                    <a class="ui-button" href="/auth/register">Create account</a>
+                </div>
+            {% endif %}
+        </div>
+    </header>
+    {% endblock %}
+
+    <main id="main-content" tabindex="-1">
+        {% if flash|default('') is not empty %}
+            <p class="cms-flash" role="status">{{ flash }}</p>
+        {% endif %}
+
+        {% if errors|default([]) is not empty %}
+            <div class="cms-error-summary" role="alert">
+                <p class="cms-error-summary__title">There is a problem</p>
+                <ul class="cms-error-summary__list">
+                    {% for form_error in errors %}
+                        <li>{{ form_error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block site_footer %}
+    <footer class="cms-footer">
+        <a class="cms-footer__mark" href="/">{{ brand_name|default('') is not empty ? brand_name : 'example.website' }}</a>
+        <p class="cms-footer__credit">
+            Powered by <a href="https://github.com/Aeurias/nadeshiko-cms">Nadeshiko's CMS</a>
+            &middot;
+            <a href="https://github.com/Aeurias/nadeshiko-cms/blob/main/LICENSE">EUPL-1.2</a>
+        </p>
+        <p class="cms-footer__links">
+            <a href="/privacy">Privacy</a>
+            &middot;
+            <a href="/licence">Licence</a>
+            {% if signed_in_hint|default(false) %}
+                &middot;
+                <a class="cms-footer__faint" href="/admin">Admin</a>
+            {% endif %}
+        </p>
+    </footer>
+    {% endblock %}
+</body>
+</html>

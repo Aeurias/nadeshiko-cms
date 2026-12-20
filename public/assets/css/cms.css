@@ -1,0 +1,1725 @@
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * CMS page chrome: flash and error-summary banners, house error pages
+ * and the template notice. Auth card and form styling lives in
+ * auth.css.
+ */
+
+/* Flash and error summary: shown by the base layout above page content. */
+.cms-flash {
+    box-sizing: border-box;
+    max-width: 512px;
+    margin: 24px auto 0;
+    padding: 12px 16px;
+    background: var(--nd-ok-fill);
+    border: 1px solid var(--nd-ok-edge);
+    border-radius: var(--nd-radius);
+    color: var(--nd-ok-text);
+    font-family: var(--nd-font-ui);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.cms-error-summary {
+    box-sizing: border-box;
+    max-width: 512px;
+    margin: 24px auto 0;
+    padding: 16px;
+    background: var(--nd-bad-fill);
+    border: 1px solid var(--nd-bad-edge);
+    border-radius: var(--nd-radius);
+    color: var(--nd-bad-text);
+    font-family: var(--nd-font-ui);
+}
+
+.cms-error-summary__title {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.cms-error-summary__list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+[data-theme="dark"] .cms-flash {
+    background: var(--nd-ok-deep);
+    border-color: var(--nd-ok-line);
+    color: var(--nd-ok-ink);
+}
+
+[data-theme="dark"] .cms-error-summary {
+    background: var(--nd-bad-deep);
+    border-color: var(--nd-bad-line);
+    color: var(--nd-bad-ink);
+}
+
+/* House error pages (404, 405, 500): one centred card. */
+.cms-error-page {
+    display: flex;
+    justify-content: center;
+    padding: 48px 16px;
+    font-family: var(--nd-font-ui);
+}
+
+.cms-error-card {
+    box-sizing: border-box;
+    width: min(512px, 100%);
+    padding: 40px 48px;
+    background: var(--surface-raised);
+    border-radius: var(--nd-radius);
+    box-shadow: 0 0 0 1px var(--border);
+    text-align: center;
+}
+
+.cms-error-card__code {
+    margin: 0 0 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+}
+
+.cms-error-card__title {
+    margin: 0 0 12px;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.cms-error-card__text {
+    margin: 0 0 24px;
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cms-error-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 0;
+}
+
+/* Visible marker on legal pages that ship as templates. */
+.cms-template-notice {
+    max-width: 512px;
+    margin: 0 0 24px;
+    padding: 12px 16px;
+    background: var(--surface-raised);
+    border: 1px dashed var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text-muted);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+/*
+ * Admin settings: panel-parity layout.
+ *
+ * Wide content column, a horizontal tab bar and bordered section
+ * cards with a header row and a two-column field grid. Geometry
+ * follows the measured panel targets: 30px/36px page title, 38px
+ * controls, 14px/20px labels and tabs, 2px radii. Colours come from
+ * the tokens in tokens.css.
+ */
+
+/* Doubled class: auth.css loads after this file and styles the same element. */
+.cms-auth-page.cms-admin-page {
+    padding: 32px 24px 48px;
+}
+
+.cms-admin-page .cms-admin-card {
+    width: min(1120px, 100%);
+    padding: 32px 32px 0;
+    background: var(--surface);
+    box-shadow: none;
+}
+
+.cms-admin-card__title {
+    margin: 0 0 8px;
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 36px;
+}
+
+.cms-admin-lead {
+    margin: 0 0 24px;
+    color: var(--text-muted);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+/* Tab bar: inactive tabs are plain text, the active one is a pill. */
+.cms-admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0 0 24px;
+}
+
+.cms-admin-tabs .cms-admin-tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 8px 12px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    text-decoration: none;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease;
+}
+
+.cms-admin-tabs .cms-admin-tab:hover {
+    background: var(--nd-pink-soft);
+    border-color: var(--nd-ink);
+    color: var(--nd-ink);
+}
+
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab:not(.is-active):not([aria-selected="true"]):hover {
+    background: #2d2024;
+    border-color: var(--nd-pink);
+    color: var(--nd-pink);
+}
+
+.cms-admin-tabs .cms-admin-tab:active {
+    background: var(--nd-ink);
+    border-color: var(--nd-ink);
+    color: var(--nd-paper);
+}
+
+/*
+ * The live panel paints the active tab solid ink with paper text in
+ * light mode and solid pink with ink text in dark mode.
+ */
+.cms-admin-tabs .cms-admin-tab.is-active,
+.cms-admin-tabs .cms-admin-tab[aria-selected="true"] {
+    background: var(--nd-ink);
+    border-color: var(--nd-ink);
+    color: var(--nd-paper);
+}
+
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab.is-active,
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab[aria-selected="true"] {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+.cms-admin-tabs .cms-admin-tab.is-active:hover,
+.cms-admin-tabs .cms-admin-tab[aria-selected="true"]:hover,
+.cms-admin-tabs .cms-admin-tab.is-active:active,
+.cms-admin-tabs .cms-admin-tab[aria-selected="true"]:active {
+    background: var(--nd-ink);
+    border-color: var(--nd-ink);
+    color: var(--nd-paper);
+}
+
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab.is-active:hover,
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab[aria-selected="true"]:hover,
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab.is-active:active,
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab[aria-selected="true"]:active {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+.cms-admin-tabs .cms-admin-tab:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.cms-admin-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.cms-admin-panel[hidden] {
+    display: none;
+}
+
+/*
+ * Settings surfaces follow the house contrast ladder: page, card,
+ * nested panel, with fields back on the page colour in dark mode.
+ */
+.cms-admin-section {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+}
+
+[data-theme="dark"] .cms-admin-page .cms-admin-section,
+[data-theme="dark"] .cms-admin-page .cms-admin-section__header {
+    background: var(--surface-inset);
+}
+
+.cms-admin-section__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: color-mix(in srgb, var(--text) 3%, var(--surface-raised));
+    border-bottom: 1px solid var(--border);
+}
+
+.cms-admin-section__icon {
+    display: inline-flex;
+    flex: none;
+    color: var(--text-muted);
+}
+
+.cms-admin-section__title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 20px;
+}
+
+.cms-admin-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+/* Brand glyphs carry their own fill or stroke; the class only sizes them. */
+.cms-admin-provider-icon {
+    width: 20px;
+    height: 20px;
+}
+
+.cms-admin-section__body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+}
+
+/* Two columns for paired fields; a wide field spans the row. */
+.cms-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+/* An author display value would otherwise defeat the hidden attribute. */
+.cms-admin-grid[hidden] {
+    display: none;
+}
+
+.cms-admin-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.cms-admin-field--wide {
+    grid-column: 1 / -1;
+}
+
+.cms-admin-label {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.cms-admin-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    background: var(--surface-field);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+[data-theme="dark"] .cms-admin-page .cms-admin-input {
+    background: var(--surface-page);
+}
+
+.cms-admin-input:focus-visible {
+    border-color: var(--text);
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.cms-admin-hint {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.cms-admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Switch row: the whole row is the label, the track is the visual. */
+.cms-admin-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 14px;
+    background: var(--surface-nest);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    cursor: pointer;
+}
+
+[data-theme="dark"] .cms-admin-page .cms-admin-switch {
+    background: var(--surface);
+}
+
+.cms-admin-switch:hover {
+    border-color: var(--text-muted);
+}
+
+.cms-admin-switch__text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cms-admin-switch__label {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.cms-admin-switch__hint {
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+/* Kept in the accessibility tree and focusable, but visually hidden. */
+.cms-admin-switch__input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/*
+ * House switch, copied from the panel: a 44 by 24 track with a 2px
+ * radius, red when off and green when on, and a white rounded-square
+ * knob carrying the stroke cross or tick (the panel's exact recipe).
+ */
+.cms-admin-switch__track {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 24px;
+    background: #b3373e;
+    border-radius: 2px;
+    transition: background-color 0.15s ease;
+}
+
+.cms-admin-switch__track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background-color: #ffffff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3373e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6l-12 12'/%3E%3Cpath d='M6 6l12 12'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 12px 12px;
+    border-radius: 2px;
+    transition: transform 0.15s ease;
+}
+
+.cms-admin-switch__input:checked + .cms-admin-switch__track {
+    background: #3d7a44;
+}
+
+.cms-admin-switch__input:checked + .cms-admin-switch__track::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d7a44' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E");
+    transform: translateX(20px);
+}
+
+.cms-admin-switch__input:focus-visible + .cms-admin-switch__track {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+/* Secret field: password input with a show/hide eye button. */
+.cms-admin-secret {
+    position: relative;
+    display: flex;
+}
+
+.cms-admin-secret .cms-admin-input {
+    padding-right: 44px;
+}
+
+/* Hide Edge's built-in reveal and clear buttons next to our own eye. */
+.cms-admin-secret .cms-admin-input::-ms-reveal,
+.cms-admin-secret .cms-admin-input::-ms-clear {
+    display: none;
+}
+
+.cms-admin-secret__toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-left: 1px solid var(--border);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.cms-admin-secret__toggle:hover {
+    color: var(--text);
+}
+
+.cms-admin-secret__toggle:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: -2px;
+}
+
+.cms-admin-secret__icon--hide {
+    display: none;
+}
+
+.cms-admin-secret__toggle[aria-pressed="true"] .cms-admin-secret__icon--show {
+    display: none;
+}
+
+.cms-admin-secret__toggle[aria-pressed="true"] .cms-admin-secret__icon--hide {
+    display: block;
+}
+
+/* Save bar: stays in view at the bottom of the form while scrolling. */
+.cms-admin-save {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 24px -32px 0;
+    padding: 16px 32px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+}
+
+.cms-admin-save__button {
+    height: 38px;
+    padding: 0 16px;
+    background: var(--nd-ink);
+    border: 1px solid var(--nd-ink);
+    border-radius: var(--nd-radius);
+    color: var(--nd-paper);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.cms-admin-save__button:hover {
+    background: var(--nd-night-soft);
+    border-color: var(--nd-night-soft);
+    color: var(--nd-paper);
+}
+
+.cms-admin-save__button:active {
+    background: var(--nd-night);
+    border-color: var(--nd-night);
+}
+
+.cms-admin-save__button:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+@media (max-width: 719px) {
+    .cms-auth-page.cms-admin-page {
+        padding: 16px 12px 32px;
+    }
+
+    .cms-admin-page .cms-admin-card {
+        padding: 24px 16px 0;
+    }
+
+    .cms-admin-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cms-admin-save {
+        margin: 24px -16px 0;
+        padding: 12px 16px;
+    }
+
+    .cms-admin-save__button {
+        width: 100%;
+    }
+}
+
+/* Small heading inside a settings panel. */
+.cms-admin-subtitle {
+    margin: 8px 0 0;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+/* A file input keeps the house input frame but sizes to its button. */
+.cms-admin-file {
+    height: auto;
+    padding: 8px 12px;
+}
+
+/* Inline checkbox row (reset toggles). */
+.cms-admin-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* Stored branding previews. */
+.cms-branding-preview {
+    margin: 8px 0 0;
+}
+
+.cms-branding-preview__image {
+    max-height: 48px;
+    width: auto;
+}
+
+.cms-branding-preview__icon {
+    width: 32px;
+    height: 32px;
+}
+
+.cms-branding-font-preview {
+    margin: 8px 0 0;
+    font-size: 24px;
+    line-height: 1.3;
+}
+
+/* Design token row: picker, hex field and reset. */
+.cms-admin-token-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cms-admin-token-row input[type="color"] {
+    width: 38px;
+    height: 38px;
+    padding: 2px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    cursor: pointer;
+}
+
+.cms-admin-token-row .cms-admin-input {
+    flex: 1;
+}
+
+.cms-admin-token-row .cms-admin-check {
+    margin-top: 0;
+}
+
+/* Appearance: one pill per option, the checked one is ink. */
+.cms-admin-radio-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cms-admin-radio {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 8px 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease;
+}
+
+.cms-admin-radio input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cms-admin-radio:hover {
+    background: var(--nd-pink-soft);
+    border-color: var(--nd-ink);
+    color: var(--nd-ink);
+}
+
+.cms-admin-radio:active {
+    background: var(--nd-ink);
+    border-color: var(--nd-ink);
+    color: var(--nd-paper);
+}
+
+.cms-admin-radio:has(input:focus-visible) {
+    outline: 2px solid var(--nd-pink);
+    outline-offset: 2px;
+}
+
+.cms-admin-radio:has(input:checked) {
+    background: var(--nd-ink);
+    border-color: var(--nd-ink);
+    color: var(--nd-paper);
+}
+
+[data-theme="dark"] .cms-admin-radio:hover {
+    background: #2d2024;
+    border-color: var(--nd-pink);
+    color: var(--nd-pink);
+}
+
+[data-theme="dark"] .cms-admin-radio:active {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+[data-theme="dark"] .cms-admin-radio:has(input:checked) {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+/*
+ * Profile landing: one card per destination, two columns when the
+ * card is wide enough. Cards, not a wall of links.
+ */
+.cms-profile-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+    margin-top: 20px;
+    margin-bottom: 28px;
+}
+
+/* Admin tools sub-section: a ruled band under the profile cards. */
+.cms-profile-admin {
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+}
+
+/* The auth card's default bottom padding is a footnote allowance;
+   this card ends on the admin grid, so it keeps a real gap. The
+   doubled class outranks auth.css, which loads after this file. */
+.cms-auth-card.cms-profile-card {
+    padding-bottom: 40px;
+}
+
+.cms-profile-admin__heading {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 28px;
+}
+
+.cms-profile-admin .cms-profile-links {
+    margin-top: 12px;
+    margin-bottom: 0;
+}
+
+/* Sign-in methods: one row per provider with its action. */
+.cms-method-confirm {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    background: var(--surface-field);
+}
+
+.cms-method-confirm__text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-muted);
+}
+
+.cms-method-confirm__button {
+    flex: none;
+}
+
+.cms-method-list {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cms-method-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    background: var(--surface-field);
+}
+
+.cms-method-row__info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cms-method-row__name {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--text);
+}
+
+.cms-method-row__state {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.cms-method-row__state--linked {
+    color: var(--text);
+}
+
+.cms-method-row__meta {
+    color: var(--text-muted);
+}
+
+.cms-method-row__action {
+    flex: none;
+    margin: 0;
+}
+
+.cms-method-row__button {
+    min-width: 88px;
+}
+
+/* The auth-card default underlines every link; a whole card is not a
+   link to underline, so the card and its texts stay plain. */
+.cms-auth-card .cms-profile-link,
+.cms-auth-card .cms-profile-link:hover,
+.cms-profile-link__title,
+.cms-profile-link__text {
+    text-decoration: none;
+}
+
+.cms-profile-link {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    background: var(--surface-field);
+    color: var(--text);
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.cms-profile-link:hover {
+    background: color-mix(in srgb, var(--nd-pink) 12%, var(--surface-card));
+    border-color: var(--nd-pink);
+}
+
+/* Held down: the panel's pressed recipe, a pink fill with ink text. */
+.cms-profile-link:active {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+.cms-profile-link:active .cms-profile-link__text {
+    color: var(--nd-ink);
+    opacity: 0.75;
+}
+
+.cms-profile-link:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.cms-profile-link__title {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.cms-profile-link__text {
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+/* Admin entries keep the house pink outline in both themes. --accent
+   turns into a surface colour in dark mode, so it cannot be the edge.
+   A faint pink tint keeps the group readable when the 1px hairline
+   antialiases to white on a dark background. */
+.cms-profile-link--admin {
+    border-color: var(--nd-pink);
+    background: color-mix(in srgb, var(--nd-pink) 8%, var(--surface-field));
+}
+
+/*
+ * Back control at the top-left of a sub-page card, matching the tools
+ * pages: arrow icon plus label, muted until hovered.
+ */
+.cms-auth-card .cms-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 0 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+/* A card that opens with the back control needs less top padding so
+   the control sits close to the card edge. */
+.cms-auth-card:has(> .cms-back) {
+    padding-top: 24px;
+}
+
+@media (max-width: 640px) {
+    .cms-auth-card:has(> .cms-back) {
+        padding-top: 20px;
+    }
+}
+
+.cms-back svg {
+    width: 16px;
+    height: 16px;
+    transition: transform 150ms ease;
+}
+
+.cms-auth-card .cms-back:hover {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.cms-back:hover svg {
+    transform: translateX(-2px);
+}
+
+.cms-back:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 3px;
+}
+
+/* Character list and other art-backed lists: small game art icons. */
+.cms-char-icon {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    margin-right: 4px;
+    image-rendering: pixelated;
+}
+
+/* Header navigation: quiet links between the wordmark and the
+   account actions, wrapping on narrow screens. */
+.cms-header-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    align-items: center;
+    margin: 0 auto;
+    padding: 0 24px;
+    font-size: 14px;
+}
+
+.cms-header-nav a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.cms-header-nav a:hover {
+    color: var(--nd-pink);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.cms-header-nav a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+    .cms-header-nav {
+        display: none;
+    }
+}
+/* Status pills: shared by the landing page and the status page. */
+.cms-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    font-family: var(--nd-font-ui);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.cms-pill--ok {
+    background: var(--nd-ok-fill);
+    border-color: var(--nd-ok-edge);
+    color: var(--nd-ok-text);
+}
+
+.cms-pill--bad {
+    background: var(--nd-bad-fill);
+    border-color: var(--nd-bad-edge);
+    color: var(--nd-bad-text);
+}
+
+.cms-pill--count {
+    background: var(--surface-raised);
+}
+
+/* Status pills in dark mode: the deep fill with the ink text, so the
+   badges stop looking like light-mode chips on a black page. */
+[data-theme="dark"] .cms-pill--ok {
+    background: var(--nd-ok-deep);
+    border-color: var(--nd-ok-line);
+    color: var(--nd-ok-ink);
+}
+
+[data-theme="dark"] .cms-pill--bad {
+    background: var(--nd-bad-deep);
+    border-color: var(--nd-bad-line);
+    color: var(--nd-bad-ink);
+}
+
+/* Realm status page at /status. */
+.cms-status {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 48px 24px 64px;
+}
+
+.cms-status__head {
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.cms-status__title {
+    margin: 0 0 10px;
+    font-family: var(--nd-font-heading);
+    font-size: 30px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cms-status__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+}
+
+.cms-status__checked {
+    margin: 10px 0 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.cms-status__note {
+    margin: 0 0 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+.cms-status__table-wrap {
+    overflow-x: auto;
+}
+
+.cms-status__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--nd-font-ui);
+    font-size: 14px;
+    text-align: center;
+}
+
+.cms-status__table th,
+.cms-status__table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.cms-status__table tbody tr:nth-child(odd) {
+    background: var(--surface-raised);
+}
+
+.cms-status__icon {
+    display: inline-block;
+    vertical-align: middle;
+    image-rendering: pixelated;
+}
+
+.cms-status__back {
+    margin-top: 24px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.cms-status__visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+
+/* Status page links: the same house underline as the landing page. */
+.cms-status a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--nd-pink);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+.cms-status a:hover {
+    background: var(--accent-soft);
+}
+
+/* Footer: the legal links sit on the right, the credit is centred and any
+   deployment mark sits on the left. */
+.cms-footer {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 64px;
+    font-size: 14px;
+}
+
+.cms-footer__credit {
+    grid-column: 2;
+    justify-self: center;
+    margin: 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    opacity: 0.75;
+}
+
+.cms-footer__credit a {
+    color: inherit;
+}
+
+.cms-footer__faint {
+    color: var(--text-muted);
+}
+
+.cms-footer__links {
+    grid-column: 3;
+    justify-self: end;
+    margin: 0;
+    text-align: right;
+}
+
+@media (max-width: 640px) {
+    .cms-footer {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding: 16px;
+    }
+
+    .cms-footer__credit,
+    .cms-footer__links {
+        grid-column: 1;
+        justify-self: start;
+        text-align: left;
+    }
+}
+
+/* Footer brand mark, the engine twin of a deployment wordmark. */
+.cms-footer__mark {
+    font-family: var(--nd-font-brand);
+    font-size: 1rem;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.cms-footer__mark:hover {
+    text-decoration: none;
+}
+
+/*
+ * Player tools: one card per tool, mirroring the admin section
+ * layering (card surface, darker field insets in dark mode).
+ */
+.cms-tools-page .cms-profile-card {
+    max-width: 960px;
+}
+
+.cms-tools-page h2 {
+    margin: 32px 0 8px;
+    padding-top: 24px;
+    border-top: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.cms-tools-page .cms-player-tools-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 16px;
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+}
+
+.cms-tools-page .cms-player-tools-form > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cms-tools-page .cms-player-tools-form label {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.cms-tools-page .cms-player-tools-form select,
+.cms-tools-page .cms-player-tools-form input:not([type="hidden"]) {
+    box-sizing: border-box;
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    background: var(--surface-field);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+}
+
+.cms-tools-page .cms-player-tools-form select:focus-visible,
+.cms-tools-page .cms-player-tools-form input:not([type="hidden"]):focus-visible {
+    border-color: var(--text);
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+.cms-tools-page .cms-player-tools-button {
+    align-self: flex-start;
+}
+
+.cms-tools-page .cms-player-tools-empty {
+    margin: 0;
+    padding: 12px 16px;
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    color: var(--text-muted);
+}
+
+/* Tool answers: one confirmation line and the pending-changes panel. */
+.cms-tool-notice {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    background: var(--nd-ok-fill);
+    border: 1px solid var(--nd-ok-edge);
+    border-radius: var(--nd-radius);
+    color: var(--nd-ok-text);
+}
+
+[data-theme="dark"] .cms-tool-notice {
+    background: var(--nd-ok-deep);
+    border-color: var(--nd-ok-line);
+    color: var(--nd-ok-ink);
+}
+
+.cms-tool-pending {
+    margin: 0 0 24px;
+    padding: 12px 16px;
+    background: var(--nd-warn-wash);
+    border: 1px solid var(--nd-warn-edge);
+    border-radius: var(--nd-radius);
+    color: var(--nd-warn-text);
+}
+
+[data-theme="dark"] .cms-tool-pending {
+    background: var(--nd-warn-deep);
+    border-color: var(--nd-warn-line);
+    color: var(--nd-warn-ink);
+}
+
+.cms-tool-pending h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+}
+
+.cms-tool-pending p,
+.cms-tool-pending ul {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.cms-tool-pending ul {
+    margin-top: 6px;
+    padding-left: 20px;
+}
+
+/* Mail and recovery rows: one bordered row per entry with its action. */
+.cms-tool-rows {
+    list-style: none;
+    margin: 8px 0 16px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cms-tool-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    background: var(--surface-field);
+}
+
+.cms-tool-row__info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.cms-tool-row__title {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.cms-tool-row__meta {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--text-muted);
+}
+
+.cms-tool-row__action {
+    flex: none;
+    margin: 0;
+}
+
+.cms-tool-row__button {
+    min-width: 88px;
+}
+
+/* OAuth setup dialog: two steps, instructions then the provider fields. */
+.cms-admin-dialog {
+    width: min(720px, calc(100vw - 32px));
+    padding: 0;
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 0.4);
+    color: var(--text);
+}
+
+.cms-admin-dialog::backdrop {
+    background: rgb(0 0 0 / 0.55);
+}
+
+.cms-admin-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+.cms-admin-dialog__title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.cms-admin-dialog__close {
+    display: inline-flex;
+    padding: 4px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--nd-radius);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.cms-admin-dialog__close:hover {
+    color: var(--text);
+}
+
+.cms-admin-dialog__steps {
+    display: flex;
+    margin: 20px 24px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    list-style: none;
+}
+
+.cms-admin-dialog__step {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.cms-admin-dialog__step + .cms-admin-dialog__step {
+    border-left: 1px solid var(--border);
+}
+
+.cms-admin-dialog__step-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border: 1px solid currentcolor;
+    border-radius: 50%;
+    font-size: 11px;
+}
+
+.cms-admin-dialog__step-label {
+    min-width: 0;
+}
+
+.cms-admin-dialog__step.is-current {
+    color: var(--text);
+}
+
+.cms-admin-dialog__step.is-current .cms-admin-dialog__step-number {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--surface-card);
+}
+
+.cms-admin-dialog [data-oauth-step] {
+    padding: 0 24px 24px;
+}
+
+.cms-admin-dialog__instructions {
+    margin-bottom: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.cms-admin-dialog__instructions p {
+    margin: 0 0 8px;
+}
+
+.cms-admin-dialog__instructions a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.cms-admin-dialog__callback {
+    display: flex;
+    gap: 8px;
+    margin: 6px 0 0;
+}
+
+.cms-admin-dialog__callback .cms-admin-input {
+    flex: 1;
+}
+
+.cms-admin-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.cms-admin-enable {
+    align-self: flex-start;
+}
+
+.cms-admin-disable,
+[data-theme="dark"] .cms-admin-disable {
+    align-self: flex-start;
+    color: var(--nd-danger);
+    border-color: color-mix(in srgb, var(--nd-danger) 60%, transparent);
+}
+
+.cms-admin-disable:hover,
+[data-theme="dark"] .cms-admin-disable:hover {
+    background: color-mix(in srgb, var(--nd-danger) 12%, transparent);
+    border-color: var(--nd-danger);
+    color: var(--nd-danger);
+}
+
+.cms-admin-setup-link {
+    align-self: flex-start;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.cms-admin-setup-link:hover {
+    color: var(--text);
+}
+
+/* Changelog: patch-note entries as stacked cards under the status head. */
+.cms-changelog__entry {
+    margin-top: 16px;
+    padding: 16px 20px;
+    background: var(--surface-card);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+}
+
+.cms-changelog__entry-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.cms-changelog__entry-title {
+    margin: 0;
+    font-family: var(--nd-font-heading);
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+.cms-changelog__entry-date {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cms-changelog__entry-body {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: normal;
+}
+
+/* Boards page: full-width tab row over one board at a time. */
+.cms-board-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 4px 0 24px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+.cms-board-tabs .cms-board-tab {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 8px 12px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    text-align: center;
+    text-decoration: none;
+    transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        color 150ms ease;
+}
+
+.cms-board-tabs .cms-board-tab:hover {
+    background: var(--nd-pink-soft);
+    border-color: var(--nd-ink);
+    color: var(--nd-ink);
+}
+
+[data-theme="dark"] .cms-board-tabs .cms-board-tab:not(.is-active):not([aria-selected="true"]):hover {
+    background: #2d2024;
+    border-color: var(--nd-pink);
+    color: var(--nd-pink);
+}
+
+.cms-board-tabs .cms-board-tab:active {
+    background: var(--nd-ink);
+    border-color: var(--nd-ink);
+    color: var(--nd-paper);
+}
+
+.cms-board-tabs .cms-board-tab.is-active,
+.cms-board-tabs .cms-board-tab[aria-selected="true"] {
+    background: var(--nd-ink);
+    border-color: var(--nd-ink);
+    color: var(--nd-paper);
+}
+
+[data-theme="dark"] .cms-board-tabs .cms-board-tab.is-active,
+[data-theme="dark"] .cms-board-tabs .cms-board-tab[aria-selected="true"] {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+.cms-board-tabs .cms-board-tab.is-active:hover,
+.cms-board-tabs .cms-board-tab[aria-selected="true"]:hover,
+.cms-board-tabs .cms-board-tab.is-active:active,
+.cms-board-tabs .cms-board-tab[aria-selected="true"]:active {
+    background: var(--nd-ink);
+    border-color: var(--nd-ink);
+    color: var(--nd-paper);
+}
+
+[data-theme="dark"] .cms-board-tabs .cms-board-tab.is-active:hover,
+[data-theme="dark"] .cms-board-tabs .cms-board-tab[aria-selected="true"]:hover,
+[data-theme="dark"] .cms-board-tabs .cms-board-tab.is-active:active,
+[data-theme="dark"] .cms-board-tabs .cms-board-tab[aria-selected="true"]:active {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+.cms-board-tabs .cms-board-tab:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab:active,
+[data-theme="dark"] .cms-board-tabs .cms-board-tab:active {
+    background: var(--nd-pink);
+    border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+.cms-board-panel[hidden] {
+    display: none;
+}
+
+/*
+ * Connection guide: long-form prose inside the standard centred card.
+ * The card carries the raised surface, so the body text steps down to
+ * the muted ink and keeps the near-white ink for headings, links and
+ * inline code. That is the same contrast ladder as the legal pages.
+ */
+.cms-auth-card.cms-auth-card--wide {
+    width: min(860px, 100%);
+    padding-bottom: 40px;
+}
+
+.cms-auth-card .cms-page__body {
+    color: var(--text-muted);
+}
+
+.cms-auth-card .cms-page__body h2,
+.cms-auth-card .cms-page__body h3,
+.cms-auth-card .cms-page__body a,
+.cms-auth-card .cms-page__body code {
+    color: var(--text);
+}

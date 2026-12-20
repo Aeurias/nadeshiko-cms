@@ -1,0 +1,16 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": [
+            "src/Auth",
+            "src/Session"
+        ]
+    },
+    "timeout": 30,
+    "testFramework": "phpunit",
+    "phpUnit": {
+        "configDir": "."
+    },
+    "minMsi": 60,
+    "minCoveredMsi": 70
+}

@@ -1,0 +1,50 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Design token overrides for the admin settings page.
+
+    Include it from admin/settings.twig with the shared context; it reads
+    design_tokens, the list supplied by SettingsFormReader::formData():
+    - name (string): token name, for example accent or text-dark.
+    - label (string): human label.
+    - property (string): CSS custom property, for example --accent.
+    - theme (string): light or dark.
+    - post_key (string): posted text field, for example tokens_accent.
+    - reset_key (string): posted reset checkbox.
+    - value (string): stored override, or '' for the engine default.
+    - colour (string): six-digit hex for the colour picker.
+
+    The text field is the saved value; the colour picker is a visual aid.
+    Empty means the engine default from tokens.css.
+#}
+<section class="cms-admin-section" aria-labelledby="settings-tokens-heading">
+    <header class="cms-admin-section__header">
+        <span class="cms-admin-section__icon" aria-hidden="true">
+            <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2.5-1.5H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="16" cy="9" r="1"/></svg>
+        </span>
+        <h2 class="cms-admin-section__title" id="settings-tokens-heading">Design tokens</h2>
+    </header>
+
+    <div class="cms-admin-section__body">
+        <p class="cms-admin-hint">Leave a token empty to use the engine default. Tick Reset to clear a saved override.</p>
+
+        <div class="cms-admin-grid">
+            {% for token in design_tokens|default([]) %}
+                <div class="cms-admin-field">
+                    <label class="cms-admin-label" for="{{ token.post_key }}">{{ token.label }}</label>
+                    <div class="cms-admin-token-row">
+                        <input class="cms-admin-token-colour" id="{{ token.post_key }}_colour" type="color" value="{{ token.colour }}" aria-label="{{ token.label }} colour picker">
+                        <input class="cms-admin-input" id="{{ token.post_key }}" name="{{ token.post_key }}" type="text" value="{{ token.value }}" placeholder="#rrggbb" pattern="#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})" autocomplete="off" aria-describedby="{{ token.post_key }}_hint">
+                        <label class="cms-admin-check" for="{{ token.reset_key }}">
+                            <input id="{{ token.reset_key }}" name="{{ token.reset_key }}" type="checkbox" value="1">
+                            Reset
+                        </label>
+                    </div>
+                    <p class="cms-admin-hint" id="{{ token.post_key }}_hint">{{ token.property }} in the {{ token.theme }} theme.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
