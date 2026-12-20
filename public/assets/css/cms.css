@@ -2018,3 +2018,26 @@
     justify-content: flex-end;
     gap: 8px;
 }
+
+.cms-status__summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+}
+
+.cms-status__chip {
+    border: 1px solid var(--nd-line, #3a3134);
+    border-radius: var(--nd-radius, 4px);
+    padding: 0.125rem 0.625rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+}
+
+.cms-status__chip--alliance {
+    border-color: #3f6fd8;
+}
+
+.cms-status__chip--horde {
+    border-color: #b03a3a;
+}

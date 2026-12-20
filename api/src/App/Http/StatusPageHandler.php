@@ -52,6 +52,7 @@ final class StatusPageHandler
                 $data['online_players'] = $this->players->collect(
                     fn (int $limit, int $offset): array => $this->characters->listOnline($limit, $offset),
                 );
+                $data['online_summary'] = OnlinePlayerSummary::summarise($data['online_players']);
                 $data['online_limit'] = OnlinePlayerList::ONLINE_LIMIT;
             } catch (Throwable) {
             }

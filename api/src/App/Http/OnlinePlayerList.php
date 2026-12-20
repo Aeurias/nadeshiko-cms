@@ -36,6 +36,11 @@ final class OnlinePlayerList
     private readonly string $publicDir;
 
     /**
+     * @var null|array<int, string>
+     */
+    private ?array $zoneNames = null;
+
+    /**
      * @param ?string $publicDir Docroot holding the bundled game art, resolved from this file when omitted
      * @param ?BotExclusionService $bots Operator bot lists; null keeps every row (tests and unwired pages)
      */
@@ -49,7 +54,7 @@ final class OnlinePlayerList
     /**
      * @param list<CharacterRecord> $records
      *
-     * @return list<array{name: string, level: int, class_id: int, race_id: int, gender: int, class_icon: ?string, race_icon: ?string}>
+     * @return list<array{name: string, level: int, class_id: int, class_name: string, race_id: int, gender: int, faction: string, zone_id: ?int, zone_name: ?string, class_icon: ?string, race_icon: ?string}>
      */
     public function players(array $records): array
     {
@@ -61,14 +66,59 @@ final class OnlinePlayerList
                 'name' => $record->name,
                 'level' => $record->level,
                 'class_id' => $record->classId,
+                'class_name' => OnlinePlayerSummary::className($record->classId),
                 'race_id' => $record->raceId,
+                'race_name' => OnlinePlayerSummary::raceName($record->raceId),
                 'gender' => $record->gender,
+                'faction' => OnlinePlayerSummary::faction($record->raceId),
+                'zone_id' => $record->zoneId,
+                'zone_name' => $this->zoneName($record->zoneId),
                 'class_icon' => $this->classIcon($record->classId),
                 'race_icon' => $this->raceIcon($record->raceId, $record->gender),
             ];
         }
 
         return $players;
+    }
+
+    private function zoneName(?int $zoneId): ?string
+    {
+        if ($zoneId === null) {
+            return null;
+        }
+
+        if ($this->zoneNames === null) {
+            $this->zoneNames = $this->loadZoneNames();
+        }
+
+        if (isset($this->zoneNames[$zoneId])) {
+            return $this->zoneNames[$zoneId];
+        }
+
+        return 'Zone #' . $zoneId;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function loadZoneNames(): array
+    {
+        $path = $this->publicDir . '/assets/data/zone-names.json';
+        if (!is_file($path)) {
+            return [];
+        }
+
+        $decoded = json_decode((string) file_get_contents($path), true);
+        if (!is_array($decoded)) {
+            return [];
+        }
+
+        $names = [];
+        foreach ($decoded as $id => $name) {
+            $names[(int) $id] = (string) $name;
+        }
+
+        return $names;
     }
 
     /**
@@ -81,7 +131,7 @@ final class OnlinePlayerList
      *
      * @param callable(int, int): list<CharacterRecord> $fetchPage Receives (limit, offset)
      *
-     * @return list<array{name: string, level: int, class_id: int, race_id: int, gender: int, class_icon: ?string, race_icon: ?string}>
+     * @return list<array{name: string, level: int, class_id: int, class_name: string, race_id: int, gender: int, faction: string, zone_id: ?int, zone_name: ?string, class_icon: ?string, race_icon: ?string}>
      */
     public function collect(callable $fetchPage, int $limit = self::ONLINE_LIMIT): array
     {
