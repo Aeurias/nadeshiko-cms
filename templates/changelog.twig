@@ -12,7 +12,9 @@
       - title (string): the entry title.
       - slug (string): kept with the entry data.
       - published_date (optional string): formatted date.
-      - body (optional string): plain text, rendered escaped.
+      - body (optional string): plain text, checked for emptiness.
+      - body_html (optional string): the body after escaping and
+        inline formatting; the only value printed unescaped.
     - flash and errors are handled by layout/base.twig.
 #}
 {% extends "layout/base.twig" %}
@@ -41,7 +43,7 @@
                             {% endif %}
                         </header>
                         {% if entry.body|default('') is not empty %}
-                            <div class="cms-changelog__entry-body">{{ entry.body|nl2br }}</div>
+                            <div class="cms-changelog__entry-body">{{ entry.body_html|default('')|raw }}</div>
                         {% endif %}
                     </article>
                 {% endfor %}

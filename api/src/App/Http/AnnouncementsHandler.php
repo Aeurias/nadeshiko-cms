@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\Announcements\AnnouncementBodyFormatter;
 use App\Announcements\AnnouncementRepositoryInterface;
 use App\Announcements\AnnouncementType;
 use App\Auth\AdminAccountRepositoryInterface;
@@ -76,7 +77,10 @@ final class AnnouncementsHandler
         }
 
         return $this->pages->renderPublicPage($request, $response, 'announcements/detail.twig', [
-            'announcement' => AnnouncementListing::publicItem($record) + ['body' => $record->body],
+            'announcement' => AnnouncementListing::publicItem($record) + [
+                'body' => $record->body,
+                'body_html' => AnnouncementBodyFormatter::toHtml($record->body),
+            ],
         ]);
     }
 
@@ -84,7 +88,10 @@ final class AnnouncementsHandler
     {
         $entries = [];
         foreach ($this->announcements->listPublishedByType(AnnouncementType::Changelog, AnnouncementListing::LIMIT, 0) as $record) {
-            $entries[] = AnnouncementListing::publicItem($record) + ['body' => $record->body];
+            $entries[] = AnnouncementListing::publicItem($record) + [
+                'body' => $record->body,
+                'body_html' => AnnouncementBodyFormatter::toHtml($record->body),
+            ];
         }
 
         return $this->pages->renderPublicPage($request, $response, 'changelog.twig', [

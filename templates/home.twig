@@ -257,15 +257,17 @@
                 <ol class="cms-home__changelog">
                     {% for item in announcements %}
                         <li class="cms-home__changelog-item{% if changelog_display == 'title' %} cms-home__changelog-item--title-only{% endif %}">
-                            {% if changelog_display == 'full' %}
-                                <p class="cms-home__changelog-meta">
-                                    {% if item.published_at|default('') is not empty %}{{ item.published_at }} · {% endif %}{{ item.type|default('Update') }}
-                                </p>
-                            {% endif %}
-                            <h3 class="cms-home__changelog-title">{{ item.title }}</h3>
-                            {% if changelog_display == 'full' and item.excerpt|default('') is not empty %}
-                                <p class="cms-home__changelog-text">{{ item.excerpt }}</p>
-                            {% endif %}
+                            <a class="cms-home__changelog-link" href="/changelog">
+                                {% if changelog_display == 'full' %}
+                                    <p class="cms-home__changelog-meta">
+                                        {% if item.published_at|default('') is not empty %}{{ item.published_at }} · {% endif %}{{ item.type|default('Update') }}
+                                    </p>
+                                {% endif %}
+                                <h3 class="cms-home__changelog-title">{{ item.title }}</h3>
+                                {% if changelog_display == 'full' and item.excerpt|default('') is not empty %}
+                                    <p class="cms-home__changelog-text">{{ item.excerpt }}</p>
+                                {% endif %}
+                            </a>
                         </li>
                     {% endfor %}
                 </ol>

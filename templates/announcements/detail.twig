@@ -15,9 +15,10 @@
         'Changelog', shown with the date.
       - published_date (optional string): handler-formatted
         date, shown as given.
-      - body (optional string): plain text body. Rendered
-        escaped as text, never as HTML. Line breaks collapse
-        in this version; paragraph splitting is a later step.
+      - body (optional string): plain text body, kept for the
+        admin editor.
+      - body_html (optional string): the body after escaping and
+        inline formatting; the only value printed unescaped.
     - flash and errors are handled by layout/base.twig and are
       not set here.
 
@@ -40,7 +41,7 @@
 
             <p class="cms-auth-message">{{ entry.type_label|default('Announcement') }} · {{ entry.published_date|default('') }}</p>
 
-            <div>{{ entry.body|default('') }}</div>
+            <div>{{ entry.body_html|default('')|raw }}</div>
 
             <p class="cms-auth-alt"><a href="/announcements">Back to announcements</a></p>
         </section>
