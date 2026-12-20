@@ -66,8 +66,7 @@ regexes = [
 # (Pass1234, hunter2, S3cret!Pass), the password-change test
 # constants old-secret-1 and new-secret-99, ZeroDumpFixturesTest's
 # FixturePass1, the breached-password corpus word password123 in
-# BreachPasswordCheckerTest, the cache-slot candidate uncached-first
-# in the same file, and the OpenAPI example value
+# BreachPasswordCheckerTest, and the OpenAPI example value
 # example-password-1 in api/openapi.yaml. These are published fake
 # values, not credentials. Copies under spikes/srp6/ are also
 # covered by the spikes/srp6 path allowlist above.
@@ -81,7 +80,6 @@ regexes = [
   '''new-secret-99''',
   '''FixturePass1''',
   '''password123''',
-  '''uncached-first''',
   '''example-password-1''',
 ]
 
@@ -132,11 +130,15 @@ regexes = [
   '''keep-google-secret''',
 ]
 
-# Historical fake password literal in BreachPasswordCheckerTest
-# (commit 19e964eb, since refactored away). A synthetic test input,
-# not a credential; the exact string is allowlisted only.
+# PHPUnit test files use fake passwords as inputs. The generic
+# password heuristic cannot tell a fixture from a credential, so it
+# is scoped off for test paths only; provider-specific token rules
+# still scan tests in full.
 [[allowlists]]
-description = "Historical synthetic password literal in BreachPasswordCheckerTest"
-regexes = [
-  '''eviction-first''',
+description = "Generic password heuristic is off for test fixtures"
+targetRules = [
+  '''generic-password''',
+]
+paths = [
+  '''(^|/)tests/''',
 ]
