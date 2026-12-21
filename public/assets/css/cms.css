@@ -186,21 +186,27 @@
 }
 
 .cms-admin-tabs .cms-admin-tab:hover {
-    background: var(--nd-pink-soft);
-    border-color: var(--nd-ink);
-    color: var(--nd-ink);
+    background: var(--nd-accent);
+    border-color: #111111;
+    color: #111111;
 }
 
 [data-theme="dark"] .cms-admin-tabs .cms-admin-tab:not(.is-active):not([aria-selected="true"]):hover {
-    background: #2d2024;
-    border-color: var(--nd-pink);
-    color: var(--nd-pink);
+    background: var(--nd-night-inset);
+    border-color: #f4f4f5;
+    color: #f4f4f5;
 }
 
 .cms-admin-tabs .cms-admin-tab:active {
-    background: var(--nd-ink);
-    border-color: var(--nd-ink);
-    color: var(--nd-paper);
+    background: #111111;
+    border-color: #111111;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab:not(.is-active):not([aria-selected="true"]):active {
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #111111;
 }
 
 /*
@@ -222,21 +228,31 @@
 }
 
 .cms-admin-tabs .cms-admin-tab.is-active:hover,
-.cms-admin-tabs .cms-admin-tab[aria-selected="true"]:hover,
-.cms-admin-tabs .cms-admin-tab.is-active:active,
-.cms-admin-tabs .cms-admin-tab[aria-selected="true"]:active {
+.cms-admin-tabs .cms-admin-tab[aria-selected="true"]:hover {
     background: var(--nd-ink);
     border-color: var(--nd-ink);
     color: var(--nd-paper);
 }
 
 [data-theme="dark"] .cms-admin-tabs .cms-admin-tab.is-active:hover,
-[data-theme="dark"] .cms-admin-tabs .cms-admin-tab[aria-selected="true"]:hover,
-[data-theme="dark"] .cms-admin-tabs .cms-admin-tab.is-active:active,
-[data-theme="dark"] .cms-admin-tabs .cms-admin-tab[aria-selected="true"]:active {
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab[aria-selected="true"]:hover {
     background: var(--nd-pink);
     border-color: var(--nd-pink);
     color: var(--nd-ink);
+}
+
+.cms-admin-tabs .cms-admin-tab.is-active:active,
+.cms-admin-tabs .cms-admin-tab[aria-selected="true"]:active {
+    background: #111111;
+    border-color: #111111;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab.is-active:active,
+[data-theme="dark"] .cms-admin-tabs .cms-admin-tab[aria-selected="true"]:active {
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #111111;
 }
 
 .cms-admin-tabs .cms-admin-tab:focus-visible {
@@ -700,15 +716,27 @@
 }
 
 .cms-admin-radio:hover {
-    background: var(--nd-pink-soft);
-    border-color: var(--nd-ink);
-    color: var(--nd-ink);
+    background: var(--nd-accent);
+    border-color: #111111;
+    color: #111111;
 }
 
 .cms-admin-radio:active {
-    background: var(--nd-ink);
-    border-color: var(--nd-ink);
-    color: var(--nd-paper);
+    background: #111111;
+    border-color: #111111;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .cms-admin-radio:hover {
+    background: var(--nd-night-inset);
+    border-color: #f4f4f5;
+    color: #f4f4f5;
+}
+
+[data-theme="dark"] .cms-admin-radio:active {
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #111111;
 }
 
 .cms-admin-radio:has(input:focus-visible) {
@@ -720,18 +748,6 @@
     background: var(--nd-ink);
     border-color: var(--nd-ink);
     color: var(--nd-paper);
-}
-
-[data-theme="dark"] .cms-admin-radio:hover {
-    background: #2d2024;
-    border-color: var(--nd-pink);
-    color: var(--nd-pink);
-}
-
-[data-theme="dark"] .cms-admin-radio:active {
-    background: var(--nd-pink);
-    border-color: var(--nd-pink);
-    color: var(--nd-ink);
 }
 
 [data-theme="dark"] .cms-admin-radio:has(input:checked) {
@@ -1713,7 +1729,6 @@
     outline-offset: 2px;
 }
 
-[data-theme="dark"] .cms-admin-tabs .cms-admin-tab:active,
 [data-theme="dark"] .cms-board-tabs .cms-board-tab:active {
     background: var(--nd-pink);
     border-color: var(--nd-pink);
@@ -2041,4 +2056,38 @@
 
 .cms-status__chip--horde {
     border-color: #b03a3a;
+}
+
+/* Draggable header link rows: the grip hints the order can change. */
+.cms-admin-switch--draggable {
+    cursor: grab;
+}
+
+.cms-admin-switch--draggable .cms-admin-switch__text {
+    flex: 1;
+}
+
+.cms-admin-switch__grip {
+    color: var(--text-muted);
+    font-size: 16px;
+    letter-spacing: 2px;
+    user-select: none;
+}
+
+.cms-admin-switch--draggable.is-dragging,
+[data-theme="dark"] .cms-admin-page .cms-admin-switch--draggable.is-dragging {
+    cursor: grabbing;
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #111111;
+}
+
+/* While a row is dragged, the row sliding under the cursor must not
+   light up its hover border. */
+.cms-nav-order.is-dragging .cms-admin-switch:hover {
+    border-color: var(--border);
+}
+
+.cms-admin-switch--draggable.is-dragging .cms-admin-switch__grip {
+    color: #111111;
 }

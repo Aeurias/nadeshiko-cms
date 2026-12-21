@@ -72,4 +72,30 @@ final class SettingsFormValuesTest extends TestCase
             );
         }
     }
+
+    public function testNavOrderKeepsPostedOrderAndAppendsMissingLinks(): void
+    {
+        self::assertSame(
+            'map,connect,armory,boards,changelog',
+            SettingsFormValues::navOrder('map,connect,armory,boards,changelog'),
+        );
+        self::assertSame(
+            'changelog,boards,armory,connect,map',
+            SettingsFormValues::navOrder('changelog,boards,armory,connect,map'),
+        );
+    }
+
+    public function testNavOrderDropsUnknownAndDuplicateKeys(): void
+    {
+        self::assertSame(
+            'boards,connect,armory,changelog,map',
+            SettingsFormValues::navOrder('boards,boards,nonsense,CONNECT,armory,changelog,map'),
+        );
+    }
+
+    public function testAnAbsentOrEmptyNavOrderIsTheDefault(): void
+    {
+        self::assertSame(SettingsFormValues::NAV_ORDER_DEFAULT, SettingsFormValues::navOrder(null));
+        self::assertSame(SettingsFormValues::NAV_ORDER_DEFAULT, SettingsFormValues::navOrder(''));
+    }
 }

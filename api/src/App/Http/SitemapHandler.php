@@ -35,6 +35,7 @@ final class SitemapHandler
         '/privacy',
         '/licence',
         '/boards',
+        '/map',
         '/auth/login',
     ];
 

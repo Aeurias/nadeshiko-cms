@@ -109,10 +109,18 @@ final class SettingsFormWriter
         $this->collector->toggle($writes, $values, 'pages.armory_enabled', 'pages_armory_enabled');
         $this->collector->toggle($writes, $values, 'pages.boards_enabled', 'pages_boards_enabled');
         $this->collector->toggle($writes, $values, 'pages.tools_enabled', 'pages_tools_enabled');
+        $this->collector->toggle($writes, $values, 'pages.map_enabled', 'pages_map_enabled');
         $this->collector->toggle($writes, $values, 'nav.connect_link', 'nav_connect_link');
         $this->collector->toggle($writes, $values, 'nav.armory_link', 'nav_armory_link');
         $this->collector->toggle($writes, $values, 'nav.boards_link', 'nav_boards_link');
         $this->collector->toggle($writes, $values, 'nav.changelog_link', 'nav_changelog_link');
+        $this->collector->toggle($writes, $values, 'nav.map_link', 'nav_map_link');
+        $this->collector->plainValue(
+            $writes,
+            'nav.order',
+            SettingsFormValues::navOrder(is_string($values['nav_order'] ?? null) ? $values['nav_order'] : null),
+        );
+        $this->collector->toggle($writes, $values, 'map.show_on_status', 'map_show_on_status');
         $this->collector->toggle($writes, $values, 'realm.show_online_count', 'realm_show_online_count');
     }
 

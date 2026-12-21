@@ -36,6 +36,41 @@ final class SettingsFormValues
     public const HOME_CHANGELOG_MODES = ['full', 'title', 'hidden'];
 
     /**
+     * The header link keys, in their default order.
+     *
+     * @var list<string>
+     */
+    public const NAV_LINKS = ['connect', 'armory', 'boards', 'changelog', 'map'];
+
+    public const string NAV_ORDER_DEFAULT = 'connect,armory,boards,changelog,map';
+
+    /**
+     * Normalise a posted or stored header link order.
+     *
+     * Unknown and duplicate keys are dropped, and any missing link
+     * is appended in its default position, so the result always
+     * lists every link exactly once.
+     */
+    public static function navOrder(?string $order): string
+    {
+        $keys = [];
+        foreach (explode(',', (string) $order) as $part) {
+            $key = strtolower(trim($part));
+            if (in_array($key, self::NAV_LINKS, true) && !in_array($key, $keys, true)) {
+                $keys[] = $key;
+            }
+        }
+
+        foreach (self::NAV_LINKS as $key) {
+            if (!in_array($key, $keys, true)) {
+                $keys[] = $key;
+            }
+        }
+
+        return implode(',', $keys);
+    }
+
+    /**
      * Read the home changelog radio. An absent field means the default,
      * full; a posted value is accepted case-insensitively and returned
      * lowercase. Anything else returns null, so the whole save is

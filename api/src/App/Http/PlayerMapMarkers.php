@@ -1,0 +1,128 @@
+<?php
+
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace App\App\Http;
+
+/**
+ * Turns the mapped online rows into per-layer map markers.
+ *
+ * Rows keep the zone, class and faction names the online list
+ * already resolves. Players on instance maps have no world sheet
+ * position and are listed separately by their zone. Markers within
+ * three pixels of each other are clustered so a crowded city reads as
+ * one dot with every name in its tooltip.
+ */
+final class PlayerMapMarkers
+{
+    private const int CLUSTER_RADIUS = 3;
+
+    /**
+     * @param list<array{name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string}> $players
+     *
+     * @return array{
+     *     layers: list<array{index: int, name: string, markers: list<array{x: int, y: int, names: list<string>, players: list<array{name: string, level: int, race: string, class: string, zone: string}>, alliance: int, horde: int}>}>,
+     *     instances: list<array{name: string, zone: string, faction: string}>
+     * }
+     */
+    public function build(array $players): array
+    {
+        $byLayer = [];
+        $instances = [];
+        foreach ($players as $player) {
+            $position = $player['map_id'] === null || $player['x'] === null || $player['y'] === null
+                ? null
+                : PlayerMapProjection::project($player['map_id'], $player['x'], $player['y']);
+
+            if ($position === null) {
+                if ($player['map_id'] !== null) {
+                    $instances[] = [
+                        'name' => $player['name'],
+                        'zone' => $player['zone_name'] ?? 'Unknown zone',
+                        'faction' => $player['faction'],
+                    ];
+                }
+
+                continue;
+            }
+
+            $layer = $position['layer'];
+            $byLayer[$layer][] = [
+                'x' => $position['x'],
+                'y' => $position['y'],
+                'name' => $player['name'],
+                'level' => $player['level'],
+                'race' => $player['race_name'],
+                'class' => $player['class_name'],
+                'zone' => $player['zone_name'] ?? 'Unknown zone',
+                'faction' => $player['faction'],
+            ];
+        }
+
+        $layers = [];
+        foreach (PlayerMapProjection::LAYERS as $index => $name) {
+            $layers[] = [
+                'index' => $index,
+                'name' => $name,
+                'markers' => $this->cluster($byLayer[$index] ?? []),
+            ];
+        }
+
+        usort(
+            $instances,
+            static fn (array $left, array $right): int => strcmp($left['zone'] . $left['name'], $right['zone'] . $right['name']),
+        );
+
+        return ['layers' => $layers, 'instances' => $instances];
+    }
+
+    /**
+     * @param list<array{x: int, y: int, name: string, level: int, race: string, class: string, zone: string, faction: string}> $points
+     *
+     * @return list<array{x: int, y: int, names: list<string>, players: list<array{name: string, level: int, race: string, class: string, zone: string}>, alliance: int, horde: int}>
+     */
+    private function cluster(array $points): array
+    {
+        $clusters = [];
+        foreach ($points as $point) {
+            $player = [
+                'name' => $point['name'],
+                'level' => $point['level'],
+                'race' => $point['race'],
+                'class' => $point['class'],
+                'zone' => $point['zone'],
+            ];
+            $joined = false;
+            foreach ($clusters as $index => $cluster) {
+                if (abs($cluster['x'] - $point['x']) <= self::CLUSTER_RADIUS
+                    && abs($cluster['y'] - $point['y']) <= self::CLUSTER_RADIUS) {
+                    $clusters[$index]['names'][] = $point['name'];
+                    $clusters[$index]['players'][] = $player;
+                    $clusters[$index]['alliance'] += $point['faction'] === 'alliance' ? 1 : 0;
+                    $clusters[$index]['horde'] += $point['faction'] === 'horde' ? 1 : 0;
+                    $joined = true;
+                    break;
+                }
+            }
+
+            if (!$joined) {
+                $clusters[] = [
+                    'x' => $point['x'],
+                    'y' => $point['y'],
+                    'names' => [$point['name']],
+                    'players' => [$player],
+                    'alliance' => $point['faction'] === 'alliance' ? 1 : 0,
+                    'horde' => $point['faction'] === 'horde' ? 1 : 0,
+                ];
+            }
+        }
+
+        return $clusters;
+    }
+}
