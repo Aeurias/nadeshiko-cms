@@ -32,5 +32,8 @@ pre-commit:
     - name: Secret scan (Betterleaks)
       run: bash -c 'if command -v betterleaks >/dev/null 2>&1; then betterleaks git --pre-commit --staged --redact=100 --config .github/betterleaks.toml; else echo "betterleaks not installed; skipping local secret scan (CI will enforce)"; fi'
 
+    - name: Blocked paths and sizes
+      run: bash scripts/check-blocked-paths.sh {staged_files}
+
     - name: Composer audit
       run: bash -c 'if command -v composer >/dev/null 2>&1; then (cd api && composer audit --locked); else echo "composer not installed; skipping local dependency audit (CI will enforce)"; fi'
