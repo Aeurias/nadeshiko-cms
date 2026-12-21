@@ -78,9 +78,9 @@ final class PdoCharacterRepository implements CharacterRepositoryInterface
         return $records;
     }
 
-    public function listOnline(int $limit): array
+    public function listOnline(int $limit, int $offset = 0): array
     {
-        return $this->activityQueries->listOnline($limit);
+        return $this->activityQueries->listOnline($limit, $offset);
     }
 
     public function findByGuid(int $guid): ?CharacterRecord
@@ -163,6 +163,38 @@ final class PdoCharacterRepository implements CharacterRepositoryInterface
         }
 
         return $results;
+    }
+
+    public function guildNamesByIds(array $guildIds): array
+    {
+        $ids = [];
+        foreach ($guildIds as $guildId) {
+            if ($guildId > 0) {
+                $ids[$guildId] = true;
+            }
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $ids = array_keys($ids);
+        $statement = $this->pdo->prepare(
+            'SELECT guildid, name FROM guild WHERE guildid IN ('
+            . implode(',', array_fill(0, count($ids), '?'))
+            . ')',
+        );
+        foreach ($ids as $position => $guildId) {
+            $statement->bindValue($position + 1, $guildId, PDO::PARAM_INT);
+        }
+        $statement->execute();
+
+        $names = [];
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $names[(int) $row['guildid']] = (string) $row['name'];
+        }
+
+        return $names;
     }
 
     public function findByName(string $name): ?CharacterRecord

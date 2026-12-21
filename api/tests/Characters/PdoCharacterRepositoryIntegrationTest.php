@@ -64,6 +64,10 @@ final class PdoCharacterRepositoryIntegrationTest extends TestCase
             . ' race INT NOT NULL DEFAULT 0,'
             . ' gender INT NOT NULL DEFAULT 0,'
             . ' online INT NOT NULL DEFAULT 0,'
+            . ' zone INT NOT NULL DEFAULT 0,'
+            . ' map INT NOT NULL DEFAULT 0,'
+            . ' position_x FLOAT NOT NULL DEFAULT 0,'
+            . ' position_y FLOAT NOT NULL DEFAULT 0,'
             . ' totaltime INT NOT NULL DEFAULT 0'
             . ')',
         );

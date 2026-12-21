@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\Characters\CharacterRepositoryInterface;
 use App\Leaderboard\LeaderboardBuilderService;
 use App\Leaderboard\LeaderboardEntryRecord;
 use App\Leaderboard\LeaderboardRepositoryInterface;
@@ -20,10 +21,12 @@ use Psr\Http\Message\ServerRequestInterface;
  * Leaderboard boards page, signed-in only for v1.
  *
  * Every entry resolves the session first; a public toggle is a
- * later setting. The handler reads snapshot rows only: it never
- * queries acore_characters, and bot exclusion already happened
- * at snapshot build time. Empty boards render their empty
- * state, never an error.
+ * later setting. Entries come from the snapshot rows alone, and
+ * bot exclusion already happened at snapshot build time. Guild
+ * names are the one acore_characters read: the snapshot keeps
+ * guild ids only, so names are resolved by id when the repository
+ * is injected (the template falls back to the id). Empty boards
+ * render their empty state, never an error.
  */
 final class LeaderboardsHandler
 {
@@ -31,6 +34,7 @@ final class LeaderboardsHandler
         private readonly ProfileSessionResolver $resolver,
         private readonly LeaderboardRepositoryInterface $boards,
         private readonly AuthPageRenderer $pages,
+        private readonly ?CharacterRepositoryInterface $characters = null,
     ) {
     }
 
@@ -40,20 +44,46 @@ final class LeaderboardsHandler
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
         }
 
+        $levelEntries = $this->boards->listBoard(LeaderboardEntryRecord::BOARD_LEVEL);
+        $achievementEntries = $this->boards->listBoard(LeaderboardEntryRecord::BOARD_ACHIEVEMENT_COUNT);
+        $raidEntries = $this->boards->listBoard(LeaderboardEntryRecord::BOARD_RAID_PROGRESSION);
+        $guildEntries = $this->boards->listBoard(LeaderboardEntryRecord::BOARD_GUILD_DEPTH);
+
         return $this->pages->renderPublicPage($request, $response, 'boards/boards.twig', [
-            'level_entries' => $this->levelMaps(
-                $this->boards->listBoard(LeaderboardEntryRecord::BOARD_LEVEL),
-            ),
-            'achievement_entries' => $this->achievementMaps(
-                $this->boards->listBoard(LeaderboardEntryRecord::BOARD_ACHIEVEMENT_COUNT),
-            ),
-            'raid_entries' => $this->raidMaps(
-                $this->boards->listBoard(LeaderboardEntryRecord::BOARD_RAID_PROGRESSION),
-            ),
-            'guild_entries' => $this->guildMaps(
-                $this->boards->listBoard(LeaderboardEntryRecord::BOARD_GUILD_DEPTH),
-            ),
+            'level_entries' => $this->levelMaps($levelEntries),
+            'achievement_entries' => $this->achievementMaps($achievementEntries),
+            'raid_entries' => $this->raidMaps($raidEntries),
+            'guild_entries' => $this->guildMaps($guildEntries),
+            'guild_names' => $this->guildNames([$levelEntries, $achievementEntries, $raidEntries, $guildEntries]),
         ]);
+    }
+
+    /**
+     * Guild names by id, so the boards show names instead of
+     * numbers. The snapshot stores ids only, so this is the one
+     * acore_characters read the page makes; a missing guild falls
+     * back to its id in the template.
+     *
+     * @param list<list<LeaderboardEntryRecord>> $boards
+     *
+     * @return array<int, string>
+     */
+    private function guildNames(array $boards): array
+    {
+        if ($this->characters === null) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($boards as $entries) {
+            foreach ($entries as $entry) {
+                if ($entry->guildId !== null) {
+                    $ids[$entry->guildId] = true;
+                }
+            }
+        }
+
+        return $ids === [] ? [] : $this->characters->guildNamesByIds(array_keys($ids));
     }
 
     /**

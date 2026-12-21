@@ -39,7 +39,7 @@ final class ProfileFakeCharacterRepository implements CharacterRepositoryInterfa
     /**
      * @return list<CharacterRecord>
      */
-    public function listOnline(int $limit): array
+    public function listOnline(int $limit, int $offset = 0): array
     {
         return [];
     }
@@ -90,6 +90,16 @@ final class ProfileFakeCharacterRepository implements CharacterRepositoryInterfa
      * @return list<array{achievement: int, created_at: string}>
      */
     public function listAchievementsByGuid(int $guid, int $limit = 100): array
+    {
+        return [];
+    }
+
+    /**
+     * @param list<int> $guildIds
+     *
+     * @return array<int, string>
+     */
+    public function guildNamesByIds(array $guildIds): array
     {
         return [];
     }

@@ -31,11 +31,12 @@ interface CharacterRepositoryInterface
     /**
      * List currently online characters for the public landing page,
      * highest level first with the name as tie-breaker. Implementations
-     * must reject a limit outside 1 to 200.
+     * must reject a limit outside 1 to 200 and a negative offset. The
+     * offset lets callers page past rows the bot exclusion lists drop.
      *
      * @return list<CharacterRecord>
      */
-    public function listOnline(int $limit): array;
+    public function listOnline(int $limit, int $offset = 0): array;
 
     /**
      * Find one character by its guid primary key, or null when no
@@ -64,6 +65,16 @@ interface CharacterRepositoryInterface
      * @return list<array{guildId: int, name: string, memberCount: int, leaderGuid: int, leaderAccountId: int}>
      */
     public function searchGuildsByName(string $query, int $limit = 10): array;
+
+    /**
+     * Guild names for a set of guild ids, keyed by guild id.
+     * Ids with no guild row are absent from the result.
+     *
+     * @param list<int> $guildIds
+     *
+     * @return array<int, string>
+     */
+    public function guildNamesByIds(array $guildIds): array;
 
     public function findByName(string $name): ?CharacterRecord;
 
