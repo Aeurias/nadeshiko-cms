@@ -1,0 +1,59 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Map stage shared by /map and the realm status page.
+
+    Variables contract:
+    - layers (list of maps): index, name and markers (x, y in stage
+      pixels, names, players with name, level, race, class and zone,
+      plus alliance and horde counts).
+#}
+{% set active_layer = null %}
+{% for layer in layers %}
+    {% if layer.markers is not empty and active_layer is null %}
+        {% set active_layer = layer.index %}
+    {% endif %}
+{% endfor %}
+{% set active_layer = active_layer ?? layers[0].index ?? 0 %}
+
+{% for layer in layers %}
+    <input class="cms-map__radio" type="radio" name="map-layer" id="map-layer-{{ layer.index }}"
+           {{ layer.index == active_layer ? 'checked' : '' }}>
+{% endfor %}
+
+<nav class="cms-map__tabs" aria-label="Map">
+    {% for layer in layers %}
+        <label class="cms-map__tab" for="map-layer-{{ layer.index }}">
+            {{ layer.name }}
+            <span class="cms-map__tab-count">{{ layer.markers|length }}</span>
+        </label>
+    {% endfor %}
+</nav>
+
+{% for layer in layers %}
+    <figure class="cms-map__layer cms-map__layer--{{ layer.index }}" data-layer="{{ layer.index }}">
+        <div class="cms-map__stage"
+             role="img"
+             aria-label="{{ layer.name }} map with {{ layer.markers|length }} markers">
+            {% for marker in layer.markers %}
+                {% set names = marker.names|join(', ') %}
+                <span class="cms-map__marker{{ marker.alliance > 0 and marker.horde > 0 ? ' cms-map__marker--mixed' : (marker.horde > 0 ? ' cms-map__marker--horde' : ' cms-map__marker--alliance') }}"
+                      style="left: {{ (marker.x / 966 * 100)|round(2) }}%; top: {{ (marker.y / 732 * 100)|round(2) }}%"
+                      tabindex="0"
+                      aria-label="{{ names }}">
+                    <span class="cms-map__tip">
+                        {% for player in marker.players %}
+                            <span class="cms-map__tip-player">
+                                <strong class="cms-map__tip-name">{{ player.name }}</strong>
+                                <span class="cms-map__tip-meta">Level {{ player.level }} · {{ player.race }} {{ player.class }} · {{ player.zone }}</span>
+                            </span>
+                        {% endfor %}
+                    </span>
+                </span>
+            {% endfor %}
+        </div>
+        <figcaption class="cms-map__caption">{{ layer.name }}</figcaption>
+    </figure>
+{% endfor %}

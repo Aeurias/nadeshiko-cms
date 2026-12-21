@@ -46,6 +46,9 @@ final readonly class CharacterRecord
         public ?int $guildRank = null,
         public int $atLogin = 0,
         public ?int $zoneId = null,
+        public ?int $mapId = null,
+        public ?float $positionX = null,
+        public ?float $positionY = null,
     ) {
         self::assertPositiveCharacterAndAccountIds($this->guid, $this->accountId);
         self::assertNonEmptyName($this->name);
@@ -133,6 +136,9 @@ final readonly class CharacterRecord
             guildRank: self::rowNullableInt($row, 'guild_rank'),
             atLogin: array_key_exists('at_login', $row) ? self::rowInt($row, 'at_login') : 0,
             zoneId: array_key_exists('zone_id', $row) ? self::rowNullableInt($row, 'zone_id') : null,
+            mapId: array_key_exists('map_id', $row) ? self::rowNullableInt($row, 'map_id') : null,
+            positionX: array_key_exists('position_x', $row) ? self::rowNullableFloat($row, 'position_x') : null,
+            positionY: array_key_exists('position_y', $row) ? self::rowNullableFloat($row, 'position_y') : null,
         );
     }
 
@@ -171,6 +177,23 @@ final readonly class CharacterRecord
         }
 
         return self::rowInt($row, $key);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function rowNullableFloat(array $row, string $key): ?float
+    {
+        if (!array_key_exists($key, $row) || $row[$key] === null) {
+            return null;
+        }
+
+        $value = $row[$key];
+        if (is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))) {
+            return (float) $value;
+        }
+
+        throw new UnexpectedValueException('Expected a numeric value for character column ' . $key . '.');
     }
 
     /**
