@@ -40,22 +40,27 @@ final class PdoCharacterActivityQueries
     /**
      * @return list<CharacterRecord>
      */
-    public function listOnline(int $limit): array
+    public function listOnline(int $limit, int $offset = 0): array
     {
         if ($limit < self::ONLINE_LIMIT_MIN || $limit > self::ONLINE_LIMIT_MAX) {
             throw new InvalidArgumentException('Online list limit must be between 1 and 200.');
+        }
+
+        if ($offset < 0) {
+            throw new InvalidArgumentException('Online list offset must not be negative.');
         }
 
         $statement = $this->pdo->prepare(
             'SELECT c.guid AS guid, c.account AS account_id, c.name AS name,'
             . ' c.level AS level, c.class AS class_id, c.race AS race_id,'
             . ' c.gender AS gender, c.online AS online,'
-            . ' c.totaltime AS total_time_seconds'
+            . ' c.totaltime AS total_time_seconds, c.zone AS zone_id'
             . ' FROM characters c'
             . ' WHERE c.online = 1'
-            . ' ORDER BY c.level DESC, c.name ASC LIMIT ?',
+            . ' ORDER BY c.level DESC, c.name ASC, c.guid ASC LIMIT ? OFFSET ?',
         );
         $statement->bindValue(1, $limit, PDO::PARAM_INT);
+        $statement->bindValue(2, $offset, PDO::PARAM_INT);
         $statement->execute();
 
         $records = [];

@@ -101,19 +101,33 @@ final class HomeHandlerTest extends TestCase
 
         $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/'), new Response());
 
-        self::assertSame(48, $characters->lastLimit);
+        self::assertSame(OnlinePlayerList::PAGE_SIZE, $characters->lastLimit);
+        self::assertSame(0, $characters->lastOffset);
         self::assertSame(48, $templates[0]['data']['online_limit']);
         self::assertSame(
             [[
                 'name' => 'Thrall',
                 'level' => 60,
                 'class_id' => 1,
+                'class_name' => 'Warrior',
                 'race_id' => 1,
+                'race_name' => 'Human',
                 'gender' => 0,
+                'faction' => 'alliance',
+                'zone_id' => null,
+                'zone_name' => null,
                 'class_icon' => '/assets/img/wow/class/1.webp',
                 'race_icon' => '/assets/img/wow/race/1-0.webp',
             ]],
             $templates[0]['data']['online_players'],
+        );
+        self::assertSame(
+            [
+                'alliance' => 1,
+                'horde' => 0,
+                'classes' => [['class_id' => 1, 'name' => 'Warrior', 'count' => 1]],
+            ],
+            $templates[0]['data']['online_summary'],
         );
     }
 

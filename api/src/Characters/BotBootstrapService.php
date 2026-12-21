@@ -22,6 +22,12 @@ use UnexpectedValueException;
  * operator playerbot list file. It never applies a name, playtime
  * or count heuristic: only these explicit sources create entries.
  *
+ * Staff accounts (rows in acore_auth.account_access) are never
+ * excluded, even when a bot identity table names their characters:
+ * a mislabelled identity must not hide the operator from boards,
+ * the armory or the online count. That check needs the auth
+ * connection, so it only runs when one is injected.
+ *
  * preview() collects the ids and returns counts only, so an
  * operator can check a run before writing anything. apply()
  * writes through the exclusion repository, whose idempotent adds
@@ -40,6 +46,7 @@ final class BotBootstrapService
     public function __construct(
         private readonly PDO $charactersPdo,
         private readonly BotExclusionRepositoryInterface $exclusions,
+        private readonly ?PDO $authPdo = null,
     ) {
     }
 
@@ -100,13 +107,24 @@ final class BotBootstrapService
     }
 
     /**
+     * LLM identities with staff accounts and their characters removed.
+     *
+     * @return array{characters: list<int>, accounts: list<int>}
+     */
+    private function collectLlmExcludingStaff(): array
+    {
+        return (new StaffAccountGuard($this->charactersPdo, $this->authPdo))
+            ->filter($this->collectFromLlmIdentities());
+    }
+
+    /**
      * Counts only, so a dry run reveals nothing about the ids.
      *
      * @return array{llm_characters: int, llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
      */
     public function preview(?string $playerbotsCsvPath = null): array
     {
-        $llm = $this->collectFromLlmIdentities();
+        $llm = $this->collectLlmExcludingStaff();
         $ahbotAccounts = $this->collectFromAhbotAccounts();
         $operatorPlayerbots = $playerbotsCsvPath === null
             ? []
@@ -127,7 +145,7 @@ final class BotBootstrapService
     {
         $addedBy = self::normaliseAddedBy($addedBy);
 
-        $llm = $this->collectFromLlmIdentities();
+        $llm = $this->collectLlmExcludingStaff();
         $ahbotAccounts = $this->collectFromAhbotAccounts();
         $operatorPlayerbots = $playerbotsCsvPath === null
             ? []

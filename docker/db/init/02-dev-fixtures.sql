@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS acore_characters_test.characters (
     level tinyint(3) unsigned NOT NULL DEFAULT 0,
     taximask text NOT NULL DEFAULT (''),
     online tinyint(3) unsigned NOT NULL DEFAULT 0,
+    zone int(10) unsigned NOT NULL DEFAULT 0,
     totaltime int(10) unsigned NOT NULL DEFAULT 0,
     at_login smallint(5) unsigned NOT NULL DEFAULT 0,
     innTriggerId int(10) unsigned NOT NULL DEFAULT 0,

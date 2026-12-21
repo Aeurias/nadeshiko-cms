@@ -61,9 +61,10 @@ final class HomeHandler
 
         if ($this->characters !== null && $this->showOnlinePlayers()) {
             try {
-                $data['online_players'] = $this->players->players(
-                    $this->characters->listOnline(OnlinePlayerList::ONLINE_LIMIT),
+                $data['online_players'] = $this->players->collect(
+                    fn (int $limit, int $offset): array => $this->characters->listOnline($limit, $offset),
                 );
+                $data['online_summary'] = OnlinePlayerSummary::summarise($data['online_players']);
                 $data['online_limit'] = OnlinePlayerList::ONLINE_LIMIT;
             } catch (Throwable) {
             }

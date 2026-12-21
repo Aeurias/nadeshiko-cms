@@ -76,6 +76,7 @@ try {
     $service = new BotBootstrapService(
         $charactersPdo,
         new PdoBotExclusionRepository($cmsPdo),
+        ConnectionFactory::createAcoreAuthConnection(),
     );
 
     $counts = $confirm

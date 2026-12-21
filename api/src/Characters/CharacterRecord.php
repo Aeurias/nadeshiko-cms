@@ -45,6 +45,7 @@ final readonly class CharacterRecord
         public int $totalTimeSeconds,
         public ?int $guildRank = null,
         public int $atLogin = 0,
+        public ?int $zoneId = null,
     ) {
         self::assertPositiveCharacterAndAccountIds($this->guid, $this->accountId);
         self::assertNonEmptyName($this->name);
@@ -131,6 +132,7 @@ final readonly class CharacterRecord
             totalTimeSeconds: self::rowInt($row, 'total_time_seconds'),
             guildRank: self::rowNullableInt($row, 'guild_rank'),
             atLogin: array_key_exists('at_login', $row) ? self::rowInt($row, 'at_login') : 0,
+            zoneId: array_key_exists('zone_id', $row) ? self::rowNullableInt($row, 'zone_id') : null,
         );
     }
 

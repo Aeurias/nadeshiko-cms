@@ -13,6 +13,7 @@ namespace App\App\Wiring;
 use App\App\Http\AuthPageRenderer;
 use App\App\Http\LeaderboardsHandler;
 use App\App\Http\ProfileSessionResolver;
+use App\Characters\CharacterRepositoryInterface;
 use App\Leaderboard\LeaderboardRepositoryInterface;
 
 final readonly class LeaderboardsHandlerWiring
@@ -21,6 +22,7 @@ final readonly class LeaderboardsHandlerWiring
         private ProfileSessionResolver $profileResolver,
         private LeaderboardRepositoryInterface $boards,
         private AuthPageRenderer $pages,
+        private ?CharacterRepositoryInterface $characters = null,
     ) {
     }
 
@@ -30,6 +32,7 @@ final readonly class LeaderboardsHandlerWiring
             $this->profileResolver,
             $this->boards,
             $this->pages,
+            $this->characters,
         );
     }
 }
