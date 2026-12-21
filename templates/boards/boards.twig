@@ -96,7 +96,7 @@
                                     <td>{{ entry_hours }} {{ entry_hours == 1 ? 'hour' : 'hours' }}</td>
                                     <td>
                                         {% if entry.guild_id|default(null) is not null %}
-                                            <a href="/armory/guild/{{ entry.guild_id }}">Guild #{{ entry.guild_id }}</a>
+                                            <a href="/armory/guild/{{ entry.guild_id }}">{{ guild_names[entry.guild_id]|default('Guild #' ~ entry.guild_id) }}</a>
                                         {% else %}
                                             -
                                         {% endif %}
@@ -134,7 +134,7 @@
                                     <td>{{ entry.achievement_count|default(0) }}</td>
                                     <td>
                                         {% if entry.guild_id|default(null) is not null %}
-                                            <a href="/armory/guild/{{ entry.guild_id }}">Guild #{{ entry.guild_id }}</a>
+                                            <a href="/armory/guild/{{ entry.guild_id }}">{{ guild_names[entry.guild_id]|default('Guild #' ~ entry.guild_id) }}</a>
                                         {% else %}
                                             -
                                         {% endif %}
@@ -176,7 +176,7 @@
                                     <td>{{ entry.achieved_at|default('') is not empty ? entry.achieved_at : 'Unknown' }}</td>
                                     <td>
                                         {% if entry.guild_id|default(null) is not null %}
-                                            <a href="/armory/guild/{{ entry.guild_id }}">Guild #{{ entry.guild_id }}</a>
+                                            <a href="/armory/guild/{{ entry.guild_id }}">{{ guild_names[entry.guild_id]|default('Guild #' ~ entry.guild_id) }}</a>
                                         {% else %}
                                             -
                                         {% endif %}
@@ -215,7 +215,7 @@
                                     <td>{{ loop.index }}</td>
                                     <th scope="row">
                                         {% if entry.guild_id|default(null) is not null %}
-                                            <a href="/armory/guild/{{ entry.guild_id }}">Guild #{{ entry.guild_id }}</a>
+                                            <a href="/armory/guild/{{ entry.guild_id }}">{{ guild_names[entry.guild_id]|default('Guild #' ~ entry.guild_id) }}</a>
                                         {% else %}
                                             Unknown guild
                                         {% endif %}

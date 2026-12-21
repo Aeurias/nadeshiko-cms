@@ -565,6 +565,7 @@ try {
         $profileResolver,
         new PdoLeaderboardRepository($cmsPdo),
         $pageRenderer,
+        $characterRepository,
     ))->handler();
 
     if (trim($envValue('WEBAUTHN_RP_ID')) !== ''

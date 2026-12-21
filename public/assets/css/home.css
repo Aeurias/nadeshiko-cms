@@ -641,12 +641,6 @@
     line-height: 1.6;
 }
 
-.cms-home__changelog-more {
-    margin: 20px auto 0;
-    text-align: center;
-    font-size: 14px;
-}
-
 /* Inline commands: monospace on a quiet inset so realmlist lines and
    paths read as code rather than odd prose. */
 .cms-home code {

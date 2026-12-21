@@ -29,20 +29,28 @@ final class HomeFakeCharacterRepository implements CharacterRepositoryInterface
 
     public ?int $lastLimit = null;
 
+    public ?int $lastOffset = null;
+
+    /**
+     * @var array<int, string>
+     */
+    public array $guildNames = [];
+
     public bool $fail = false;
 
     /**
      * @return list<CharacterRecord>
      */
-    public function listOnline(int $limit): array
+    public function listOnline(int $limit, int $offset = 0): array
     {
         $this->lastLimit = $limit;
+        $this->lastOffset = $offset;
 
         if ($this->fail) {
             throw new RuntimeException('Character database unavailable.');
         }
 
-        return array_slice($this->online, 0, $limit);
+        return array_slice($this->online, $offset, $limit);
     }
 
     public function listByAccountId(int $accountId): array
@@ -79,5 +87,15 @@ final class HomeFakeCharacterRepository implements CharacterRepositoryInterface
     public function listAchievementsByGuid(int $guid, int $limit = 100): array
     {
         return [];
+    }
+
+    /**
+     * @param list<int> $guildIds
+     *
+     * @return array<int, string>
+     */
+    public function guildNamesByIds(array $guildIds): array
+    {
+        return array_intersect_key($this->guildNames, array_flip($guildIds));
     }
 }

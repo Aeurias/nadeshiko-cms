@@ -51,6 +51,15 @@
 
             {% if online_players|default([]) is not empty %}
                 <p class="cms-status__note">Limited to show {{ online_limit|default(48) }} players</p>
+                {% if online_summary is defined %}
+                    <p class="cms-status__summary">
+                        <span class="cms-status__chip cms-status__chip--alliance">Alliance {{ online_summary.alliance }}</span>
+                        <span class="cms-status__chip cms-status__chip--horde">Horde {{ online_summary.horde }}</span>
+                        {% for entry in online_summary.classes %}
+                            <span class="cms-status__chip">{{ entry.name }} {{ entry.count }}</span>
+                        {% endfor %}
+                    </p>
+                {% endif %}
                 <div class="cms-status__table-wrap">
                     <table class="cms-status__table">
                         <caption class="cms-status__visually-hidden">Online players</caption>
@@ -59,6 +68,7 @@
                                 <th scope="col">Name</th>
                                 <th scope="col">Race</th>
                                 <th scope="col">Class</th>
+                                <th scope="col">Zone</th>
                                 <th scope="col">Level</th>
                             </tr>
                         </thead>
@@ -68,14 +78,15 @@
                                     <th scope="row">{{ player.name }}</th>
                                     <td>
                                         {% if player.race_icon|default('') is not empty %}
-                                            <img class="cms-status__icon" src="{{ player.race_icon }}" alt="" width="18" height="18" loading="lazy">
+                                            <img class="cms-status__icon" src="{{ player.race_icon }}" alt="" title="{{ player.race_name|default('') }}" width="18" height="18" loading="lazy">
                                         {% endif %}
                                     </td>
                                     <td>
                                         {% if player.class_icon|default('') is not empty %}
-                                            <img class="cms-status__icon" src="{{ player.class_icon }}" alt="" width="18" height="18" loading="lazy">
+                                            <img class="cms-status__icon" src="{{ player.class_icon }}" alt="" title="{{ player.class_name|default('') }}" width="18" height="18" loading="lazy">
                                         {% endif %}
                                     </td>
+                                    <td>{{ player.zone_name|default('-') }}</td>
                                     <td>{{ player.level }}</td>
                                 </tr>
                             {% endfor %}

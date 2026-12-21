@@ -105,15 +105,21 @@ final class StatusPageHandlerTest extends TestCase
 
         $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/status'), new Response());
 
-        self::assertSame(OnlinePlayerList::ONLINE_LIMIT, $characters->lastLimit);
+        self::assertSame(OnlinePlayerList::PAGE_SIZE, $characters->lastLimit);
+        self::assertSame(0, $characters->lastOffset);
         self::assertSame(OnlinePlayerList::ONLINE_LIMIT, $templates[0]['data']['online_limit']);
         self::assertSame(
             [[
                 'name' => 'Thrall',
                 'level' => 60,
                 'class_id' => 1,
+                'class_name' => 'Warrior',
                 'race_id' => 1,
+                'race_name' => 'Human',
                 'gender' => 0,
+                'faction' => 'alliance',
+                'zone_id' => null,
+                'zone_name' => null,
                 'class_icon' => '/assets/img/wow/class/1.webp',
                 'race_icon' => '/assets/img/wow/race/1-0.webp',
             ]],

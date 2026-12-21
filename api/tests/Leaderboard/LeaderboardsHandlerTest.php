@@ -22,6 +22,7 @@ use App\Leaderboard\LeaderboardEntryRecord;
 use App\Session\CreatedSession;
 use App\Session\CsrfService;
 use App\Session\SessionService;
+use App\Tests\App\HomeFakeCharacterRepository;
 use App\Tests\Auth\InMemorySessionRepository;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
@@ -36,6 +37,10 @@ final class LeaderboardsHandlerTest extends TestCase
     private SessionService $sessionService;
 
     private LeaderboardsHandler $handler;
+
+    private ProfileSessionResolver $resolver;
+
+    private AuthPageRenderer $pages;
 
     private FakeLeaderboardRepository $boards;
 
@@ -63,6 +68,7 @@ final class LeaderboardsHandlerTest extends TestCase
         $csrf = new CsrfService(static fn (): string => 'test-app-key');
         $http = new HttpSupport($csrf, $this->sessionService, new LeaderboardsFakeTurnstile());
         $resolver = new ProfileSessionResolver($this->sessionService, $http);
+        $this->resolver = $resolver;
 
         $pageRenderer = function (string $template, array $data): string {
             $this->lastTemplate = $template;
@@ -79,6 +85,7 @@ final class LeaderboardsHandlerTest extends TestCase
             return (string) $pageResponse->getBody();
         };
         $pages = new AuthPageRenderer($csrf, $pageRenderer);
+        $this->pages = $pages;
 
         $this->boards = new FakeLeaderboardRepository();
         $this->handler = new LeaderboardsHandler($resolver, $this->boards, $pages);
@@ -136,6 +143,25 @@ final class LeaderboardsHandlerTest extends TestCase
         self::assertStringContainsString('Raid progression', $body);
         self::assertStringContainsString('Guild raid depth', $body);
         self::assertStringContainsString('current guild members only', $body);
+    }
+
+    public function testGuildColumnShowsGuildNamesWhenResolved(): void
+    {
+        $this->seedBoards();
+        $characters = new HomeFakeCharacterRepository();
+        $characters->guildNames = [77 => 'Yuru Camp'];
+        $this->handler = new LeaderboardsHandler($this->resolver, $this->boards, $this->pages, $characters);
+        $current = $this->sessionService->create(42, 'password');
+
+        $response = $this->handler->show(
+            $this->getRequest('/boards', $this->sessionCookies($current)),
+            $this->response(),
+        );
+
+        $body = (string) $response->getBody();
+        self::assertStringContainsString('Yuru Camp', $body);
+        self::assertStringNotContainsString('Guild #77', $body);
+        self::assertSame([77 => 'Yuru Camp'], $this->lastPageData['guild_names'] ?? null);
     }
 
     public function testEmptyBoardsRenderEmptyStates(): void

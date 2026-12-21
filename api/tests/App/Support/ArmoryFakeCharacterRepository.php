@@ -79,7 +79,7 @@ final class ArmoryFakeCharacterRepository implements CharacterRepositoryInterfac
     /**
      * @return list<CharacterRecord>
      */
-    public function listOnline(int $limit): array
+    public function listOnline(int $limit, int $offset = 0): array
     {
         return [];
     }
@@ -150,5 +150,15 @@ final class ArmoryFakeCharacterRepository implements CharacterRepositoryInterfac
         $this->lastAchievementsLimit = $limit;
 
         return array_slice($this->achievementsByGuid[$guid] ?? [], 0, $limit);
+    }
+
+    /**
+     * @param list<int> $guildIds
+     *
+     * @return array<int, string>
+     */
+    public function guildNamesByIds(array $guildIds): array
+    {
+        return [];
     }
 }
