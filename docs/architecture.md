@@ -13,7 +13,7 @@ Nadeshiko's CMS is a server-rendered Slim 4 and Twig application in `api/`. PHP 
 - OAuth providers are built only when enabled and configured.
 - Security headers wrap every response.
 
-Machine endpoints are `/healthz`, `/health`, `/ready` and `/status`. `api/openapi.yaml` documents those endpoints. Human pages cover sign-in, profile, armory, tools, announcements, boards and legal pages.
+Machine endpoints are `/healthz`, `/health`, `/ready` and `/status`. `api/openapi.yaml` documents those endpoints. Human pages cover sign-in, profile, armory, tools, announcements, boards, the Live Map and legal pages.
 
 ## Trust boundaries
 
@@ -61,6 +61,7 @@ Sessions are opaque and server-side. The database stores only hashed tokens.
 - Profile pages show characters, sessions, security activity, passkeys, sign-in methods and data export.
 - Armory visibility comes from `armory.visibility`: `public`, `signed_in` (default) or `allowlist`.
 - `/status` probes auth and world ports, counts online characters minus bot exclusions and caches the result for 60 seconds. `/status.json` is count-only.
+- `/map` projects online characters onto the Azeroth, Outland and Northrend map sheets from their stored map, zone and position, refreshed in place every 60 seconds while viewed. It can also appear on `/status` (`map.show_on_status`).
 - Leaderboards are offline snapshots built by `bin/build-leaderboards.php` into `wow_cms.leaderboard_snapshots`.
 - Announcements and changelog entries live in the CMS.
 - Player tools use `SoapGateway` and a fixed command allowlist. Ownership is checked before any command is built.
