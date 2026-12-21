@@ -18,6 +18,7 @@ use App\App\Middleware\PageVisibilityMiddleware;
 use App\App\Http\OnlinePlayerList;
 use App\App\Http\ProfileSessionResolver;
 use App\App\Http\StatusHandler;
+use App\App\Http\PlayerMapHandler;
 use App\App\Http\StatusPageHandler;
 use App\App\Middleware\SecurityHeadersMiddleware;
 use App\App\Routes;
@@ -83,6 +84,7 @@ use App\Settings\DesignTokens;
 use App\Settings\PdoSiteSettingsRepository;
 use App\Settings\SettingsEncryption;
 use App\Settings\SettingsFormReader;
+use App\Settings\SettingsFormValues;
 use App\Settings\SiteSettingsService;
 use App\Status\PdoOnlineCountReader;
 use App\Status\RealmStatusService;
@@ -126,6 +128,7 @@ $isProduction = strtolower(trim($envValue('APP_ENV'))) === 'production';
 $handlers = null;
 $statusHandler = new StatusHandler(null, null, $clock);
 $statusPageHandler = null;
+$playerMapHandler = null;
 $profileSessions = $profileStepUp = $profileCharacters = $securityActivity = $claimHandler = null;
 $oauthHandler = $passwordChangeHandler = $emailChangeHandler = null;
 $characterDetailHandler = $guildViewerHandler = $armorySearchHandler = null;
@@ -184,6 +187,7 @@ try {
         '/armory' => $siteSettings->getBool('pages.armory_enabled', true),
         '/boards' => $siteSettings->getBool('pages.boards_enabled', true),
         '/tools' => $siteSettings->getBool('pages.tools_enabled', true),
+        '/map' => $siteSettings->getBool('pages.map_enabled', true),
     ];
 
     $statusCache = StatusWiring::cache(
@@ -269,10 +273,13 @@ try {
     $view->getEnvironment()->addGlobal('pages_armory_enabled', $siteSettings->getBool('pages.armory_enabled', true));
     $view->getEnvironment()->addGlobal('pages_boards_enabled', $siteSettings->getBool('pages.boards_enabled', true));
     $view->getEnvironment()->addGlobal('pages_changelog_enabled', $siteSettings->getBool('pages.changelog_enabled', true));
+    $view->getEnvironment()->addGlobal('pages_map_enabled', $siteSettings->getBool('pages.map_enabled', true));
     $view->getEnvironment()->addGlobal('nav_connect_link', $siteSettings->getBool('nav.connect_link', true));
     $view->getEnvironment()->addGlobal('nav_armory_link', $siteSettings->getBool('nav.armory_link', true));
     $view->getEnvironment()->addGlobal('nav_boards_link', $siteSettings->getBool('nav.boards_link', true));
     $view->getEnvironment()->addGlobal('show_changelog_link', $siteSettings->getBool('nav.changelog_link', true));
+    $view->getEnvironment()->addGlobal('nav_map_link', $siteSettings->getBool('nav.map_link', true));
+    $view->getEnvironment()->addGlobal('nav_order', SettingsFormValues::navOrder($siteSettings->getPlain('nav.order')));
     $view->getEnvironment()->addGlobal('show_online_count', $siteSettings->getBool('realm.show_online_count', true));
     $serverInfo = [];
     foreach (explode(',', $envValue('HOME_SERVER_INFO')) as $pair) {
@@ -509,6 +516,12 @@ try {
         $onlinePlayers,
         $siteSettings,
     );
+    $playerMapHandler = new PlayerMapHandler(
+        $pageRenderer,
+        $characterRepository,
+        $onlinePlayers,
+        $siteSettings,
+    );
 
     $publicPages = new PublicPageHandlerWiring(
         $pageRenderer,
@@ -615,12 +628,14 @@ try {
     $profileSignInMethods = null;
     $statusHandler = new StatusHandler(null, null, $clock);
     $statusPageHandler = null;
+    $playerMapHandler = null;
     $homeHandler = null;
 }
 
 Routes::register($app, $handlers, new RouteHandlers(
     status: $statusHandler,
     statusPage: $statusPageHandler,
+    playerMap: $playerMapHandler,
     profileSessions: $profileSessions,
     profileStepUp: $profileStepUp,
     profileCharacters: $profileCharacters,

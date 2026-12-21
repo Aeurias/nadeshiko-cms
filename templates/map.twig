@@ -1,0 +1,54 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public world map at /map.
+
+    Variables contract:
+    - brand_name (optional string): the layout default applies.
+    - layers (list of maps): index, name and markers (x, y in stage
+      pixels, names, alliance and horde counts) for each continent.
+    - instances (list of maps): name, zone and faction for players
+      who are not on a world sheet.
+    - online_total (int): how many players the map was built from.
+    - online_limit (optional int): the row cap the list was read with.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - World Map{% endblock %}
+
+{% block head_extra %}
+    <link rel="stylesheet" href="/assets/css/map.css">
+    <script src="/assets/js/live-map-refresh.js" defer></script>
+{% endblock %}
+
+{% block content %}
+    <div class="cms-map" data-refresh-ms="60000">
+        <header class="cms-map__head">
+            <h1 class="cms-status__title" id="map-heading">World Map</h1>
+            <p class="cms-map__sub" role="status">
+                {{ online_total }} {{ online_total == 1 ? 'player' : 'players' }} online.
+                Hover or focus a marker to see who is there.
+            </p>
+        </header>
+
+        <div class="cms-map__stage-area">
+            {% include 'map/stage.twig' %}
+        </div>
+
+        {% if instances is not empty %}
+            <section class="cms-map__instances" aria-labelledby="map-instances">
+                <h2 class="cms-map__instances-title" id="map-instances">In instances and other maps</h2>
+                <ul class="cms-map__instance-list">
+                    {% for player in instances %}
+                        <li class="cms-map__instance">
+                            <span class="cms-map__instance-name">{{ player.name }}</span>
+                            <span class="cms-map__instance-zone">{{ player.zone }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

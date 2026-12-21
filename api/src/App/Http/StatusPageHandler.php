@@ -33,6 +33,7 @@ final class StatusPageHandler
         private readonly ?CharacterRepositoryInterface $characters = null,
         private readonly OnlinePlayerList $players = new OnlinePlayerList(),
         private readonly ?SiteSettingsService $settings = null,
+        private readonly PlayerMapMarkers $markers = new PlayerMapMarkers(),
     ) {
     }
 
@@ -54,11 +55,27 @@ final class StatusPageHandler
                 );
                 $data['online_summary'] = OnlinePlayerSummary::summarise($data['online_players']);
                 $data['online_limit'] = OnlinePlayerList::ONLINE_LIMIT;
+                if ($this->showStatusMap() && $data['online_players'] !== []) {
+                    $data['map'] = $this->markers->build($data['online_players']);
+                }
             } catch (Throwable) {
             }
         }
 
         return $this->pages->renderPublicPage($request, $response, 'status.twig', $data);
+    }
+
+    private function showStatusMap(): bool
+    {
+        if ($this->settings === null) {
+            return false;
+        }
+
+        try {
+            return $this->settings->getBool('map.show_on_status', false);
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private function showOnlinePlayers(): bool

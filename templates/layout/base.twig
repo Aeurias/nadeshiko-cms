@@ -61,10 +61,17 @@
                 </a>
             </p>
             <nav class="cms-header-nav" aria-label="Main">
-                {% if (pages_connect_enabled ?? true) and (nav_connect_link ?? true) %}<a href="/connect">Connect</a>{% endif %}
-                {% if (pages_armory_enabled ?? true) and (nav_armory_link ?? true) %}<a href="/armory/search">Armory</a>{% endif %}
-                {% if (pages_boards_enabled ?? true) and (nav_boards_link ?? true) %}<a href="/boards">Leaderboards</a>{% endif %}
-                {% if (pages_changelog_enabled ?? true) and (show_changelog_link ?? true) %}<a href="/changelog">Changelog</a>{% endif %}
+                {% set nav_links = {
+                    connect: { href: '/connect', label: 'Connect', enabled: (pages_connect_enabled ?? true) and (nav_connect_link ?? true) },
+                    armory: { href: '/armory/search', label: 'Armory', enabled: (pages_armory_enabled ?? true) and (nav_armory_link ?? true) },
+                    boards: { href: '/boards', label: 'Leaderboards', enabled: (pages_boards_enabled ?? true) and (nav_boards_link ?? true) },
+                    changelog: { href: '/changelog', label: 'Changelog', enabled: (pages_changelog_enabled ?? true) and (show_changelog_link ?? true) },
+                    map: { href: '/map', label: 'Map', enabled: (pages_map_enabled ?? true) and (nav_map_link ?? true) }
+                } %}
+                {% for key in (nav_order|default('connect,armory,boards,changelog,map'))|split(',') %}
+                    {% set link = nav_links[key] ?? null %}
+                    {% if link and link.enabled %}<a href="{{ link.href }}">{{ link.label }}</a>{% endif %}
+                {% endfor %}
             </nav>
             {% if signed_in_hint|default(false) %}
                 <div class="cms-header-actions">
