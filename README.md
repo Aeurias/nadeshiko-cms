@@ -23,6 +23,10 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 | --- | --- |
 | ![Status page](docs/screenshots/status.webp) | ![Changelog page](docs/screenshots/changelog.webp) |
 
+| Live Map page | Admin settings |
+| --- | --- |
+| ![Live Map page](docs/screenshots/live-map.png) | ![Admin settings](docs/screenshots/admin-settings.webp) |
+
 <details>
 <summary>Player area</summary>
 

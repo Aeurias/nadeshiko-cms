@@ -18,6 +18,10 @@
 
 {% block title %}{{ brand_name|default('Your Realm') }} - Realm status{% endblock %}
 
+{% block head_extra %}
+    <link rel="stylesheet" href="/assets/css/map.css">
+{% endblock %}
+
 {% block content %}
     <div class="cms-status">
         <section class="cms-status__section" aria-labelledby="status-heading">
@@ -95,7 +99,16 @@
                 </div>
             {% endif %}
 
-            <p class="cms-status__back"><a href="/changelog">Patch notes</a> · <a href="/">Back to the home page</a></p>
+            {% if map is defined and map.layers is not empty %}
+                <section class="cms-status__map" aria-labelledby="status-map-heading">
+                    <h2 class="cms-status__map-title" id="status-map-heading">Live Map</h2>
+                    <div class="cms-map__stage-area">
+                        {% include 'map/stage.twig' with { layers: map.layers } %}
+                    </div>
+                </section>
+            {% endif %}
+
+            <p class="cms-status__back"><a href="/map">Live Map</a> · <a href="/changelog">Patch notes</a> · <a href="/">Back to the home page</a></p>
         </section>
     </div>
 {% endblock %}

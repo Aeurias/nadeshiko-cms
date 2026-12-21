@@ -32,8 +32,9 @@ This guide covers what a signed-in player can do on the site.
 - `/armory/search` searches characters and guilds. Search has a minimum length, excludes listed bots and is rate limited. Visibility comes from `armory.visibility`: `public`, `signed_in` (default) or `allowlist`.
 - `/armory/character/{guid}` shows level, class, race, guild and achievements.
 - `/armory/guild/{guildId}` shows the roster with rank, level and class.
-- `/boards` shows offline leaderboard snapshots: level, achievements, raid progression and guild depth, top 100 per board.
-- `/status` shows realm status. `/status.json` returns `auth_up`, `world_up`, `online_count` and `checked_at` without character names. When the online player count is on, the home and status pages also list up to 48 online player names, excluding listed bots.
+- `/boards` shows offline leaderboard snapshots: level, achievements, raid progression and guild depth, top 100 per board, with guild names resolved.
+- `/status` shows realm status. `/status.json` returns `auth_up`, `world_up`, `online_count` and `checked_at` without character names. When the online player count is on, the home and status pages also list up to 48 online player names with race, class and zone, excluding listed bots.
+- `/map` shows online players on the Azeroth, Outland and Northrend map sheets by their in-game position, refreshed every 60 seconds while open. Hover or focus a dot for name, level, race, class and zone.
 - `/connect` shows the `set realmlist` line, client build (12340) and connection steps.
 - `/announcements` and `/announcements/{slug}` list published announcements. `/changelog` lists changelog entries.
 

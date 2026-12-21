@@ -28,6 +28,7 @@ use App\App\Http\Routing\PasskeyRoutes;
 use App\App\Http\Routing\ProfileRoutes;
 use App\App\Http\Routing\PublicPageRoutes;
 use App\App\Http\Routing\SitemapRoutes;
+use App\App\Http\Routing\PlayerMapRoutes;
 use App\App\Http\Routing\StatusRoutes;
 use App\App\Http\Routing\SteamRoutes;
 use App\App\Http\Routing\ToolRoutes;
@@ -62,6 +63,7 @@ final class Routes
 
         HealthRoutes::register($app, $routeHandlers->health);
         StatusRoutes::register($app, $routeHandlers->status, $routeHandlers->statusPage);
+        PlayerMapRoutes::register($app, $routeHandlers->playerMap);
 
         $handlers ??= self::defaultHandlers();
         AuthRoutes::register($app, $handlers);

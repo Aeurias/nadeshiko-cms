@@ -1,0 +1,259 @@
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Map page at /map. The stage is the classic 966x732
+ * playermap layout the map sheets are drawn for; markers are
+ * positioned in percentages so the stage scales with the page.
+ */
+
+.cms-map {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 4rem;
+}
+
+.cms-map__head {
+    border-bottom: 0;
+    text-align: center;
+}
+
+.cms-map__sub {
+    margin: 0.75rem auto 0.5rem;
+    max-width: 44rem;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.cms-map__radio {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cms-map__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.cms-map__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid var(--nd-line, #3a3134);
+    border-radius: var(--nd-radius, 4px);
+    cursor: pointer;
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.cms-map__tab-count {
+    opacity: 0.65;
+    font-variant-numeric: tabular-nums;
+}
+
+.cms-map__layer {
+    display: none;
+    margin: 0;
+}
+
+.cms-map__stage-area {
+    position: relative;
+}
+
+#map-layer-0:checked ~ .cms-map__layer--0,
+#map-layer-1:checked ~ .cms-map__layer--1,
+#map-layer-2:checked ~ .cms-map__layer--2 {
+    display: block;
+}
+
+#map-layer-0:checked ~ .cms-map__tabs label[for='map-layer-0'],
+#map-layer-1:checked ~ .cms-map__tabs label[for='map-layer-1'],
+#map-layer-2:checked ~ .cms-map__tabs label[for='map-layer-2'] {
+    background: var(--nd-pink, #fbdfe1);
+    border-color: var(--nd-pink, #fbdfe1);
+    color: #111111;
+}
+
+.cms-map__radio:focus-visible ~ .cms-map__tabs label[for='map-layer-0'] {
+    outline: 2px solid var(--nd-pink, #fbdfe1);
+    outline-offset: 2px;
+}
+
+.cms-map__stage {
+    position: relative;
+    aspect-ratio: 966 / 732;
+    border: 1px solid var(--nd-line, #3a3134);
+    border-radius: var(--nd-radius, 4px);
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    overflow: hidden;
+}
+
+.cms-map__layer--0 .cms-map__stage {
+    background-image: url('/assets/img/maps/azeroth.jpg');
+}
+
+.cms-map__layer--1 .cms-map__stage {
+    background-image: url('/assets/img/maps/outland.jpg');
+}
+
+.cms-map__layer--2 .cms-map__stage {
+    background-image: url('/assets/img/maps/northrend.jpg');
+}
+
+.cms-map__caption {
+    margin-top: 0.5rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+}
+
+.cms-map__marker {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 50%;
+    border: 1px solid #000000;
+    background: #5b9bff;
+    box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.5),
+        0 0 6px rgba(91, 155, 255, 0.9);
+    cursor: pointer;
+}
+
+.cms-map__marker--horde {
+    background: #ff5a4e;
+    box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.5),
+        0 0 6px rgba(255, 90, 78, 0.9);
+}
+
+.cms-map__marker--mixed {
+    background: linear-gradient(90deg, #5b9bff 50%, #ff5a4e 50%);
+}
+
+.cms-map__marker:focus-visible {
+    outline: 2px solid var(--nd-pink, #fbdfe1);
+    outline-offset: 2px;
+}
+
+.cms-map__tip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    display: none;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    background: var(--surface-raised);
+    color: var(--text);
+    font-size: 0.75rem;
+    text-align: left;
+    white-space: nowrap;
+    z-index: 2;
+}
+
+.cms-map__tip-player {
+    display: block;
+}
+
+.cms-map__tip-player + .cms-map__tip-player {
+    margin-top: 0.25rem;
+}
+
+.cms-map__tip-meta {
+    display: block;
+    color: var(--text-muted);
+}
+
+.cms-map__marker:hover .cms-map__tip,
+.cms-map__marker:focus .cms-map__tip {
+    display: block;
+}
+
+.cms-map__instances {
+    margin-top: 2rem;
+    padding: 1.25rem;
+    border: 1px solid var(--nd-line, #3a3134);
+    border-radius: var(--nd-radius, 4px);
+}
+
+.cms-map__instances-title {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.cms-map__instance-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cms-map__instance {
+    display: inline-flex;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+}
+
+.cms-map__instance-zone {
+    color: var(--text-muted);
+}
+
+/* Map on the realm status page: same stage, slightly narrower. */
+.cms-status__map {
+    margin-top: 2rem;
+}
+
+.cms-status__map-title {
+    margin: 0 0 1rem;
+    font-family: var(--nd-font-heading);
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.cms-status__map .cms-map__stage-area {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+/* Map page links: the same house underline as the status page. */
+.cms-map a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--nd-pink);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+}
+
+.cms-map a:hover {
+    background: var(--accent-soft);
+}
+
+@media (max-width: 640px) {
+    .cms-map {
+        padding: 2rem 1rem 3rem;
+    }
+
+    .cms-map__tabs {
+        flex-wrap: wrap;
+    }
+}

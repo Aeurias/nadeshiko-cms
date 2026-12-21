@@ -29,9 +29,9 @@ Tabs:
 Notes:
 
 - `realm.realmlist_host` is stored but `/connect` reads `REALMLIST_HOST` from the environment.
-- The online player count toggle also shows or hides the bot-excluded online player names list (up to 48 names) on the home and status pages.
-- Page toggles hide `connect`, `announcements`, `changelog`, `armory`, `boards` and `tools` with a 404. The status page always stays on. Header links are toggled separately under Header links.
-- Turning off `pages.announcements_enabled` also hides the home page "All updates" link.
+- The online player count toggle also shows or hides the bot-excluded online player names list (up to 48 names, with race, class and zone) on the home and status pages.
+- Page toggles hide `connect`, `announcements`, `changelog`, `armory`, `boards`, `tools` and `map` with a 404. The status page always stays on. Header links are toggled separately under Header links, where dragging a row reorders them.
+- `map.show_on_status` embeds the Live Map under the online list on the realm status page.
 - `home.changelog_display` controls the home page changelog: `full` shows date, type, title and description, `title` shows only titles and `hidden` removes the section.
 - `session.idle_seconds` and `session.absolute_seconds` override the defaults (1800 and 7200 seconds). Remember me uses a fixed 31536000-second absolute cap.
 - `retention.security_event_days` sets the purge CLI default (180 days when unset).
@@ -79,7 +79,7 @@ docker compose exec app php bin/seed-bot-exclusions.php --dry-run
 docker compose exec app php bin/seed-bot-exclusions.php --confirm
 ```
 
-Bot exclusions come from `wow_cms.bot_excluded_accounts` and `wow_cms.bot_excluded_characters`. There is no query-time heuristic. They exclude bots from the online count, online player names, armory search and leaderboard builders. Staff accounts (`account_access.gmlevel > 0`) are excluded from leaderboards but still counted online. Review the initial playerbot list before seeding.
+Bot exclusions come from `wow_cms.bot_excluded_accounts` and `wow_cms.bot_excluded_characters`. There is no query-time heuristic. They exclude bots from the online count, online player names, armory search and leaderboard builders. Staff accounts (`account_access.gmlevel > 0`) are excluded from leaderboards but still counted online, and the exclusion seed skips staff accounts and their characters entirely. Review the initial playerbot list before seeding.
 
 ## Data export and erasure
 

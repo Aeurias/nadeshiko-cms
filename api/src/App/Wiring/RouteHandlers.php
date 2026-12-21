@@ -38,6 +38,7 @@ use App\App\Http\SecurityActivityHandler;
 use App\App\Http\SitemapHandler;
 use App\App\Http\StatusHandler;
 use App\App\Http\StatusPageHandler;
+use App\App\Http\PlayerMapHandler;
 use App\App\Http\SteamAuthHandler;
 
 /**
@@ -52,6 +53,7 @@ final readonly class RouteHandlers
     public function __construct(
         public ?StatusHandler $status = null,
         public ?StatusPageHandler $statusPage = null,
+        public ?PlayerMapHandler $playerMap = null,
         public ?ProfileSessionsHandler $profileSessions = null,
         public ?ProfileSignInMethodsHandler $signInMethods = null,
         public ?ProfileStepUpHandler $profileStepUp = null,

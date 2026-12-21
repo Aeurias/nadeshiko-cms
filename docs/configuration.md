@@ -122,8 +122,9 @@ Settings that change live behaviour:
 - General: `registration_enabled` closes registration.
 - Home changelog: `home.changelog_display` controls the home page changelog: `full` shows date, type, title and description, `title` shows only titles and `hidden` removes the section.
 - Realm: `realm.name`, `realm.display_name`, `realm.game_version`, `home.tagline`, probe ports, status cache lifetime and `realm.show_online_count`.
-- Pages: `pages.connect_enabled`, `pages.announcements_enabled`, `pages.changelog_enabled`, `pages.armory_enabled`, `pages.boards_enabled` and `pages.tools_enabled`.
-- Header links: `nav.connect_link`, `nav.armory_link`, `nav.boards_link` and `nav.changelog_link`.
+- Pages: `pages.connect_enabled`, `pages.announcements_enabled`, `pages.changelog_enabled`, `pages.armory_enabled`, `pages.boards_enabled`, `pages.tools_enabled` and `pages.map_enabled`.
+- Header links: `nav.connect_link`, `nav.armory_link`, `nav.boards_link`, `nav.changelog_link` and `nav.map_link`, plus `nav.order` for the link order (drag the rows in the admin form).
+- Map: `map.show_on_status` embeds the Live Map on the realm status page.
 - Captcha: `turnstile.site_key`, `turnstile.secret_key` and `turnstile.expected_hostname`.
 - Mail: `mail.transport`, SMTP fields, sender fields and the test-mail action.
 - OAuth: `oauth.<provider>.*` for all eleven providers.

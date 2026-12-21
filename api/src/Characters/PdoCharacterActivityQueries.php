@@ -54,7 +54,8 @@ final class PdoCharacterActivityQueries
             'SELECT c.guid AS guid, c.account AS account_id, c.name AS name,'
             . ' c.level AS level, c.class AS class_id, c.race AS race_id,'
             . ' c.gender AS gender, c.online AS online,'
-            . ' c.totaltime AS total_time_seconds, c.zone AS zone_id'
+            . ' c.totaltime AS total_time_seconds, c.zone AS zone_id,'
+            . ' c.map AS map_id, c.position_x AS position_x, c.position_y AS position_y'
             . ' FROM characters c'
             . ' WHERE c.online = 1'
             . ' ORDER BY c.level DESC, c.name ASC, c.guid ASC LIMIT ? OFFSET ?',
