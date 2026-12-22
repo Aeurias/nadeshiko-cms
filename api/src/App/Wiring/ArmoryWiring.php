@@ -17,8 +17,8 @@ use App\Armory\Armory;
 use App\Armory\ArmoryCharacterQueries;
 use App\Armory\ArmoryDbc;
 use App\Characters\BotExclusionService;
-use App\Database\ConnectionFactory;
 use App\Settings\SiteSettingsService;
+use PDO;
 
 /**
  * Builds the armory module: the DBC reader, the game connections and
@@ -28,19 +28,12 @@ final class ArmoryWiring
 {
     public static function create(
         AuthPageRenderer $pages,
+        PDO $characters,
+        PDO $world,
         ?ProfileSessionResolver $resolver = null,
         ?SiteSettingsService $settings = null,
         ?BotExclusionService $bots = null,
-    ): ?ArmoryCharacterHandler {
-        try {
-            $characters = ConnectionFactory::createAcoreCharactersConnection();
-            $world = ConnectionFactory::createAcoreWorldConnection();
-        } catch (\Throwable $error) {
-            error_log('nadeshiko-cms: armory unavailable: ' . $error::class);
-
-            return null;
-        }
-
+    ): ArmoryCharacterHandler {
         $dbc = new ArmoryDbc(dirname(__DIR__, 3) . '/resources/armory/dbc');
         $realmName = getenv('ARMORY_REALM_NAME');
         $realmId = getenv('ARMORY_REALM_ID');

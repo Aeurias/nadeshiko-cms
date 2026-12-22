@@ -471,7 +471,18 @@ try {
         $characterDetailHandler = $armoryWiring->characterDetail();
         $guildViewerHandler = $armoryWiring->guildViewer();
         $armorySearchHandler = $armoryWiring->search();
-        $armoryCharacterHandler = ArmoryWiring::create($pageRenderer, $profileResolver, $siteSettings, $botExclusions);
+        try {
+            $armoryCharacterHandler = ArmoryWiring::create(
+                $pageRenderer,
+                $charactersPdo,
+                ConnectionFactory::createAcoreWorldConnection(),
+                $profileResolver,
+                $siteSettings,
+                $botExclusions,
+            );
+        } catch (Throwable $armoryException) {
+            error_log('nadeshiko-cms: armory unavailable: ' . $armoryException::class);
+        }
 
         if (trim($envValue('SOAP_ENDPOINT')) !== '') {
             $toolAuditRepository = new PdoToolAuditRepository($cmsPdo);
