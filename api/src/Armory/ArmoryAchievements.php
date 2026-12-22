@@ -85,6 +85,15 @@ final class ArmoryAchievements
         }
         usort($categories, static fn (array $a, array $b): int => $b['earned'] <=> $a['earned']);
 
+        $earnedTotal = array_sum(array_column($totals, 'earned'));
+        $countTotal = array_sum(array_column($totals, 'total'));
+        array_unshift($categories, [
+            'name' => 'Overall',
+            'earned' => $earnedTotal,
+            'total' => $countTotal,
+            'percent' => (int) round($earnedTotal * 100 / max(1, $countTotal)),
+        ]);
+
         return [
             'achievements' => $achievements,
             'categories' => $categories,
