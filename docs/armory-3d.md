@@ -1,0 +1,105 @@
+# Armory 3D viewer
+
+The armory character page shows a 3D model of the character with its equipped gear. The model is rendered by [wotlk-viewer](https://github.com/r-o-b-o-t-o/wotlk-viewer) (MIT, three.js) reading assets from a 3.3.5a client - no third-party model CDN is involved.
+
+## How the pieces fit
+
+- **The page** (`templates/armory/armory-character.twig`) renders a `#model` container carrying `data-base` (the data server URL) and `data-appearance` (race, gender, skin, hair, equipped items as JSON).
+- **The bundle** (`public/assets/js/wotlk-armory.js`) is built from `frontend/wotlk-armory/src/entry.ts` against `@roboto_/wotlk-viewer-core`.
+- **The data server** (`@roboto_/wotlk-viewer-server`) serves the extracted client files over HTTP.
+- **The CMS setting** `ARMORY_MODEL_BASE` (environment variable) tells the page where the data server lives. In `local` or `dev` it defaults to `http://127.0.0.1:8090`; in production it must be set, and without it the page renders without the model.
+- **The content security policy** allows the data server origin: it derives it from `ARMORY_MODEL_BASE`, and in `local` or `dev` falls back to the loopback server.
+
+## 1. Extract the client data (once per machine)
+
+You need a 3.3.5a client and Node.js 20 or newer. In PowerShell:
+
+```powershell
+npx --yes --package @roboto_/wotlk-viewer-server wotlk-viewer-extract --client "C:\World of Warcraft" --out "$env:TEMP\wow-client" --clean
+```
+
+This reads every MPQ archive and writes the whole client tree - about 18 GB and 199,000 files, so it takes a while.
+
+### Pruning
+
+The viewer only reads a fraction of that. Measured on a full extraction:
+
+- Keep `CHARACTER` (362 MB), `ITEM` (1019 MB), `Environments` (70 MB - the character-creation backdrops) and `DBFilesClient` (inside `enUS`).
+- Drop `World` (7.6 GB), `sound` (4.5 GB), the rest of `enUS`, `Creature`, `Dungeons`, `TILESET`, `XTextures`.
+- Inside `Textures`, drop `BakedNpcTextures`, `Minimap` and `GuildEmblems`; player and item textures live in their own folders.
+
+A pruned tree is roughly 1.5-2 GB. Prune conservatively - anything the viewer misses shows up as a missing texture, which is easy to spot and copy back.
+
+## 2. Run the data server
+
+```powershell
+$env:WOW_CLIENT_DIR = "$env:TEMP\wow-client"
+$env:PORT = "8090"
+npx --yes --package @roboto_/wotlk-viewer-server wotlk-viewer-server
+```
+
+The server reads `WOW_CLIENT_DIR` and `PORT`, and resolves client paths case-insensitively, so the extracted tree's mixed-case folder names just work. Run `--help` on the extract command for its flags.
+
+## 3. Point the CMS at it
+
+In `api/.env`:
+
+```dotenv
+ARMORY_MODEL_BASE=http://127.0.0.1:8090
+```
+
+Reload `/armory/character/{guid}`. The character stands in the Night Elf creation scene, and a left-drag turns it.
+
+## 4. Rebuild the viewer bundle
+
+After changing `frontend/wotlk-armory/src/entry.ts`:
+
+```powershell
+cd frontend/wotlk-armory
+npm install
+npm run build
+```
+
+The bundle is written to `public/assets/js/wotlk-armory.js`.
+
+## Production
+
+The client data must live on the deployment server (a volume), and the data server runs as a Compose sidecar beside the CMS:
+
+```yaml
+modelviewer:
+    image: node:22-alpine
+    command: npx --yes --package @roboto_/wotlk-viewer-server@1.1.2 wotlk-viewer-server
+    environment:
+        WOW_CLIENT_DIR: /data
+        PORT: "8090"
+    volumes:
+        - wow-client-data:/data:ro
+    restart: unless-stopped
+```
+
+Caddy then exposes it under the CMS hostname:
+
+```caddyfile
+handle_path /modelviewer/* {
+    reverse_proxy modelviewer:8090
+}
+```
+
+Set `ARMORY_MODEL_BASE=https://<cms-host>/modelviewer`; the content security policy reads the same value, so no CSP edit is needed.
+
+The extracted data is Blizzard's copyrighted art. Never commit it to the repository, and keep it off accounts the realm or website depend on - see the client hosting policy.
+
+## Local development database
+
+The armory reads `item_template` from the world database. The development MariaDB already grants `wow_cms_dev` access to `acore_world_test` (`docker/db/init/01-create-test-databases.sql`), so set `DB_ACORE_WORLD_NAME=acore_world_test` and import that table from a world dump - no world data ships with the repository:
+
+```powershell
+docker exec -i nadeshiko-cms-db-1 mariadb -uwow_cms_dev -pdev-only-change-me acore_world_test < item_template.sql
+```
+
+Without world data the armory still renders, but item icons and tooltips are empty.
+
+## DBC exports
+
+`api/resources/armory/dbc` holds only the DBC tables the armory reads, exported from the client as CSV. `Spell_armory.csv` is the Spell table trimmed to the ten columns the armory uses (id, name, description, icon and the first three effect values): the full 234-column export made every talent page scan 26 MB per lookup. Re-export it with the same columns if a future feature needs more spell fields.

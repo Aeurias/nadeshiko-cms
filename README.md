@@ -15,17 +15,30 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 
 ![Home page](docs/screenshots/home.webp)
 
-| Sign in page | Connect page |
+| Sign in page | Live Map page |
 | --- | --- |
-| ![Sign in page](docs/screenshots/login.webp) | ![Connect page](docs/screenshots/connect.webp) |
+| ![Sign in page](docs/screenshots/login.webp) | ![Live Map page](docs/screenshots/live-map.png) |
+
+| Character page | Talents page |
+| --- | --- |
+| ![Character page](docs/screenshots/armory-character.png) | ![Talents page](docs/screenshots/armory-talents.png) |
+
+<details>
+<summary>More pages</summary>
 
 | Status page | Changelog page |
 | --- | --- |
 | ![Status page](docs/screenshots/status.webp) | ![Changelog page](docs/screenshots/changelog.webp) |
 
-| Live Map page | Admin settings |
+| Connect page | Privacy notice |
 | --- | --- |
-| ![Live Map page](docs/screenshots/live-map.png) | ![Admin settings](docs/screenshots/admin-settings.webp) |
+| ![Connect page](docs/screenshots/connect.webp) | ![Privacy notice](docs/screenshots/privacy.webp) |
+
+| Achievements page | Guild roster |
+| --- | --- |
+| ![Achievements page](docs/screenshots/armory-achievements.png) | ![Guild roster](docs/screenshots/armory-guild.png) |
+
+</details>
 
 <details>
 <summary>Player area</summary>
@@ -38,7 +51,9 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 | --- | --- |
 | ![Characters page](docs/screenshots/profile-characters.webp) | ![Player tools page](docs/screenshots/tools.webp) |
 
-![Leaderboards page](docs/screenshots/boards.webp)
+| Leaderboards page |
+| --- |
+| ![Leaderboards page](docs/screenshots/boards.webp) |
 
 </details>
 
@@ -102,6 +117,7 @@ The local stack uses synthetic fixtures and needs no game database dumps. See [G
 - [Operations](docs/operations.md): upgrades, backups, restores, retention and secret rotation.
 - [Administrator guide](docs/admin-guide.md) and [Player guide](docs/player-guide.md): what each side can do.
 - [Architecture](docs/architecture.md), [Security](docs/security.md), [Tools and SOAP](docs/tools.md) and [Integrations](docs/integrations.md): how it works.
+- [Armory 3D viewer](docs/armory-3d.md): client data extraction, the model data server and the viewer bundle.
 - [Development](docs/development.md), [Extending](docs/extending.md) and [Licensing](docs/licensing.md): contributing, themes, modules and licence terms.
 - [Troubleshooting](docs/troubleshooting.md), [FAQ](docs/faq.md) and [Planned features](docs/planned.md): help and scope.
 

@@ -31,6 +31,7 @@ Notes:
 - `realm.realmlist_host` is stored but `/connect` reads `REALMLIST_HOST` from the environment.
 - The online player count toggle also shows or hides the bot-excluded online player names list (up to 48 names, with race, class and zone) on the home and status pages.
 - Page toggles hide `connect`, `announcements`, `changelog`, `armory`, `boards`, `tools` and `map` with a 404. The status page always stays on. Header links are toggled separately under Header links, where dragging a row reorders them.
+- Sign-in switches decide who can open the Armory, the Guild roster and the Live Map: off means anyone, on means a signed-in visitor only.
 - `map.show_on_status` embeds the Live Map under the online list on the realm status page.
 - `home.changelog_display` controls the home page changelog: `full` shows date, type, title and description, `title` shows only titles and `hidden` removes the section.
 - `session.idle_seconds` and `session.absolute_seconds` override the defaults (1800 and 7200 seconds). Remember me uses a fixed 31536000-second absolute cap.
