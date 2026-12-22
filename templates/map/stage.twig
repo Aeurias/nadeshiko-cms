@@ -39,10 +39,10 @@
              aria-label="{{ layer.name }} map with {{ layer.markers|length }} markers">
             {% for marker in layer.markers %}
                 {% set names = marker.names|join(', ') %}
-                <span class="cms-map__marker{{ marker.alliance > 0 and marker.horde > 0 ? ' cms-map__marker--mixed' : (marker.horde > 0 ? ' cms-map__marker--horde' : ' cms-map__marker--alliance') }}"
-                      style="left: {{ (marker.x / 966 * 100)|round(2) }}%; top: {{ (marker.y / 732 * 100)|round(2) }}%"
-                      tabindex="0"
-                      aria-label="{{ names }}">
+                <a class="cms-map__marker{{ marker.alliance > 0 and marker.horde > 0 ? ' cms-map__marker--mixed' : (marker.horde > 0 ? ' cms-map__marker--horde' : ' cms-map__marker--alliance') }}"
+                   href="/armory/character/{{ marker.players|first.guid }}"
+                   style="left: {{ (marker.x / 966 * 100)|round(2) }}%; top: {{ (marker.y / 732 * 100)|round(2) }}%"
+                   aria-label="{{ names }} - open the armory page">
                     <span class="cms-map__tip">
                         {% for player in marker.players %}
                             <span class="cms-map__tip-player">
@@ -51,7 +51,7 @@
                             </span>
                         {% endfor %}
                     </span>
-                </span>
+                </a>
             {% endfor %}
         </div>
         <figcaption class="cms-map__caption">{{ layer.name }}</figcaption>

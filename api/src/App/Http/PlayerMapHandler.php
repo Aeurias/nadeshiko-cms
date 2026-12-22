@@ -36,11 +36,16 @@ final class PlayerMapHandler
         private readonly OnlinePlayerList $players = new OnlinePlayerList(),
         private readonly ?SiteSettingsService $settings = null,
         private readonly PlayerMapMarkers $markers = new PlayerMapMarkers(),
+        private readonly ?ProfileSessionResolver $resolver = null,
     ) {
     }
 
     public function show(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
+        if (!$this->isVisible($request)) {
+            return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
+        }
+
         $data = ['layers' => [], 'instances' => [], 'online_total' => 0];
 
         if ($this->characters !== null && $this->showOnlinePlayers()) {
@@ -53,6 +58,25 @@ final class PlayerMapHandler
         }
 
         return $this->pages->renderPublicPage($request, $response, 'map.twig', $data);
+    }
+
+    private function isVisible(ServerRequestInterface $request): bool
+    {
+        return $this->visibility() === 'public'
+            || $this->resolver?->resolve($request) !== null;
+    }
+
+    private function visibility(): string
+    {
+        if ($this->settings === null) {
+            return 'public';
+        }
+
+        try {
+            return $this->settings->getPlain('map.visibility', 'public') === 'signed_in' ? 'signed_in' : 'public';
+        } catch (Throwable) {
+            return 'public';
+        }
     }
 
     private function showOnlinePlayers(): bool

@@ -106,6 +106,7 @@ final class HomeHandlerTest extends TestCase
         self::assertSame(48, $templates[0]['data']['online_limit']);
         self::assertSame(
             [[
+                'guid' => 1,
                 'name' => 'Thrall',
                 'level' => 60,
                 'class_id' => 1,

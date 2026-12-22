@@ -26,6 +26,7 @@ use App\App\Wiring\AdminOpsHandlerWiring;
 use App\App\Wiring\AdminSettingsHandlerWiring;
 use App\App\Wiring\AnnouncementsHandlerWiring;
 use App\App\Wiring\ArmoryHandlerWiring;
+use App\App\Wiring\ArmoryWiring;
 use App\App\Wiring\AuditViewerHandlerWiring;
 use App\App\Wiring\AuthFlowHandlerWiring;
 use App\App\Wiring\AuthHandlersWiring;
@@ -453,6 +454,7 @@ try {
 
     $characterRepository = null;
     $characterDumpTool = null;
+    $armoryCharacterHandler = null;
     if ($charactersPdo !== null) {
         $characterRepository = new PdoCharacterRepository($charactersPdo);
         $botExclusions = new BotExclusionService(new PdoBotExclusionRepository($cmsPdo));
@@ -469,6 +471,7 @@ try {
         $characterDetailHandler = $armoryWiring->characterDetail();
         $guildViewerHandler = $armoryWiring->guildViewer();
         $armorySearchHandler = $armoryWiring->search();
+        $armoryCharacterHandler = ArmoryWiring::create($pageRenderer, $profileResolver, $siteSettings, $botExclusions);
 
         if (trim($envValue('SOAP_ENDPOINT')) !== '') {
             $toolAuditRepository = new PdoToolAuditRepository($cmsPdo);
@@ -521,6 +524,7 @@ try {
         $characterRepository,
         $onlinePlayers,
         $siteSettings,
+        resolver: $profileResolver,
     );
 
     $publicPages = new PublicPageHandlerWiring(
@@ -620,7 +624,7 @@ try {
     $handlers = null;
     $profileSessions = $profileStepUp = $profileCharacters = $securityActivity = $claimHandler = null;
     $oauthHandler = $passwordChangeHandler = $emailChangeHandler = null;
-    $characterDetailHandler = $guildViewerHandler = $armorySearchHandler = null;
+    $characterDetailHandler = $guildViewerHandler = $armorySearchHandler = $armoryCharacterHandler = null;
     $playerToolsHandler = $healthHandler = $privacyHandler = $licenceHandler = null;
     $passkeyHandler = $announcementsHandler = null;
     $auditViewerHandler = $adminSettingsHandler = $adminOpsHandler = null;
@@ -647,6 +651,7 @@ Routes::register($app, $handlers, new RouteHandlers(
     characterDetail: $characterDetailHandler,
     guildViewer: $guildViewerHandler,
     armorySearch: $armorySearchHandler,
+    armoryCharacter: $armoryCharacterHandler,
     playerTools: $playerToolsHandler,
     health: $healthHandler,
     privacy: $privacyHandler,

@@ -1,0 +1,33 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    One equipment slot: inventory frame, item icon, quality border
+    and the WoW-style item tooltip on hover or focus.
+#}
+{% set item = equipmentBySlot[slot]|default(null) %}
+{% set side = slot in [0, 1, 2, 14, 4, 3, 18, 8] ? 'left' : (slot in [15, 16, 17] ? 'bottom' : 'right') %}
+<div class="cms-armory__slot cms-armory__slot--{{ side }}">
+    {% if item %}
+        <a class="cms-armory__slot-link" href="https://www.wowhead.com/wotlk/item={{ item.itemEntry }}" target="_blank" rel="nofollow">
+            {% if item.icon is not empty %}
+                <img class="cms-armory__slot-icon" src="{{ iconBase }}/medium/{{ item.icon }}.jpg" alt="" loading="lazy" width="44" height="44">
+            {% endif %}
+            <span class="cms-armory__slot-border q{{ item.quality }}"></span>
+        </a>
+        {% if item.tooltip %}
+            <div class="cms-armory__tooltip" role="tooltip">
+                <div class="cms-armory__tooltip-name q{{ item.tooltip.quality }}">{{ item.tooltip.name }}</div>
+                {% for line in item.tooltip.lines %}
+                    <div class="cms-armory__tooltip-line is-{{ line.kind }}">
+                        <span>{{ line.text }}</span>
+                        {% if line.right is defined and line.right is not empty %}<span>{{ line.right }}</span>{% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% else %}
+        <span class="cms-armory__slot-empty"></span>
+    {% endif %}
+</div>

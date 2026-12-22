@@ -1,0 +1,108 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Armory character sheet at /armory/character/{guid}: equipment
+    grid around the 3D model.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - {{ name }}{% endblock %}
+
+{% block head_extra %}
+    <link rel="stylesheet" href="/assets/css/armory-house.css">
+    <script src="/assets/js/armory-icons.js" defer></script>
+{% endblock %}
+
+{% block content %}
+    <div class="cms-armory">
+        {% include 'armory/partials/character-header.twig' %}
+
+        <div class="cms-armory__sheet">
+            <div class="cms-armory__slots cms-armory__slots--left">
+                {% for slot in [0, 1, 2, 14, 4, 3, 18, 8] %}
+                    {% include 'armory/partials/equipment-slot.twig' with {slot: slot} %}
+                {% endfor %}
+            </div>
+
+            {% if viewer %}
+                <div class="cms-armory__model" id="model"
+                     data-base="{{ viewer.base }}"
+                     data-appearance="{{ viewer.appearance|json_encode }}"></div>
+            {% endif %}
+
+            <div class="cms-armory__slots cms-armory__slots--right">
+                {% for slot in [9, 5, 6, 7, 10, 11, 12, 13] %}
+                    {% include 'armory/partials/equipment-slot.twig' with {slot: slot} %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="cms-armory__slots cms-armory__slots--bottom">
+            {% for slot in [15, 16, 17] %}
+                {% include 'armory/partials/equipment-slot.twig' with {slot: slot} %}
+            {% endfor %}
+        </div>
+        {% if stats %}
+            <section class="cms-armory__stats" aria-label="Character stats">
+                <div class="cms-armory__stats-tabs">
+                    {% for group in [{'key': 'base', 'label': 'Base'}, {'key': 'melee', 'label': 'Melee'}, {'key': 'ranged', 'label': 'Ranged'}, {'key': 'spell', 'label': 'Spell'}, {'key': 'defence', 'label': 'Defence'}] %}
+                        <button type="button" class="cms-armory__spec{{ loop.first ? ' is-active' : '' }}" data-stat="{{ group.key }}">{{ group.label }}</button>
+                    {% endfor %}
+                </div>
+                {% set statGroups = {
+                    base: [
+                        {'label': 'Strength', 'value': stats.strength, 'pct': false},
+                        {'label': 'Agility', 'value': stats.agility, 'pct': false},
+                        {'label': 'Stamina', 'value': stats.stamina, 'pct': false},
+                        {'label': 'Intellect', 'value': stats.intellect, 'pct': false},
+                        {'label': 'Spirit', 'value': stats.spirit, 'pct': false},
+                        {'label': 'Health', 'value': stats.maxhealth, 'pct': false},
+                        {'label': 'Armor', 'value': stats.armor, 'pct': false}
+                    ],
+                    melee: [
+                        {'label': 'Attack power', 'value': stats.attackPower, 'pct': false},
+                        {'label': 'Crit', 'value': stats.critPct, 'pct': true}
+                    ],
+                    ranged: [
+                        {'label': 'Ranged attack power', 'value': stats.rangedAttackPower, 'pct': false},
+                        {'label': 'Ranged crit', 'value': stats.rangedCritPct, 'pct': true}
+                    ],
+                    spell: [
+                        {'label': 'Spell power', 'value': stats.spellPower, 'pct': false},
+                        {'label': 'Spell crit', 'value': stats.spellCritPct, 'pct': true}
+                    ],
+                    defence: [
+                        {'label': 'Dodge', 'value': stats.dodgePct, 'pct': true},
+                        {'label': 'Parry', 'value': stats.parryPct, 'pct': true},
+                        {'label': 'Block', 'value': stats.blockPct, 'pct': true},
+                        {'label': 'Resilience', 'value': stats.resilience, 'pct': false},
+                        {'label': 'Holy resistance', 'value': stats.resHoly, 'pct': false},
+                        {'label': 'Fire resistance', 'value': stats.resFire, 'pct': false},
+                        {'label': 'Nature resistance', 'value': stats.resNature, 'pct': false},
+                        {'label': 'Frost resistance', 'value': stats.resFrost, 'pct': false},
+                        {'label': 'Shadow resistance', 'value': stats.resShadow, 'pct': false},
+                        {'label': 'Arcane resistance', 'value': stats.resArcane, 'pct': false}
+                    ]
+                } %}
+                {% for key, rows in statGroups %}
+                    <div class="cms-armory__stats-panel{{ not loop.first ? ' is-hidden' : '' }}" data-stat-panel="{{ key }}">
+                        <dl class="cms-armory__stats-list">
+                            {% for row in rows %}
+                                <div class="cms-armory__stats-row">
+                                    <dt>{{ row.label }}</dt>
+                                    <dd>{{ row.pct ? row.value|number_format(1) ~ '%' : row.value|number_format(0) }}</dd>
+                                </div>
+                            {% endfor %}
+                        </dl>
+                    </div>
+                {% endfor %}
+            </section>
+        {% endif %}
+        <script src="/assets/js/armory-stats.js" defer></script>
+        {% if viewer %}
+            <script src="{{ viewer.script }}" defer></script>
+        {% endif %}
+    </div>
+{% endblock %}

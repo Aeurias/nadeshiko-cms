@@ -1,0 +1,42 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Armory character achievements at /armory/character/{guid}/achievements.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - {{ name }} - Achievements{% endblock %}
+
+{% block head_extra %}
+    <link rel="stylesheet" href="/assets/css/armory-house.css">
+    <script src="/assets/js/armory-icons.js" defer></script>
+{% endblock %}
+
+{% block content %}
+    <div class="cms-armory">
+        {% include 'armory/partials/character-header.twig' %}
+
+        <h2 class="cms-armory__section-title">{{ achievements|length }} achievements &middot; {{ pointsTotal }} points</h2>
+
+        {% if achievements is empty %}
+            <p class="cms-armory__muted">No achievements earned.</p>
+        {% else %}
+            <ul class="cms-armory__achievements">
+                {% for achievement in achievements %}
+                    <li class="cms-armory__achievement">
+                        {% if achievement.icon is not empty %}
+                            <img class="cms-armory__achievement-icon" src="{{ iconBase }}/medium/{{ achievement.icon }}.jpg" alt="" width="32" height="32" loading="lazy">
+                        {% endif %}
+                        <div class="cms-armory__achievement-body">
+                            <span class="cms-armory__achievement-title">{{ achievement.title }}</span>
+                            <span class="cms-armory__achievement-desc">{{ achievement.description }}</span>
+                        </div>
+                        <span class="cms-armory__achievement-points">{{ achievement.points }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}

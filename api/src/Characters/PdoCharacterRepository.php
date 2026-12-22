@@ -115,7 +115,7 @@ final class PdoCharacterRepository implements CharacterRepositoryInterface
             . ' FROM guild_member gm'
             . ' JOIN characters c ON c.guid = gm.guid'
             . ' WHERE gm.guildid = ?'
-            . ' ORDER BY c.level DESC, c.name ASC LIMIT ?',
+            . ' ORDER BY gm.rank ASC, c.level DESC, c.name ASC LIMIT ?',
         );
         $statement->bindValue(1, $guildId, PDO::PARAM_INT);
         $statement->bindValue(2, self::GUILD_ROSTER_LIMIT, PDO::PARAM_INT);

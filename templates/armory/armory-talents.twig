@@ -1,0 +1,98 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Armory character talents at /armory/character/{guid}/talents.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - {{ name }} - Talents{% endblock %}
+
+{% block head_extra %}
+    <link rel="stylesheet" href="/assets/css/armory-house.css">
+{% endblock %}
+
+{% block content %}
+    <div class="cms-armory">
+        {% include 'armory/partials/character-header.twig' %}
+
+        <div class="cms-armory__specs">
+            <button type="button" class="cms-armory__spec is-active" data-spec="0">Primary specialization</button>
+            <button type="button" class="cms-armory__spec" data-spec="1">Secondary specialization</button>
+        </div>
+
+        {% for spec in [0, 1] %}
+            <div class="cms-armory__spec-panel{{ spec == 0 ? '' : ' is-hidden' }}" data-spec-panel="{{ spec }}">
+                <div class="cms-armory__trees">
+                    {% for tree in talentSpecs[spec] %}
+                        <section class="cms-armory__tree">
+                            <header class="cms-armory__tree-head">
+                                {% if tree.icon is not empty %}
+                                    <img class="cms-armory__tree-icon" src="{{ iconBase }}/medium/{{ tree.icon }}.jpg" alt="" width="24" height="24">
+                                {% endif %}
+                                <h2 class="cms-armory__tree-name">{{ tree.name }}</h2>
+                                <span class="cms-armory__tree-points">{{ tree.points }}</span>
+                            </header>
+                            <div class="cms-armory__tree-cols">
+                                {% for column in [0, 1, 2, 3] %}
+                                    <div class="cms-armory__tree-col">
+                                        {% for talent in tree.talents %}
+                                            {% if talent.column == column %}
+                                                <span class="cms-armory__talent-wrap">
+                                                <a class="cms-armory__talent{{ talent.rank == 0 ? ' is-empty' : (talent.rank == talent.maxRank ? ' is-full' : ' is-partial') }}"
+                                                   href="https://www.wowhead.com/wotlk/spell={{ talent.spell }}"
+                                                   target="_blank" rel="nofollow"
+                                                   style="{% if talent.icon is not empty %}background-image: url('{{ iconBase }}/medium/{{ talent.icon }}.jpg'){% endif %}"
+                                                   aria-label="{{ talent.tooltip.name ?? 'Talent' }} rank {{ talent.rank }} of {{ talent.maxRank }}"
+                                                  >
+                                                    {% if talent.rank > 0 %}
+                                                        <span class="cms-armory__talent-rank">{{ talent.rank }}/{{ talent.maxRank }}</span>
+                                                    {% endif %}
+                                                </a>
+                                                     {% if talent.tooltip %}
+                                                         <span class="cms-armory__tooltip">
+                                                             <span class="cms-armory__tooltip-name">{{ talent.tooltip.name }}</span>
+                                                             <span class="cms-armory__tooltip-line is-muted">Talent</span>
+                                                             {% if talent.rank > 0 %}
+                                                                 <span class="cms-armory__tooltip-line is-muted">{{ talent.tooltip.rank }}</span>
+                                                             {% endif %}
+                                                             {% if talent.tooltip.description is not empty %}
+                                                                 <span class="cms-armory__tooltip-line is-plain">{{ talent.tooltip.description }}</span>
+                                                             {% endif %}
+                                                         </span>
+                                                     {% endif %}
+                                                </span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </section>
+                    {% endfor %}
+                </div>
+
+                <section class="cms-armory__glyphs">
+                    <h2 class="cms-armory__glyphs-title">Glyphs</h2>
+                    {% if glyphSpells[spec] is empty %}
+                        <p class="cms-armory__muted">No glyphs.</p>
+                    {% else %}
+                        <ul class="cms-armory__glyph-list">
+                            {% for glyph in glyphSpells[spec] %}
+                                <li>
+                                    <a class="cms-armory__glyph" href="https://www.wowhead.com/wotlk/spell={{ glyph.id }}" target="_blank" rel="nofollow">
+                                        {% if glyph.icon is not empty %}
+                                            <img class="cms-armory__glyph-icon" src="{{ iconBase }}/medium/{{ glyph.icon }}.jpg" alt="" width="32" height="32" loading="lazy">
+                                        {% endif %}
+                                        <span>{{ glyph.name }}</span>
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </section>
+            </div>
+        {% endfor %}
+    </div>
+    <script src="/assets/js/armory-specs.js" defer></script>
+{% endblock %}

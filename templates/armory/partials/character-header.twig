@@ -1,0 +1,30 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Shared armory character header: section tabs and identity.
+#}
+<div class="cms-armory__head">
+    <nav class="cms-armory__tabs" aria-label="Character sections">
+        {% for tab in [
+            {'key': 'character', 'label': 'Character', 'href': '/armory/character/' ~ guid},
+            {'key': 'talents', 'label': 'Talents', 'href': '/armory/character/' ~ guid ~ '/talents'},
+            {'key': 'achievements', 'label': 'Achievements', 'href': '/armory/character/' ~ guid ~ '/achievements'}
+        ] %}
+            <a class="ui-button cms-armory__tab{{ tab.key == activeTab ? ' is-active' : '' }}"
+               href="{{ tab.href }}"
+               {% if tab.key == activeTab %}aria-current="page"{% endif %}>{{ tab.label }}</a>
+        {% endfor %}
+    </nav>
+
+    <h1 class="cms-armory__name">{{ name }}</h1>
+    {% if guild is not empty and guildId is not null %}
+        <a class="cms-armory__guild" href="/armory/guild/{{ guildId }}">&lt;{{ guild }}&gt;</a>
+    {% endif %}
+    <p class="cms-armory__identity">
+        <span class="cms-armory__level">Level {{ level }}</span>
+        <span>{{ race }}</span>
+        <span>{{ class }}</span>
+    </p>
+</div>

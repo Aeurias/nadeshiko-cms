@@ -110,6 +110,7 @@ final class StatusPageHandlerTest extends TestCase
         self::assertSame(OnlinePlayerList::ONLINE_LIMIT, $templates[0]['data']['online_limit']);
         self::assertSame(
             [[
+                'guid' => 1,
                 'name' => 'Thrall',
                 'level' => 60,
                 'class_id' => 1,

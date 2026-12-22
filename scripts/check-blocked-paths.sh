@@ -39,10 +39,17 @@ for path in "${files[@]}"; do
             ;;
     esac
     if [ -z "$reason" ]; then
-        size=$(wc -c < "$path")
-        if [ "$size" -gt "$max_bytes" ]; then
-            reason="file larger than 2 MB ($size bytes)"
-        fi
+        case "$path" in
+            # The armory's DBC exports are large plain-text game tables
+            # that ship with the engine on purpose (see docs/armory-3d.md).
+            api/resources/armory/dbc/*.csv) ;;
+            *)
+                size=$(wc -c < "$path")
+                if [ "$size" -gt "$max_bytes" ]; then
+                    reason="file larger than 2 MB ($size bytes)"
+                fi
+                ;;
+        esac
     fi
     if [ -n "$reason" ]; then
         printf 'blocked: %s (%s)\n' "$path" "$reason" >&2

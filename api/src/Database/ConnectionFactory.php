@@ -65,6 +65,18 @@ final class ConnectionFactory
         );
     }
 
+    public static function createAcoreWorldConnection(): PDO
+    {
+        return self::createConnection(
+            ['DB_ACORE_WORLD_HOST', 'DB_ACORE_CHARACTERS_HOST', 'DB_CMS_HOST', 'DB_INDEXES_HOST'],
+            ['DB_ACORE_WORLD_PORT', 'DB_ACORE_CHARACTERS_PORT', 'DB_CMS_PORT', 'DB_INDEXES_PORT'],
+            ['DB_ACORE_WORLD_NAME'],
+            ['DB_ACORE_WORLD_USER', 'DB_ACORE_CHARACTERS_USER', 'DB_CMS_USER', 'DB_INDEXES_USER'],
+            ['DB_ACORE_WORLD_PASS', 'DB_ACORE_WORLD_PASSWORD', 'DB_ACORE_CHARACTERS_PASS', 'DB_CMS_PASS', 'DB_INDEXES_PASSWORD'],
+            'acore_world database',
+        );
+    }
+
     /**
      * @param list<string> $hostNames
      * @param list<string> $portNames

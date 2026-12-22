@@ -944,16 +944,19 @@
  * Back control at the top-left of a sub-page card, matching the tools
  * pages: arrow icon plus label, muted until hovered.
  */
-.cms-auth-card .cms-back {
+.cms-back {
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.cms-auth-card .cms-back {
     margin: 0 0 16px;
     color: var(--text-muted);
     font-size: 13px;
     font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
 }
 
 /* A card that opens with the back control needs less top padding so

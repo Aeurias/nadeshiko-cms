@@ -170,6 +170,22 @@
                                 <span class="cms-admin-switch__track" aria-hidden="true"></span>
                             </label>
 
+                            <p class="cms-admin-hint">Sign-in requirements: a checked switch lets only signed-in visitors open that page.</p>
+
+                            {% for gate in [
+                                { key: 'armory', name: 'Armory requires sign-in', field: armory_requires_login },
+                                { key: 'guild', name: 'Guild roster requires sign-in', field: guild_requires_login },
+                                { key: 'map', name: 'Live Map requires sign-in', field: map_requires_login }
+                            ] %}
+                                <label class="cms-admin-switch" for="{{ gate.key }}_requires_login">
+                                    <span class="cms-admin-switch__text">
+                                        <span class="cms-admin-switch__label">{{ gate.name }}</span>
+                                    </span>
+                                    <input class="cms-admin-switch__input" id="{{ gate.key }}_requires_login" name="{{ gate.key }}_requires_login" type="checkbox" value="1"{% if gate.field ?? false %} checked{% endif %}>
+                                    <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                                </label>
+                            {% endfor %}
+
                             <label class="cms-admin-switch" for="map_show_on_status">
                                 <span class="cms-admin-switch__text">
                                     <span class="cms-admin-switch__label">Live Map on the realm status page</span>

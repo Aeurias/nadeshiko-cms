@@ -26,48 +26,15 @@ use Psr\Http\Message\ServerRequestInterface;
  * Visibility comes from the 'armory.visibility' plain setting:
  * 'public' needs no session, while 'signed_in' (the default when
  * the setting is absent or no settings service is wired) and
- * 'allowlist' (treated as signed-in for v1) need a live session.
+ * 'allowlist' (treated as signed-in for v1) need a live session,
+ * set per page with the armory.guild_visibility admin setting.
  * Bot-excluded members are filtered out before rendering in
  * every mode, and a guild with no visible members answers 404.
  * The class and race name maps duplicate ProfileCharactersHandler
- * until the parent dedupe follow-up extracts a shared table. The
- * repository has no guild name method yet, so the heading uses
- * the guild id only.
+ * until the parent dedupe follow-up extracts a shared table.
  */
 final class GuildViewerHandler
 {
-    /**
-     * @var array<int, string>
-     */
-    private const array CLASS_NAMES = [
-        1 => 'Warrior',
-        2 => 'Paladin',
-        3 => 'Hunter',
-        4 => 'Rogue',
-        5 => 'Priest',
-        6 => 'Death Knight',
-        7 => 'Shaman',
-        8 => 'Mage',
-        9 => 'Warlock',
-        11 => 'Druid',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array RACE_NAMES = [
-        1 => 'Human',
-        2 => 'Orc',
-        3 => 'Dwarf',
-        4 => 'Night Elf',
-        5 => 'Undead',
-        6 => 'Tauren',
-        7 => 'Gnome',
-        8 => 'Troll',
-        10 => 'Blood Elf',
-        11 => 'Draenei',
-    ];
-
     public function __construct(
         private readonly ProfileSessionResolver $resolver,
         private readonly CharacterRepositoryInterface $characters,
@@ -75,6 +42,7 @@ final class GuildViewerHandler
         private readonly AuthPageRenderer $pages,
         private readonly ?SiteSettingsService $settings = null,
         private readonly ?LeaderboardRepositoryInterface $boards = null,
+        private readonly OnlinePlayerList $players = new OnlinePlayerList(),
     ) {
     }
 
@@ -89,21 +57,19 @@ final class GuildViewerHandler
             return HttpSupport::jsonResponse($response, 404, ['error' => 'guild_not_found']);
         }
 
-        $memberMaps = [];
+        $details = [];
         foreach ($members as $member) {
-            $memberMaps[] = [
-                'guid' => $member->guid,
-                'name' => $member->name,
-                'level' => $member->level,
-                'class_name' => self::CLASS_NAMES[$member->classId] ?? 'Unknown',
-                'race_name' => self::RACE_NAMES[$member->raceId] ?? 'Unknown',
-                'online' => $member->online,
-                'guild_rank' => $member->guildRank,
-            ];
+            $details[$member->guid] = ['online' => $member->online, 'guild_rank' => $member->guildRank];
+        }
+
+        $memberMaps = [];
+        foreach ($this->players->players($members) as $player) {
+            $memberMaps[] = $player + ($details[$player['guid']] ?? ['online' => false, 'guild_rank' => null]);
         }
 
         return $this->pages->renderPublicPage($request, $response, 'armory/guild.twig', [
             'guild_id' => $guildId,
+            'guild_name' => $this->characters->guildNamesByIds([$guildId])[$guildId] ?? null,
             'members' => $memberMaps,
             'guild_depth' => $this->guildDepth($guildId),
         ]);
@@ -154,7 +120,7 @@ final class GuildViewerHandler
             return 'signed_in';
         }
 
-        $visibility = $this->settings->getPlain('armory.visibility', 'signed_in');
+        $visibility = $this->settings->armoryGuildVisibility();
 
         return $visibility === 'public' ? 'public' : 'signed_in';
     }

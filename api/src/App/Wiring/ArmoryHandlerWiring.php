@@ -15,6 +15,7 @@ use App\App\Http\AuthPageRenderer;
 use App\App\Http\CharacterDetailHandler;
 use App\App\Http\GuildViewerHandler;
 use App\App\Http\HttpSupport;
+use App\App\Http\OnlinePlayerList;
 use App\App\Http\ProfileSessionResolver;
 use App\Characters\BotExclusionService;
 use App\Characters\CharacterRepositoryInterface;
@@ -54,6 +55,7 @@ final readonly class ArmoryHandlerWiring
             $this->pages,
             $this->settings,
             $this->boards,
+            new OnlinePlayerList(),
         );
     }
 
