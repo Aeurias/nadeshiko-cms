@@ -38,6 +38,11 @@ final class ArmoryCharacterQueriesIntegrationTest extends TestCase
 
         $this->characters = ConnectionFactory::createAcoreCharactersConnection();
         $this->world = ConnectionFactory::createAcoreWorldConnection();
+        try {
+            $this->world->query('SELECT 1');
+        } catch (\Throwable $error) {
+            self::markTestSkipped('The world database is not reachable here: ' . $error::class);
+        }
 
         $this->characters->exec('DROP TEMPORARY TABLE IF EXISTS character_inventory');
         $this->characters->exec('DROP TEMPORARY TABLE IF EXISTS item_instance');
