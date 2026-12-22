@@ -654,10 +654,16 @@
     background: var(--accent);
 }
 
-.cms-armory__achievement-category {
-    margin-left: 0.5rem;
+.cms-armory__achievement-sep {
+    margin: 0 0.25rem;
     color: var(--text-muted);
-    font-size: 0.75rem;
+    opacity: 0.6;
+}
+
+.cms-armory__achievement-category {
+    color: var(--text-muted);
+    font-size: 0.6875rem;
+    opacity: 0.75;
     text-transform: uppercase;
     letter-spacing: 0.06em;
 }

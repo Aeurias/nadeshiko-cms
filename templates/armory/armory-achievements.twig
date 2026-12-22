@@ -58,6 +58,7 @@
                             <span class="cms-armory__achievement-desc">
                                 {{ achievement.description }}
                                 {% if achievement.category is not empty %}
+                                    <span class="cms-armory__achievement-sep" aria-hidden="true">&middot;</span>
                                     <span class="cms-armory__achievement-category">{{ achievement.category }}</span>
                                 {% endif %}
                             </span>
