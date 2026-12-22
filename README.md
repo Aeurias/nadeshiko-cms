@@ -13,30 +13,30 @@ Players sign in with their game account and get profile pages, an armory, realm 
 
 See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 
-![Home page](docs/screenshots/home.webp)
+<img src="docs/screenshots/home.webp" alt="Home page">
 
 | Sign in page | Live Map page |
 | --- | --- |
-| ![Sign in page](docs/screenshots/login.webp) | ![Live Map page](docs/screenshots/live-map.png) |
+| <img width="640" src="docs/screenshots/login.webp" alt="Sign in page"> | <img width="640" src="docs/screenshots/live-map.png" alt="Live Map page"> |
 
 | Character page | Talents page |
 | --- | --- |
-| ![Character page](docs/screenshots/armory-character.png) | ![Talents page](docs/screenshots/armory-talents.png) |
+| <img width="640" src="docs/screenshots/armory-character.png" alt="Character page"> | <img width="640" src="docs/screenshots/armory-talents.png" alt="Talents page"> |
 
 <details>
 <summary>More pages</summary>
 
 | Status page | Changelog page |
 | --- | --- |
-| ![Status page](docs/screenshots/status.webp) | ![Changelog page](docs/screenshots/changelog.webp) |
+| <img width="640" src="docs/screenshots/status.webp" alt="Status page"> | <img width="640" src="docs/screenshots/changelog.webp" alt="Changelog page"> |
 
 | Connect page | Privacy notice |
 | --- | --- |
-| ![Connect page](docs/screenshots/connect.webp) | ![Privacy notice](docs/screenshots/privacy.webp) |
+| <img width="640" src="docs/screenshots/connect.webp" alt="Connect page"> | <img width="640" src="docs/screenshots/privacy.webp" alt="Privacy notice"> |
 
 | Achievements page | Guild roster |
 | --- | --- |
-| ![Achievements page](docs/screenshots/armory-achievements.png) | ![Guild roster](docs/screenshots/armory-guild.png) |
+| <img width="640" src="docs/screenshots/armory-achievements.png" alt="Achievements page"> | <img width="640" src="docs/screenshots/armory-guild.png" alt="Guild roster"> |
 
 </details>
 
@@ -45,15 +45,15 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 
 | Profile page | Sign-in methods page |
 | --- | --- |
-| ![Profile page](docs/screenshots/profile.webp) | ![Sign-in methods page](docs/screenshots/profile-sign-in-methods.webp) |
+| <img width="640" src="docs/screenshots/profile.webp" alt="Profile page"> | <img width="640" src="docs/screenshots/profile-sign-in-methods.webp" alt="Sign-in methods page"> |
 
 | Characters page | Player tools page |
 | --- | --- |
-| ![Characters page](docs/screenshots/profile-characters.webp) | ![Player tools page](docs/screenshots/tools.webp) |
+| <img width="640" src="docs/screenshots/profile-characters.webp" alt="Characters page"> | <img width="640" src="docs/screenshots/tools.webp" alt="Player tools page"> |
 
 | Leaderboards page |
 | --- |
-| ![Leaderboards page](docs/screenshots/boards.webp) |
+| <img src="docs/screenshots/boards.webp" alt="Leaderboards page"> |
 
 </details>
 
