@@ -499,15 +499,11 @@
 .cms-armory__tooltip-name.q6 { color: #e6cc80; }
 
 .cms-armory__tooltip-line { overflow-wrap: break-word; }
-.cms-armory__tooltip-line.is-muted { color: var(--text-muted); }
+.cms-armory__tooltip-line.is-muted { color: #9d9d9d; }
 .cms-armory__tooltip-line.is-plain,
-.cms-armory__tooltip-line.is-stat { color: var(--text); }
+.cms-armory__tooltip-line.is-stat { color: #ffffff; }
 .cms-armory__tooltip-line.is-gold { color: #ffd100; }
-.cms-armory__tooltip-line.is-equip { color: #087f23; }
-
-[data-theme="dark"] .cms-armory__tooltip-line.is-equip {
-    color: #1eff00;
-}
+.cms-armory__tooltip-line.is-equip { color: #1eff00; }
 
 .cms-armory__tooltip-line.is-type {
     display: flex;

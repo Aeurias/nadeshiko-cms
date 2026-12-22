@@ -41,7 +41,7 @@ final class Armory
         public readonly \PDO $world,
         public readonly string $realmName,
         public readonly string $realmId,
-        public readonly string $authDatabase,
+        public readonly ?\PDO $auth,
         public readonly string $assetBase,
         public readonly string $iconBase,
         public readonly bool $hideGameMasters = true,

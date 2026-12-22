@@ -30,6 +30,7 @@ final class ArmoryWiring
         AuthPageRenderer $pages,
         PDO $characters,
         PDO $world,
+        ?PDO $auth = null,
         ?ProfileSessionResolver $resolver = null,
         ?SiteSettingsService $settings = null,
         ?BotExclusionService $bots = null,
@@ -37,14 +38,13 @@ final class ArmoryWiring
         $dbc = new ArmoryDbc(dirname(__DIR__, 3) . '/resources/armory/dbc');
         $realmName = getenv('ARMORY_REALM_NAME');
         $realmId = getenv('ARMORY_REALM_ID');
-        $authDatabase = getenv('DB_ACORE_AUTH_NAME');
         $armory = new Armory(
             $dbc,
             $characters,
             $world,
             $realmName === false || $realmName === '' ? 'Campfire' : $realmName,
             $realmId === false || $realmId === '' ? '1' : $realmId,
-            $authDatabase === false || $authDatabase === '' ? 'acore_auth' : $authDatabase,
+            $auth,
             '/assets/armory',
             'https://wow.zamimg.com/images/wow/icons',
             true,

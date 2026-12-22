@@ -93,7 +93,7 @@ final class ArmoryTalentsTest extends TestCase
             new PDO('sqlite::memory:'),
             'Realm',
             '1',
-            'acore_auth',
+            null,
             '/assets/armory',
             '/icons',
         );

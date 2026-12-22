@@ -67,7 +67,7 @@ final class ArmoryCharacterQueriesIntegrationTest extends TestCase
             $this->world,
             'Test Realm',
             '1',
-            'acore_auth',
+            null,
             '/assets/armory',
             'https://example.test/icons',
         );

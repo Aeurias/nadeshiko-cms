@@ -30,24 +30,45 @@ final class ArmoryCharacterQueries
     public function find(string|int $character): ?array
     {
         $where = is_string($character) ? 'LOWER(`characters`.`name`) = LOWER(?)' : '`characters`.`guid` = ?';
-        $authDatabase = $this->armory->authDatabase;
-        if (preg_match('/\A[A-Za-z0-9_]+\z/', $authDatabase) !== 1) {
-            throw new \RuntimeException('The auth database name must contain only letters, digits and underscores.');
+        $staffAccounts = $this->staffAccountIds();
+        $staffFilter = '';
+        if ($this->armory->hideGameMasters && $staffAccounts !== []) {
+            $staffFilter = ' AND `characters`.`account` NOT IN ('
+                . implode(',', array_map('intval', $staffAccounts)) . ')';
         }
+
         $statement = $this->armory->characters->prepare(
             'SELECT `characters`.`guid`, `characters`.`name`, `characters`.`account`, `race`, `class`, `gender`, `level`,'
             . ' `skin`, `face`, `hairStyle`, `hairColor`, `facialStyle`, `playerFlags`, `online`, `guild`.`name` AS `guild`, `guild_member`.`guildid` AS `guildId`'
             . ' FROM `characters`'
             . ' LEFT JOIN `guild_member` ON `guild_member`.`guid` = `characters`.`guid`'
             . ' LEFT JOIN `guild` ON `guild`.`guildid` = `guild_member`.`guildid`'
-            . ' LEFT JOIN `' . $authDatabase . '`.`account_access` ON `account_access`.`id` = `characters`.`account`'
-            . ' AND `account_access`.`RealmID` IN (-1, ?) AND `account_access`.`gmlevel` > 0'
-            . ' WHERE ' . $where . ' AND (`account_access`.`id` IS NULL OR ? = 0) LIMIT 1',
+            . ' WHERE ' . $where . $staffFilter . ' LIMIT 1',
         );
-        $statement->execute([(int) $this->armory->realmId, $character, $this->armory->hideGameMasters ? 1 : 0]);
+        $statement->execute([$character]);
         $row = $statement->fetch(PDO::FETCH_ASSOC);
 
         return $row === false ? null : $row;
+    }
+
+    /**
+     * Ids of accounts with any game master access on this realm, read
+     * from the auth database handle rather than joining across it.
+     *
+     * @return list<int>
+     */
+    private function staffAccountIds(): array
+    {
+        if ($this->armory->auth === null) {
+            return [];
+        }
+
+        $statement = $this->armory->auth->prepare(
+            'SELECT DISTINCT `id` FROM `account_access` WHERE `gmlevel` > 0 AND `RealmID` IN (-1, ?)',
+        );
+        $statement->execute([(int) $this->armory->realmId]);
+
+        return array_values(array_map('intval', $statement->fetchAll(PDO::FETCH_COLUMN)));
     }
 
     /**

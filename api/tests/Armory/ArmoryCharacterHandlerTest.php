@@ -115,7 +115,7 @@ final class ArmoryCharacterHandlerTest extends TestCase
     private function handler(): ArmoryCharacterHandler
     {
         $dbc = new ArmoryDbc($this->dbcDir);
-        $armory = new Armory($dbc, $this->characters, $this->world, 'Realm', '1', 'acore_auth', '/assets/armory', '/icons');
+        $armory = new Armory($dbc, $this->characters, $this->world, 'Realm', '1', $this->characters, '/assets/armory', '/icons');
         $pages = new AuthPageRenderer(
             new CsrfService(static fn (): string => str_repeat('k', 32)),
             function (string $template, array $data): string {

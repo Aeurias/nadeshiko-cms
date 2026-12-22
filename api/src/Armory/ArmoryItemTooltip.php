@@ -19,8 +19,8 @@ final class ArmoryItemTooltip
     /** @var array<int, string> */
     private const array STAT_NAMES = [
         0 => 'Mana', 1 => 'Health', 3 => 'Agility', 4 => 'Strength', 5 => 'Intellect', 6 => 'Spirit', 7 => 'Stamina', 12 => 'Defense Rating', 13 => 'Dodge Rating', 14 => 'Parry Rating', 15 => 'Block Rating',
-        16 => 'Hit Rating', 17 => 'Hit Rating', 18 => 'Hit Rating', 19 => 'Critical Strike Rating', 20 => 'Critical Strike Rating', 21 => 'Critical Strike Rating', 31 => 'Armor Penetration Rating', 32 => 'Spell Power',
-        35 => 'Resilience Rating', 36 => 'Haste Rating', 37 => 'Haste Rating', 38 => 'Haste Rating', 43 => 'Mana per 5 sec.', 44 => 'Attack Power', 45 => 'Spell Power', 46 => 'Health per 5 sec.', 47 => 'Spell Penetration', 48 => 'Block Value', 49 => 'Expertise Rating',
+        16 => 'Hit Rating', 17 => 'Hit Rating', 18 => 'Hit Rating', 19 => 'Critical Strike Rating', 20 => 'Critical Strike Rating', 21 => 'Critical Strike Rating', 31 => 'Hit Rating', 32 => 'Critical Strike Rating',
+        35 => 'Resilience Rating', 36 => 'Haste Rating', 37 => 'Expertise Rating', 38 => 'Attack Power', 43 => 'Mana per 5 sec.', 44 => 'Armor Penetration Rating', 45 => 'Spell Power', 46 => 'Health per 5 sec.', 47 => 'Spell Penetration', 48 => 'Block Value',
     ];
 
     /** @var array<int, string> */

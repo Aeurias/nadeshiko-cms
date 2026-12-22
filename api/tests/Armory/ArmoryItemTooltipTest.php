@@ -15,6 +15,37 @@ use PHPUnit\Framework\TestCase;
 
 final class ArmoryItemTooltipTest extends TestCase
 {
+    public function testNamesTheCombinedItemStatIds(): void
+    {
+        $tooltip = ArmoryItemTooltip::build([
+            'name' => 'Ring of Proved Ids',
+            'Quality' => 4,
+            'ItemLevel' => 200,
+            'stat_type1' => 31,
+            'stat_value1' => 40,
+            'stat_type2' => 32,
+            'stat_value2' => 41,
+            'stat_type3' => 37,
+            'stat_value3' => 42,
+            'stat_type4' => 38,
+            'stat_value4' => 43,
+            'stat_type5' => 44,
+            'stat_value5' => 44,
+            'stat_type6' => 45,
+            'stat_value6' => 45,
+        ]);
+
+        self::assertSame([
+            ['text' => 'Item Level 200', 'kind' => 'muted'],
+            ['text' => '+40 Hit Rating', 'kind' => 'stat'],
+            ['text' => '+41 Critical Strike Rating', 'kind' => 'stat'],
+            ['text' => '+42 Expertise Rating', 'kind' => 'stat'],
+            ['text' => '+43 Attack Power', 'kind' => 'stat'],
+            ['text' => '+44 Armor Penetration Rating', 'kind' => 'stat'],
+            ['text' => '+45 Spell Power', 'kind' => 'stat'],
+        ], $tooltip['lines']);
+    }
+
     public function testBuildsArmorTooltipLines(): void
     {
         $tooltip = ArmoryItemTooltip::build([

@@ -478,6 +478,7 @@ try {
                     $pageRenderer,
                     $charactersPdo,
                     ConnectionFactory::createAcoreWorldConnection(),
+                    $acorePdo,
                     $profileResolver,
                     $siteSettings,
                     $botExclusions,

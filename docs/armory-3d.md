@@ -88,6 +88,8 @@ handle_path /modelviewer/* {
 
 Set `ARMORY_MODEL_BASE=https://<cms-host>/modelviewer`; the content security policy reads the same value, so no CSP edit is needed.
 
+Protecting the data: the armory sign-in gate covers the HTML pages only. A plain `/modelviewer` proxy serves the extracted models to anyone who requests them, signed in or not. If the data must match the page gate, put it behind the same check - for example an app route that validates the session and streams from the sidecar, or an authentication proxy in front of that path - rather than proxying it directly.
+
 The extracted data is Blizzard's copyrighted art. Never commit it to the repository, and keep it off accounts the realm or website depend on. Serving it from the CMS hostname is redistribution, so keep the armory pages behind sign-in (`armory.visibility`) unless you accept that exposure, and prefer a separate hostname for the data server so it never shares the CMS origin and cookies.
 
 ## Local development database
