@@ -164,7 +164,7 @@ final class ArmoryItemTooltip
                 return $kind === 's' || $kind === 'm' ? 'some' : '';
             }
             if ($kind === 'd') {
-                return self::clientToken($referenced, 'd', 1);
+                return '';
             }
             $value = self::effectValues($referenced)[(int) ($m[3] !== '' ? $m[3] : 1) - 1] ?? null;
             return $value === null ? 'some' : self::formatNumber($value);
@@ -205,11 +205,6 @@ final class ArmoryItemTooltip
                 default => $operand === 0.0 ? $last : $last / $operand,
             };
             return self::formatNumber($last);
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$([dDtToOrRxXpPqQaAeE])(\d*)(?![a-zA-Z])/', static fn (array $m): string => match (strtolower($m[1])) {
-            'd' => self::clientToken($spell, 'd', 1),
-            't' => self::clientToken($spell, 't', (int) ($m[2] !== '' ? $m[2] : 1)),
-            default => '',
         }, $text) ?? $text;
         $text = preg_replace('/\$[a-zA-Z0-9<>]*/', '', $text) ?? $text;
         $text = self::tidy(str_replace("\x01", '$', $text));
@@ -263,24 +258,6 @@ final class ArmoryItemTooltip
             : rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.');
     }
 
-    /**
-     * @param array<string, mixed> $spell
-     */
-    private static function clientToken(array $spell, string $kind, int $slot): string
-    {
-        $milliseconds = (int) ($spell['Duration'] ?? $spell['duration'] ?? 0);
-        if ($kind === 'd') {
-            return $milliseconds > 0 ? self::formatNumber($milliseconds / 1000) . ' sec' : '';
-        }
-        $ticks = (int) ($spell['ticks'] ?? 0);
-        $amplitude = (int) ($spell['EffectAmplitude' . ($slot - 1)] ?? 0);
-        if ($ticks <= 0 && $milliseconds > 0 && $amplitude > 0) {
-            $ticks = intdiv($milliseconds, $amplitude);
-        }
-
-        return $ticks > 0 ? (string) $ticks : '';
-    }
-
     private static function tidy(string $text): string
     {
         $text = preg_replace('/(?<=\s|^)%/', '', $text) ?? $text;
@@ -288,6 +265,7 @@ final class ArmoryItemTooltip
         $text = preg_replace('/\s+(?:for|over|during|within|after|every)\s+(?:sec(?:ond)?s?|min(?:ute)?s?)?\s*(?=[.!?,;]|$)/i', '', $text) ?? $text;
         $text = preg_replace('/\s+(?:by|for|over|of|with|to)\s*(?=[.!?,;]|$)/i', '', $text) ?? $text;
         $text = preg_replace('/\b(\d+(?:\.\d+)?) sec\s+sec\b/i', '$1 sec', $text) ?? $text;
+        $text = preg_replace('/,?\s*ticking(\s+every)?\s*(?=[.!?,;]|$)/i', '', $text) ?? $text;
         $text = preg_replace('/\s+/', ' ', $text) ?? $text;
         $text = preg_replace('/\s+([.!?,;])/', '$1', $text) ?? $text;
 

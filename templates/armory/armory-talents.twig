@@ -46,6 +46,14 @@
                                 <span class="cms-armory__tree-points">{{ tree.points }}</span>
                             </header>
                             <div class="cms-armory__tree-cols">
+                                <svg class="cms-armory__tree-links" viewBox="0 0 200 {{ tree.rows * 52 - 8 }}" width="200" height="{{ tree.rows * 52 - 8 }}" aria-hidden="true" focusable="false">
+                                    {% for talent in tree.talents %}
+                                        {% for prereq in talent.prereqs %}
+                                            <path class="cms-armory__tree-link{{ talent.rank > 0 ? ' is-learned' : '' }}"
+                                                  d="M{{ prereq.fromColumn * 52 + 22 }} {{ prereq.fromRow * 52 + 22 }} V{{ talent.row * 52 + 22 }} H{{ talent.column * 52 + 22 }}"></path>
+                                        {% endfor %}
+                                    {% endfor %}
+                                </svg>
                                 {% for column in [0, 1, 2, 3] %}
                                     <div class="cms-armory__tree-col">
                                         {% for talent in tree.talents %}

@@ -12,6 +12,7 @@ namespace App\App\Http;
 
 use App\Armory\Armory;
 use App\Armory\ArmoryCharacterQueries;
+use App\Armory\ArmoryAchievements;
 use App\Armory\ArmoryDbc;
 use App\Armory\ArmoryTalents;
 use App\Characters\BotExclusionService;
@@ -166,32 +167,12 @@ final class ArmoryCharacterHandler
             return HttpSupport::jsonResponse($response, 404, ['error' => 'character_not_found']);
         }
 
-        $earned = $this->queries->earnedAchievements($guid);
-        $spellIcons = [];
-        foreach ($this->dbc->rows('SpellIcon_3.3.5_12340.csv', ['id', 'textureFilename']) as $iconRow) {
-            $spellIcons[(int) $iconRow['id']] = ArmoryTalents::iconName((string) $iconRow['textureFilename']);
-        }
-
-        $titles = [];
-        foreach ($this->dbc->rows('Achievement_3.3.5_12340.csv', ['id', 'titleLang0', 'descriptionLang0', 'points', 'category', 'iconId']) as $row) {
-            if (isset($earned[(string) $row['id']])) {
-                $titles[] = [
-                    'id' => (int) $row['id'],
-                    'title' => $row['titleLang0'],
-                    'description' => $row['descriptionLang0'],
-                    'points' => (int) $row['points'],
-                    'earned' => $earned[(string) $row['id']],
-                    'icon' => $spellIcons[(int) $row['iconId']] ?? '',
-                ];
-            }
-        }
-        usort($titles, static fn (array $a, array $b): int => $b['earned'] <=> $a['earned']);
+        $data = (new ArmoryAchievements($this->dbc))->build($this->queries->earnedAchievements($guid));
 
         return $this->pages->renderPublicPage($request, $response, 'armory/armory-achievements.twig', [
             ...$this->shared($occ, 'achievements'),
             'title' => 'Armory - ' . $occ['name'] . ' - Achievements',
-            'achievements' => $titles,
-            'pointsTotal' => array_sum(array_column($titles, 'points')),
+            ...$data,
         ]);
     }
 

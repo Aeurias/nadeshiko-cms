@@ -204,17 +204,15 @@ final class ArmoryItemTooltipTest extends TestCase
         self::assertSame('Reduces the casting time by 1.5 sec.', $text);
     }
 
-    public function testResolvesDurationAndTicksFromSpellRow(): void
+    public function testDropsDurationAndTickTokens(): void
     {
         $text = ArmoryItemTooltip::formatSpellDescription([
             'descriptionLang0' => 'Restores $s1 health over $d sec, ticking every $t1 sec.',
             'effectBasePoints0' => 499,
             'effectDieSides0' => 1,
-            'Duration' => 30000,
-            'EffectAmplitude0' => 1000,
         ]);
 
-        self::assertSame('Restores 500 health over 30 sec, ticking every 30 sec.', $text);
+        self::assertSame('Restores 500 health.', $text);
     }
 
     public function testTreatsEffectIndexAsWholeNumber(): void

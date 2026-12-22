@@ -92,7 +92,7 @@ final class ArmoryTalents
         $tabs = $this->dbc->rows('TalentTab_3.3.5_12340.csv', ['id', 'nameLang0', 'spellIconId', 'classMask']);
         $talentRows = $this->dbc->rows(
             'Talent_3.3.5_12340.csv',
-            ['id', 'tabId', 'tierId', 'columnIndex', 'spellRank0', 'spellRank1', 'spellRank2', 'spellRank3', 'spellRank4', 'prereqTalent0'],
+            ['id', 'tabId', 'tierId', 'columnIndex', 'spellRank0', 'spellRank1', 'spellRank2', 'spellRank3', 'spellRank4', 'prereqTalent0', 'prereqTalent1', 'prereqTalent2', 'prereqRank0', 'prereqRank1', 'prereqRank2'],
         );
         $icons = $this->spellIconMap();
 
@@ -165,6 +165,12 @@ final class ArmoryTalents
     {
         $trees = $this->trees($classId);
         $spellRows = $this->talentSpellRows($trees, $classId);
+        $cells = [];
+        foreach ($trees as $tree) {
+            foreach ($tree['spells'] as $spell) {
+                $cells[(int) $spell['id']] = ['row' => (int) $spell['tierId'], 'column' => (int) $spell['columnIndex']];
+            }
+        }
         foreach ($trees as &$tree) {
             $points = 0;
             $talents = [];
@@ -180,9 +186,21 @@ final class ArmoryTalents
                     }
                 }
                 $points += $rank;
+                $prereqs = [];
+                for ($i = 0; $i <= 2; ++$i) {
+                    $prereqId = (int) ($spell['prereqTalent' . $i] ?? 0);
+                    if ($prereqId > 0 && isset($cells[$prereqId])) {
+                        $prereqs[] = [
+                            'fromRow' => $cells[$prereqId]['row'],
+                            'fromColumn' => $cells[$prereqId]['column'],
+                            'rank' => (int) ($spell['prereqRank' . $i] ?? 0),
+                        ];
+                    }
+                }
                 $talents[] = [
                     'column' => (int) $spell['columnIndex'],
                     'row' => (int) $spell['tierId'],
+                    'prereqs' => $prereqs,
                     'icon' => $spell['icon'],
                     'rank' => $rank,
                     'maxRank' => count($ranks),
@@ -192,6 +210,7 @@ final class ArmoryTalents
             }
             usort($talents, static fn (array $a, array $b): int => [$a['column'], $a['row']] <=> [$b['column'], $b['row']]);
             $tree['points'] = $points;
+            $tree['rows'] = max(array_map(static fn (array $talent): int => $talent['row'], $talents === [] ? [['row' => 0]] : $talents)) + 1;
             $tree['talents'] = $talents;
         }
 
