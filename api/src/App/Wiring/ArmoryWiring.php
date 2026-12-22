@@ -17,7 +17,6 @@ use App\App\Http\Support\ArmoryVisibilityGate;
 use App\Armory\Armory;
 use App\Armory\ArmoryCharacterRepositoryInterface;
 use App\Armory\ArmoryDbc;
-use App\Armory\PdoArmoryCharacterRepository;
 use App\Characters\BotExclusionService;
 use App\Database\ConnectionFactory;
 use App\Settings\SiteSettingsService;
@@ -35,11 +34,15 @@ final class ArmoryWiring
      *        equipment lookup is the only consumer, so production passes a
      *        factory and pages that never read the world database never
      *        open the connection.
+     * @param Closure(Armory, ArmoryDbc): ArmoryCharacterRepositoryInterface $repositoryFactory
+     *        Builds the armory repository; the composition root supplies it so
+     *        this layer never names a concrete PDO adapter.
      */
     public static function create(
         AuthPageRenderer $pages,
         PDO $characters,
         PDO|Closure $world,
+        Closure $repositoryFactory,
         ?PDO $auth = null,
         ?ProfileSessionResolver $resolver = null,
         ?SiteSettingsService $settings = null,
@@ -65,7 +68,7 @@ final class ArmoryWiring
             true,
         );
 
-        return new ArmoryCharacterHandler($armory, new PdoArmoryCharacterRepository($armory, $dbc), $dbc, $pages, $resolver, $settings, $bots, $http, $gate);
+        return new ArmoryCharacterHandler($armory, $repositoryFactory($armory, $dbc), $dbc, $pages, $resolver, $settings, $bots, $http, $gate);
     }
 
     private static function cacheDirectory(): ?string

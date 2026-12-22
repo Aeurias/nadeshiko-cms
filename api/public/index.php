@@ -64,6 +64,10 @@ use App\Auth\PdoCmsAccountRepository;
 use App\Auth\PdoSecurityEventRepository;
 use App\Auth\PdoTokenRepository;
 use App\Auth\PdoWebsiteBanRepository;
+use App\Armory\Armory;
+use App\Armory\ArmoryCharacterRepositoryInterface;
+use App\Armory\ArmoryDbc;
+use App\Armory\PdoArmoryCharacterRepository;
 use App\Characters\BotExclusionService;
 use App\Characters\PdoBotExclusionRepository;
 use App\Characters\PdoCharacterRepository;
@@ -498,6 +502,7 @@ try {
             $onlinePlayers,
             static fn (): PDO => ConnectionFactory::createAcoreWorldConnection(),
             gate: $armoryVisibilityGate,
+            armoryRepositoryFactory: static fn (Armory $armory, ArmoryDbc $dbc): ArmoryCharacterRepositoryInterface => new PdoArmoryCharacterRepository($armory, $dbc),
         );
         $characterDetailHandler = $armoryWiring->characterDetail();
         $guildViewerHandler = $armoryWiring->guildViewer();

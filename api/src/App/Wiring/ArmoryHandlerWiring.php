@@ -19,6 +19,10 @@ use App\App\Http\HttpSupport;
 use App\App\Http\OnlinePlayerList;
 use App\App\Http\ProfileSessionResolver;
 use App\App\Http\Support\ArmoryVisibilityGate;
+use App\App\Wiring\ArmoryWiring;
+use App\Armory\Armory;
+use App\Armory\ArmoryCharacterRepositoryInterface;
+use App\Armory\ArmoryDbc;
 use Closure;
 use PDO;
 use App\Characters\BotExclusionService;
@@ -46,6 +50,12 @@ final readonly class ArmoryHandlerWiring
         private ?OnlinePlayerList $onlinePlayers = null,
         private ?Closure $worldFactory = null,
         ?ArmoryVisibilityGate $gate = null,
+        /**
+         * @var null|Closure(Armory, ArmoryDbc): ArmoryCharacterRepositoryInterface
+         *      Builds the armory repository; the composition root supplies it
+         *      so this layer never names a concrete PDO adapter.
+         */
+        private ?Closure $armoryRepositoryFactory = null,
     ) {
         $this->gate = $gate ?? new ArmoryVisibilityGate($profileResolver, $settings);
     }
@@ -82,11 +92,15 @@ final readonly class ArmoryHandlerWiring
         if ($this->worldFactory === null) {
             throw new \LogicException('The armory world connection factory was not wired.');
         }
+        if ($this->armoryRepositoryFactory === null) {
+            throw new \LogicException('The armory repository factory was not wired.');
+        }
 
         return ArmoryWiring::create(
             $this->pages,
             $characters,
             $this->worldFactory,
+            $this->armoryRepositoryFactory,
             $auth,
             $this->profileResolver,
             $this->settings,
