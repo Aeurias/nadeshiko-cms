@@ -82,7 +82,9 @@ final class ArmoryCharacterQueriesIntegrationTest extends TestCase
 
         $this->characters->exec('DROP TEMPORARY TABLE IF EXISTS character_inventory');
         $this->characters->exec('DROP TEMPORARY TABLE IF EXISTS item_instance');
-        $this->world->exec('DROP TEMPORARY TABLE IF EXISTS item_template');
+        if (isset($this->world)) {
+            $this->world->exec('DROP TEMPORARY TABLE IF EXISTS item_template');
+        }
     }
 
     public function testReadsEquippedItemsAndBuildsTheirTooltips(): void
