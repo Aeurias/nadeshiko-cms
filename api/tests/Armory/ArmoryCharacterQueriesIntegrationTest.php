@@ -37,8 +37,8 @@ final class ArmoryCharacterQueriesIntegrationTest extends TestCase
         }
 
         $this->characters = ConnectionFactory::createAcoreCharactersConnection();
-        $this->world = ConnectionFactory::createAcoreWorldConnection();
         try {
+            $this->world = ConnectionFactory::createAcoreWorldConnection();
             $this->world->query('SELECT 1');
         } catch (\Throwable $error) {
             self::markTestSkipped('The world database is not reachable here: ' . $error::class);
