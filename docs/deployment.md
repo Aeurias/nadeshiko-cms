@@ -62,7 +62,7 @@ GRANT UPDATE (salt, verifier)
   ON acore_auth.account TO '<auth-db-user>'@'<db-client-host>';
 GRANT UPDATE (email)
   ON acore_auth.account TO '<auth-db-user>'@'<db-client-host>';
-GRANT SELECT (id, gmlevel) ON acore_auth.account_access
+GRANT SELECT (id, gmlevel, RealmID) ON acore_auth.account_access
   TO '<auth-db-user>'@'<db-client-host>';
 
 CREATE USER '<characters-db-user>'@'<db-client-host>'
@@ -75,6 +75,16 @@ GRANT SELECT ON acore_characters.mail TO '<characters-db-user>'@'<db-client-host
 GRANT SELECT ON acore_characters.mail_items TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.recovery_item TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_world.item_template TO '<characters-db-user>'@'<db-client-host>';
+-- The armory reads these too (equipment, talents, glyphs, stats).
+GRANT SELECT ON acore_characters.character_inventory TO '<characters-db-user>'@'<db-client-host>';
+GRANT SELECT ON acore_characters.item_instance TO '<characters-db-user>'@'<db-client-host>';
+GRANT SELECT ON acore_characters.character_talent TO '<characters-db-user>'@'<db-client-host>';
+GRANT SELECT ON acore_characters.character_glyphs TO '<characters-db-user>'@'<db-client-host>';
+GRANT SELECT ON acore_characters.character_stats TO '<characters-db-user>'@'<db-client-host>';
+-- The armory joins account_access from the characters connection to hide
+-- game master characters, so that user needs a read grant on it as well.
+GRANT SELECT (id, gmlevel, RealmID) ON acore_auth.account_access
+  TO '<characters-db-user>'@'<db-client-host>';
 ```
 
 Pin `<db-client-host>` to the container source address where your database server allows it. Never expose the database port to the internet.

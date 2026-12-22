@@ -13,7 +13,11 @@
     }
 
     const show = (spec) => {
-        buttons.forEach((button) => button.classList.toggle('is-active', button.dataset.spec === spec));
+        buttons.forEach((button) => {
+            const selected = button.dataset.spec === spec;
+            button.classList.toggle('is-active', selected);
+            button.setAttribute('aria-selected', String(selected));
+        });
         panels.forEach((panel) => panel.classList.toggle('is-hidden', panel.dataset.specPanel !== spec));
     };
 

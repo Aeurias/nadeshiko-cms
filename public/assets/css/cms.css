@@ -1017,8 +1017,9 @@
     text-decoration: none;
 }
 
-.cms-header-nav a:hover {
-    color: var(--nd-pink);
+.cms-header-nav a:hover,
+.cms-header-nav a:active {
+    color: var(--accent-ink);
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
@@ -1202,6 +1203,13 @@
 
 .cms-footer__credit a {
     color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.cms-footer__credit:has(a:hover),
+.cms-footer__credit:has(a:focus-visible) {
+    opacity: 1;
 }
 
 .cms-footer__faint {
@@ -1684,9 +1692,9 @@
 }
 
 [data-theme="dark"] .cms-board-tabs .cms-board-tab:not(.is-active):not([aria-selected="true"]):hover {
-    background: #2d2024;
-    border-color: var(--nd-pink);
-    color: var(--nd-pink);
+    background: var(--nd-night-inset);
+    border-color: var(--nd-night-text);
+    color: var(--nd-night-text);
 }
 
 .cms-board-tabs .cms-board-tab:active {
@@ -1719,11 +1727,18 @@
 }
 
 [data-theme="dark"] .cms-board-tabs .cms-board-tab.is-active:hover,
-[data-theme="dark"] .cms-board-tabs .cms-board-tab[aria-selected="true"]:hover,
-[data-theme="dark"] .cms-board-tabs .cms-board-tab.is-active:active,
-[data-theme="dark"] .cms-board-tabs .cms-board-tab[aria-selected="true"]:active {
+[data-theme="dark"] .cms-board-tabs .cms-board-tab[aria-selected="true"]:hover {
     background: var(--nd-pink);
     border-color: var(--nd-pink);
+    color: var(--nd-ink);
+}
+
+/* Pressed: filled, the inverse of the hover wash. */
+[data-theme="dark"] .cms-board-tabs .cms-board-tab:not(.is-active):not([aria-selected="true"]):active,
+[data-theme="dark"] .cms-board-tabs .cms-board-tab.is-active:active,
+[data-theme="dark"] .cms-board-tabs .cms-board-tab[aria-selected="true"]:active {
+    background: var(--nd-night-text);
+    border-color: var(--nd-night-text);
     color: var(--nd-ink);
 }
 
@@ -1731,6 +1746,7 @@
     outline: 2px solid var(--text);
     outline-offset: 2px;
 }
+
 
 [data-theme="dark"] .cms-board-tabs .cms-board-tab:active {
     background: var(--nd-pink);

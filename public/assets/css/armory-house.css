@@ -416,11 +416,13 @@
     width: max-content;
     max-width: 17rem;
     padding: 0.625rem 0.75rem;
-    border: 1px solid var(--border);
+    border: 1px solid #2e2e33;
     border-radius: var(--radius, 4px);
-    background: var(--surface-card, var(--surface));
+    /* Always dark, like the in-game and Wowhead tooltips, so the
+       quality colours keep their meaning in both site themes. */
+    background: #0c090a;
     box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-    color: var(--text);
+    color: #f5f1f1;
     font-size: 0.8125rem;
     line-height: 1.45;
     text-align: left;
@@ -432,6 +434,10 @@
         transform 120ms ease,
         visibility 120ms;
     pointer-events: none;
+}
+
+.cms-armory__tooltip-line.is-muted {
+    color: #b9b2b4;
 }
 
 .cms-armory__slot:hover .cms-armory__tooltip,
@@ -487,8 +493,8 @@
 .cms-armory__tooltip-name.q0 { color: #9d9d9d; }
 .cms-armory__tooltip-name.q1 { color: #ffffff; }
 .cms-armory__tooltip-name.q2 { color: #1eff00; }
-.cms-armory__tooltip-name.q3 { color: #0070dd; }
-.cms-armory__tooltip-name.q4 { color: #a335ee; }
+.cms-armory__tooltip-name.q3 { color: #4aa3ff; }
+.cms-armory__tooltip-name.q4 { color: #c77dff; }
 .cms-armory__tooltip-name.q5 { color: #ff8000; }
 .cms-armory__tooltip-name.q6 { color: #e6cc80; }
 
@@ -699,4 +705,75 @@
 
 .cms-armory__member-rank {
     font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+    .cms-armory__sheet {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cms-armory__slots {
+        grid-template-columns: repeat(auto-fill, 44px);
+        justify-content: center;
+    }
+
+    .cms-armory__model {
+        width: 100%;
+        max-width: none;
+    }
+
+    .cms-armory__head {
+        padding: 0 0.5rem;
+    }
+}
+
+.cms-armory__model-error {
+    position: absolute;
+    inset: auto 1rem 1rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 4px);
+    background: #0c090a;
+    color: #f5f1f1;
+    font-size: 0.8125rem;
+}
+
+/* Placement from armory-tooltips.js: the script clamps the tooltip into
+   the viewport and flips it below the trigger when the space above is
+   too small. Without the script the rules above still position it. */
+.cms-armory__slot .cms-armory__tooltip.is-positioned,
+.cms-armory__talent-wrap .cms-armory__tooltip.is-positioned {
+    left: var(--cms-tooltip-x, 50%);
+    right: auto;
+    transform: none;
+}
+
+.cms-armory__slot .cms-armory__tooltip.is-positioned.is-below,
+.cms-armory__talent-wrap .cms-armory__tooltip.is-positioned.is-below {
+    top: calc(100% + 8px);
+    bottom: auto;
+}
+
+/* Light theme: step the armory surfaces down from the white page so
+   cards and insets stay distinguishable, mirroring the dark ladder. */
+html:not([data-theme="dark"]) .cms-armory {
+    --armory-card: #fafafa;
+    --armory-inset: #f1f1f3;
+}
+
+html:not([data-theme="dark"]) .cms-armory__sheet,
+html:not([data-theme="dark"]) .cms-armory__stats,
+html:not([data-theme="dark"]) .cms-armory__spec-panel,
+html:not([data-theme="dark"]) .cms-armory__achievement,
+html:not([data-theme="dark"]) .cms-armory__member,
+html:not([data-theme="dark"]) .cms-armory__glyphs,
+html:not([data-theme="dark"]) .cms-armory__model {
+    background: var(--armory-card);
+}
+
+html:not([data-theme="dark"]) .cms-armory__slot-empty,
+html:not([data-theme="dark"]) .cms-armory__stats-tabs .cms-armory__spec:not(.is-active):not(:active),
+html:not([data-theme="dark"]) .cms-armory__glyph {
+    background: var(--armory-inset);
 }

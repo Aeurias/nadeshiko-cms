@@ -12,6 +12,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="/assets/css/armory-house.css">
     <script src="/assets/js/armory-icons.js" defer></script>
+    <script src="/assets/js/armory-tooltips.js" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -27,7 +28,7 @@
                 {% for achievement in achievements %}
                     <li class="cms-armory__achievement">
                         {% if achievement.icon is not empty %}
-                            <img class="cms-armory__achievement-icon" src="{{ iconBase }}/medium/{{ achievement.icon }}.jpg" alt="" width="32" height="32" loading="lazy">
+                            <img class="cms-armory__achievement-icon js-armory-icon" src="{{ iconBase }}/medium/{{ achievement.icon }}.jpg" alt="" width="32" height="32" loading="lazy">
                         {% endif %}
                         <div class="cms-armory__achievement-body">
                             <span class="cms-armory__achievement-title">{{ achievement.title }}</span>

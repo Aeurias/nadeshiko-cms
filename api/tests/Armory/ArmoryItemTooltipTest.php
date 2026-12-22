@@ -105,7 +105,7 @@ final class ArmoryItemTooltipTest extends TestCase
         self::assertContains(['text' => 'Binds when equipped', 'kind' => 'plain'], $tooltip['lines']);
         self::assertContains(['text' => 'Wrist', 'kind' => 'type', 'right' => 'Leather'], $tooltip['lines']);
         self::assertContains(['text' => 'Equip: Increases attack power by 116.', 'kind' => 'equip'], $tooltip['lines']);
-        self::assertContains(['text' => 'Use: Restores 500 health over sec.', 'kind' => 'equip'], $tooltip['lines']);
+        self::assertContains(['text' => 'Use: Restores 500 health.', 'kind' => 'equip'], $tooltip['lines']);
     }
 
     public function testResolvesCrossSpellEffectReferences(): void
@@ -149,5 +149,90 @@ final class ArmoryItemTooltipTest extends TestCase
         ]);
 
         self::assertSame([], $tooltip['lines']);
+    }
+
+    public function testEvaluatesArithmeticAgainstPreviousValue(): void
+    {
+        $text = ArmoryItemTooltip::formatSpellDescription([
+            'descriptionLang0' => 'Causes $s1 damage, or ${*1.44} on a critical strike.',
+            'effectBasePoints0' => 100,
+            'effectDieSides0' => 0,
+        ]);
+
+        self::assertSame('Causes 100 damage, or 144 on a critical strike.', $text);
+    }
+
+    public function testDividesEffectValue(): void
+    {
+        $text = ArmoryItemTooltip::formatSpellDescription([
+            'descriptionLang0' => 'Reduces the casting time by $/1000;S1 sec.',
+            'effectBasePoints0' => 1500,
+            'effectDieSides0' => 0,
+        ]);
+
+        self::assertSame('Reduces the casting time by 1.5 sec.', $text);
+    }
+
+    public function testResolvesDurationAndTicksFromSpellRow(): void
+    {
+        $text = ArmoryItemTooltip::formatSpellDescription([
+            'descriptionLang0' => 'Restores $s1 health over $d sec, ticking every $t1 sec.',
+            'effectBasePoints0' => 499,
+            'effectDieSides0' => 1,
+            'Duration' => 30000,
+            'EffectAmplitude0' => 1000,
+        ]);
+
+        self::assertSame('Restores 500 health over 30 sec, ticking every 30 sec.', $text);
+    }
+
+    public function testTreatsEffectIndexAsWholeNumber(): void
+    {
+        $text = ArmoryItemTooltip::formatSpellDescription([
+            'descriptionLang0' => 'Causes $s10 damage and $s1 healing.',
+            'effectBasePoints0' => 49,
+            'effectDieSides0' => 1,
+        ]);
+
+        self::assertSame('Causes damage and 50 healing.', $text);
+    }
+
+    public function testDropsNamedTokensCleanly(): void
+    {
+        $text = ArmoryItemTooltip::formatSpellDescription([
+            'descriptionLang0' => 'Causes $AP damage and $h% healing.',
+        ]);
+
+        self::assertSame('Causes damage and healing.', $text);
+    }
+
+    public function testLeavesNeutralWordForUnknownCrossSpell(): void
+    {
+        $text = ArmoryItemTooltip::formatSpellDescription([
+            'descriptionLang0' => 'Increases haste rating by $60302s1 for $60302d1.',
+        ]);
+
+        self::assertSame('Increases haste rating by some.', $text);
+    }
+
+    public function testRendersUseAndLearnSpellTriggers(): void
+    {
+        $tooltip = ArmoryItemTooltip::build([
+            'name' => 'Tome of Tricks',
+            'spellid_1' => 1001,
+            'spelltrigger_1' => 4,
+            'spellid_2' => 1002,
+            'spelltrigger_2' => 5,
+            'spellid_3' => 1003,
+            'spelltrigger_3' => 6,
+        ], [
+            1001 => ['descriptionLang0' => 'Grants $s1 armor.', 'effectBasePoints0' => 9, 'effectDieSides0' => 1],
+            1002 => ['descriptionLang0' => 'Grants $s1 haste.', 'effectBasePoints0' => 19, 'effectDieSides0' => 1],
+            1003 => ['descriptionLang0' => 'Fireball.'],
+        ]);
+
+        self::assertContains(['text' => 'Use: Grants 10 armor.', 'kind' => 'equip'], $tooltip['lines']);
+        self::assertContains(['text' => 'Use: Grants 20 haste.', 'kind' => 'equip'], $tooltip['lines']);
+        self::assertContains(['text' => 'Teaches you Fireball.', 'kind' => 'equip'], $tooltip['lines']);
     }
 }

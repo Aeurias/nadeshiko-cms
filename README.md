@@ -60,21 +60,25 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 <details>
 <summary>Admin area</summary>
 
-| Site settings, General | Site settings, Design |
+| Site settings, General | Site settings, Pages |
 | --- | --- |
-| ![Site settings, General tab](docs/screenshots/admin-settings-general.webp) | ![Site settings, Design tab](docs/screenshots/admin-settings-design.webp) |
+| ![Site settings, General tab](docs/screenshots/admin-settings-general.webp) | ![Site settings, Pages tab](docs/screenshots/admin-settings-pages.webp) |
 
-| Site settings, Captcha | Site settings, Mail |
+| Site settings, Design | Site settings, Captcha |
 | --- | --- |
-| ![Site settings, Captcha tab](docs/screenshots/admin-settings-captcha.webp) | ![Site settings, Mail tab](docs/screenshots/admin-settings-mail.webp) |
+| ![Site settings, Design tab](docs/screenshots/admin-settings-design.webp) | ![Site settings, Captcha tab](docs/screenshots/admin-settings-captcha.webp) |
 
-| Site settings, OAuth | Site settings, Misc |
+| Site settings, Mail | Site settings, OAuth |
 | --- | --- |
-| ![Site settings, OAuth tab](docs/screenshots/admin-settings-oauth.webp) | ![Site settings, Misc tab](docs/screenshots/admin-settings-misc.webp) |
+| ![Site settings, Mail tab](docs/screenshots/admin-settings-mail.webp) | ![Site settings, OAuth tab](docs/screenshots/admin-settings-oauth.webp) |
 
-| Site settings, Branding | Patch notes |
+| Site settings, Misc | Site settings, Branding |
 | --- | --- |
-| ![Site settings, Branding tab](docs/screenshots/admin-settings-branding.webp) | ![Patch notes page](docs/screenshots/admin-announcements.webp) |
+| ![Site settings, Misc tab](docs/screenshots/admin-settings-misc.webp) | ![Site settings, Branding tab](docs/screenshots/admin-settings-branding.webp) |
+
+| Patch notes |
+| --- |
+| ![Patch notes page](docs/screenshots/admin-announcements.webp) |
 
 </details>
 

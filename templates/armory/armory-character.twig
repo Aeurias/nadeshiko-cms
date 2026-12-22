@@ -13,6 +13,7 @@
 {% block head_extra %}
     <link rel="stylesheet" href="/assets/css/armory-house.css">
     <script src="/assets/js/armory-icons.js" defer></script>
+    <script src="/assets/js/armory-tooltips.js" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -46,9 +47,13 @@
         </div>
         {% if stats %}
             <section class="cms-armory__stats" aria-label="Character stats">
-                <div class="cms-armory__stats-tabs">
+                <div class="cms-armory__stats-tabs" role="tablist" aria-label="Stat groups">
                     {% for group in [{'key': 'base', 'label': 'Base'}, {'key': 'melee', 'label': 'Melee'}, {'key': 'ranged', 'label': 'Ranged'}, {'key': 'spell', 'label': 'Spell'}, {'key': 'defence', 'label': 'Defence'}] %}
-                        <button type="button" class="cms-armory__spec{{ loop.first ? ' is-active' : '' }}" data-stat="{{ group.key }}">{{ group.label }}</button>
+                        <button type="button" class="cms-armory__spec{{ loop.first ? ' is-active' : '' }}"
+                                id="stat-tab-{{ group.key }}" role="tab"
+                                aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                                aria-controls="stat-panel-{{ group.key }}"
+                                data-stat="{{ group.key }}">{{ group.label }}</button>
                     {% endfor %}
                 </div>
                 {% set statGroups = {
@@ -87,7 +92,9 @@
                     ]
                 } %}
                 {% for key, rows in statGroups %}
-                    <div class="cms-armory__stats-panel{{ not loop.first ? ' is-hidden' : '' }}" data-stat-panel="{{ key }}">
+                    <div class="cms-armory__stats-panel{{ not loop.first ? ' is-hidden' : '' }}"
+                         id="stat-panel-{{ key }}" role="tabpanel"
+                         aria-labelledby="stat-tab-{{ key }}" data-stat-panel="{{ key }}">
                         <dl class="cms-armory__stats-list">
                             {% for row in rows %}
                                 <div class="cms-armory__stats-row">

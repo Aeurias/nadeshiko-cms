@@ -12,7 +12,7 @@ The armory character page shows a 3D model of the character with its equipped ge
 
 ## 1. Extract the client data (once per machine)
 
-You need a 3.3.5a client and Node.js 20 or newer. In PowerShell:
+You need a 3.3.5a client and Node.js 22 or newer (the viewer server declares that engine). In PowerShell:
 
 ```powershell
 npx --yes --package @roboto_/wotlk-viewer-server wotlk-viewer-extract --client "C:\World of Warcraft" --out "$env:TEMP\wow-client" --clean
@@ -64,7 +64,7 @@ The bundle is written to `public/assets/js/wotlk-armory.js`.
 
 ## Production
 
-The client data must live on the deployment server (a volume), and the data server runs as a Compose sidecar beside the CMS:
+The client data must live on the deployment server (a volume), and the data server runs as a Compose sidecar beside the CMS. The deployment repository does not wire this sidecar yet; the block below is what it needs:
 
 ```yaml
 modelviewer:
@@ -88,7 +88,7 @@ handle_path /modelviewer/* {
 
 Set `ARMORY_MODEL_BASE=https://<cms-host>/modelviewer`; the content security policy reads the same value, so no CSP edit is needed.
 
-The extracted data is Blizzard's copyrighted art. Never commit it to the repository, and keep it off accounts the realm or website depend on - see the client hosting policy.
+The extracted data is Blizzard's copyrighted art. Never commit it to the repository, and keep it off accounts the realm or website depend on. Serving it from the CMS hostname is redistribution, so keep the armory pages behind sign-in (`armory.visibility`) unless you accept that exposure, and prefer a separate hostname for the data server so it never shares the CMS origin and cookies.
 
 ## Local development database
 

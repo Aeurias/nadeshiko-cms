@@ -46,12 +46,20 @@ final class PlayerMapHandler
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
         }
 
-        $data = ['layers' => [], 'instances' => [], 'online_total' => 0];
+        $data = [
+            'layers' => [],
+            'instances' => [],
+            'online_total' => 0,
+            'link_characters' => $this->charactersLinkable(),
+        ];
 
         if ($this->characters !== null && $this->showOnlinePlayers()) {
             try {
                 $rows = $this->players->players($this->characters->listOnline(self::ONLINE_LIMIT));
-                $data = $this->markers->build($rows) + ['online_total' => count($rows)];
+                $markers = $this->markers->build($rows);
+                $data['layers'] = $markers['layers'];
+                $data['instances'] = $markers['instances'];
+                $data['online_total'] = count($rows);
                 $data['online_limit'] = self::ONLINE_LIMIT;
             } catch (Throwable) {
             }
@@ -66,6 +74,23 @@ final class PlayerMapHandler
             || $this->resolver?->resolve($request) !== null;
     }
 
+    /**
+     * Markers only link to armory pages that a visitor here can open
+     * anonymously: the armory must be public.
+     */
+    private function charactersLinkable(): bool
+    {
+        if ($this->settings === null) {
+            return false;
+        }
+
+        try {
+            return $this->settings->getPlain('armory.visibility', 'signed_in') === 'public';
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
     private function visibility(): string
     {
         if ($this->settings === null) {
@@ -73,9 +98,11 @@ final class PlayerMapHandler
         }
 
         try {
-            return $this->settings->getPlain('map.visibility', 'public') === 'signed_in' ? 'signed_in' : 'public';
+            // Only an explicit 'public' opens the map; any other stored
+            // value (signed_in, allowlist, a typo) keeps it gated.
+            return $this->settings->getPlain('map.visibility', 'public') === 'public' ? 'public' : 'signed_in';
         } catch (Throwable) {
-            return 'public';
+            return 'signed_in';
         }
     }
 

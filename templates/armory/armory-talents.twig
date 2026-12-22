@@ -11,25 +11,36 @@
 
 {% block head_extra %}
     <link rel="stylesheet" href="/assets/css/armory-house.css">
+    <script src="/assets/js/armory-icons.js" defer></script>
+    <script src="/assets/js/armory-tooltips.js" defer></script>
 {% endblock %}
 
 {% block content %}
     <div class="cms-armory">
         {% include 'armory/partials/character-header.twig' %}
 
-        <div class="cms-armory__specs">
-            <button type="button" class="cms-armory__spec is-active" data-spec="0">Primary specialization</button>
-            <button type="button" class="cms-armory__spec" data-spec="1">Secondary specialization</button>
+        {% set hasSecondSpec = (data.talents[1]|default([])) is not empty or (glyphSpells[1]|default([])) is not empty %}
+        {% set specs = hasSecondSpec ? [0, 1] : [0] %}
+        <div class="cms-armory__specs" role="tablist" aria-label="Specializations">
+            {% for spec in specs %}
+                <button type="button" class="cms-armory__spec{{ spec == 0 ? ' is-active' : '' }}"
+                        id="spec-tab-{{ spec }}" role="tab"
+                        aria-selected="{{ spec == 0 ? 'true' : 'false' }}"
+                        aria-controls="spec-panel-{{ spec }}"
+                        data-spec="{{ spec }}">{{ spec == 0 ? 'Primary specialization' : 'Secondary specialization' }}</button>
+            {% endfor %}
         </div>
 
-        {% for spec in [0, 1] %}
-            <div class="cms-armory__spec-panel{{ spec == 0 ? '' : ' is-hidden' }}" data-spec-panel="{{ spec }}">
+        {% for spec in specs %}
+            <div class="cms-armory__spec-panel{{ spec == 0 ? '' : ' is-hidden' }}"
+                 id="spec-panel-{{ spec }}" role="tabpanel"
+                 aria-labelledby="spec-tab-{{ spec }}" data-spec-panel="{{ spec }}">
                 <div class="cms-armory__trees">
                     {% for tree in talentSpecs[spec] %}
                         <section class="cms-armory__tree">
                             <header class="cms-armory__tree-head">
                                 {% if tree.icon is not empty %}
-                                    <img class="cms-armory__tree-icon" src="{{ iconBase }}/medium/{{ tree.icon }}.jpg" alt="" width="24" height="24">
+                                    <img class="cms-armory__tree-icon js-armory-icon" src="{{ iconBase }}/medium/{{ tree.icon }}.jpg" alt="" width="24" height="24">
                                 {% endif %}
                                 <h2 class="cms-armory__tree-name">{{ tree.name }}</h2>
                                 <span class="cms-armory__tree-points">{{ tree.points }}</span>
@@ -39,8 +50,8 @@
                                     <div class="cms-armory__tree-col">
                                         {% for talent in tree.talents %}
                                             {% if talent.column == column %}
-                                                <span class="cms-armory__talent-wrap">
-                                                <a class="cms-armory__talent{{ talent.rank == 0 ? ' is-empty' : (talent.rank == talent.maxRank ? ' is-full' : ' is-partial') }}"
+                                                <span class="cms-armory__talent-wrap" style="grid-row: {{ talent.row + 1 }}">
+                                                <a class="cms-armory__talent js-armory-icon{{ talent.rank == 0 ? ' is-empty' : (talent.rank == talent.maxRank ? ' is-full' : ' is-partial') }}"
                                                    href="https://www.wowhead.com/wotlk/spell={{ talent.spell }}"
                                                    target="_blank" rel="nofollow"
                                                    style="{% if talent.icon is not empty %}background-image: url('{{ iconBase }}/medium/{{ talent.icon }}.jpg'){% endif %}"
@@ -82,7 +93,7 @@
                                 <li>
                                     <a class="cms-armory__glyph" href="https://www.wowhead.com/wotlk/spell={{ glyph.id }}" target="_blank" rel="nofollow">
                                         {% if glyph.icon is not empty %}
-                                            <img class="cms-armory__glyph-icon" src="{{ iconBase }}/medium/{{ glyph.icon }}.jpg" alt="" width="32" height="32" loading="lazy">
+                                            <img class="cms-armory__glyph-icon js-armory-icon" src="{{ iconBase }}/medium/{{ glyph.icon }}.jpg" alt="" width="32" height="32" loading="lazy">
                                         {% endif %}
                                         <span>{{ glyph.name }}</span>
                                     </a>

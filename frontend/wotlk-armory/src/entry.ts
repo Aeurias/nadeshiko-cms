@@ -28,10 +28,29 @@ window.addEventListener("unhandledrejection", (event) => console.error("armory r
 const CHAR_TARGET_HEIGHT = 1.35;
 
 if (container) {
-	const payload = JSON.parse(container.dataset.appearance ?? "{}") as CharacterAppearance;
+	const showModelError = (message: string): void => {
+		if (container.querySelector(".cms-armory__model-error")) return;
+		const note = document.createElement("p");
+		note.className = "cms-armory__model-error";
+		note.textContent = message;
+		container.append(note);
+	};
+	let payload: CharacterAppearance;
+	try {
+		payload = JSON.parse(container.dataset.appearance ?? "{}") as CharacterAppearance;
+	} catch {
+		showModelError("The character preview could not be read.");
+		throw new Error("armory: invalid appearance payload");
+	}
 	const base = container.dataset.base ?? "";
 	const assets = new AssetManager(new HttpDataSource(`${base}/data`));
-	const viewer = new Viewer({ container, background: null });
+	let viewer: Viewer;
+	try {
+		viewer = new Viewer({ container, background: null });
+	} catch {
+		showModelError("The 3D preview needs WebGL, which this browser does not provide. The equipment list still shows everything the character wears.");
+		throw new Error("armory: WebGL unavailable");
+	}
 	viewer.start();
 	let sceneFov = 0;
 	let homeQuat = viewer.backdropCamera.quaternion.clone();
@@ -83,12 +102,18 @@ if (container) {
 			sceneFov = (viewer as unknown as { backdropFov: number }).backdropFov;
 			applyFraming();
 		})
-		.catch((error: unknown) => console.error("armory backdrop:", error));
+		.catch((error: unknown) => {
+			console.error("armory backdrop:", error);
+			showModelError("The scene behind the character could not be loaded.");
+		});
 
 	const builder = new CharacterBuilder(assets, gameData, viewer.lighting);
 	mountInstance(viewer, () => builder.build(payload), {
 		backdropAttachment: BACKDROP_CHARACTER_ATTACHMENT,
-		onError: (error: unknown) => console.error("armory viewer:", error),
+		onError: (error: unknown) => {
+			console.error("armory viewer:", error);
+			showModelError("The 3D character could not be loaded. The equipment list still shows everything the character wears.");
+		},
 		onLoad: (instance) => {
 			applyCharacterLighting();
 			// Bring every race to the same on-screen height

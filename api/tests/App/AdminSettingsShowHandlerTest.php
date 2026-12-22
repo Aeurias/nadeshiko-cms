@@ -122,7 +122,7 @@ final class AdminSettingsShowHandlerTest extends AdminSettingsHandlerTestCase
 
         self::assertSame(200, $response->getStatusCode());
 
-        foreach (['general', 'design', 'captcha', 'mail', 'oauth', 'misc', 'branding'] as $tab) {
+        foreach (['general', 'pages', 'design', 'captcha', 'mail', 'oauth', 'misc', 'branding'] as $tab) {
             self::assertStringContainsString('id="settings-tab-' . $tab . '"', $body);
             self::assertStringContainsString('id="settings-' . $tab . '"', $body);
         }

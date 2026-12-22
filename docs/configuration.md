@@ -34,7 +34,7 @@ Use a separate least-privilege user for each database in production.
 | `DB_ACORE_CHARACTERS_HOST`, `DB_ACORE_CHARACTERS_PORT`, `DB_ACORE_CHARACTERS_NAME`, `DB_ACORE_CHARACTERS_USER`, `DB_ACORE_CHARACTERS_PASS` | Connection for `acore_characters`. Production requires explicit host, user and password. |
 | `DB_ACORE_WORLD_NAME` | World database name used for optional item-name lookup on the characters connection. |
 | `ARMORY_MODEL_BASE` | Origin of the armory 3D model data server. Defaults to `http://127.0.0.1:8090` in `local`/`dev` only; set it in production. It also feeds the content security policy. |
-| `ARMORY_REALM_NAME`, `ARMORY_REALM_ID` | Realm label and id shown on the armory pages. |
+| `ARMORY_REALM_NAME`, `ARMORY_REALM_ID` | Realm label and id shown on the armory pages. The id also selects which `account_access` rows hide game master characters, so it must match the realm's id. |
 | `DB_INDEXES_HOST`, `DB_INDEXES_PORT`, `DB_INDEXES_USER`, `DB_INDEXES_PASSWORD` | Shared fallback values for local development. Do not use shared credentials in production. |
 
 The `*_PASSWORD` names are accepted as fallbacks by `ConnectionFactory`.
@@ -133,7 +133,7 @@ Settings that change live behaviour:
 - Sessions and retention: `session.idle_seconds`, `session.absolute_seconds` and `retention.security_event_days`.
 - Player tools: enable toggles and cooldowns in [Tools and SOAP](tools.md#cooldowns-and-toggles).
 - Appearance, design tokens and branding: theme, colours, wordmark text, alignment and uploaded files.
-- Armory: `armory.visibility` for the character pages, and `armory.guild_visibility` for the guild roster (it falls back to `armory.visibility` when unset). Each is `public`, `signed_in` or `allowlist`.
+- Armory: `armory.visibility` for the character pages, and `armory.guild_visibility` for the guild roster (it falls back to `armory.visibility` when unset). Each is `public` or `signed_in`. A legacy `allowlist` value is treated as `signed_in`.
 
 Stored settings with no current consumer:
 

@@ -8,16 +8,19 @@
 #}
 {% set item = equipmentBySlot[slot]|default(null) %}
 {% set side = slot in [0, 1, 2, 14, 4, 3, 18, 8] ? 'left' : (slot in [15, 16, 17] ? 'bottom' : 'right') %}
+{% set tooltipId = 'cms-armory-tooltip-' ~ slot %}
 <div class="cms-armory__slot cms-armory__slot--{{ side }}">
     {% if item %}
-        <a class="cms-armory__slot-link" href="https://www.wowhead.com/wotlk/item={{ item.itemEntry }}" target="_blank" rel="nofollow">
+        <a class="cms-armory__slot-link" href="https://www.wowhead.com/wotlk/item={{ item.itemEntry }}" target="_blank" rel="nofollow"
+           aria-label="{{ item.tooltip.name|default('Item') }} - slot {{ slot + 1 }}"
+           {% if item.tooltip %}aria-describedby="{{ tooltipId }}"{% endif %}>
             {% if item.icon is not empty %}
-                <img class="cms-armory__slot-icon" src="{{ iconBase }}/medium/{{ item.icon }}.jpg" alt="" loading="lazy" width="44" height="44">
+                <img class="cms-armory__slot-icon js-armory-icon" src="{{ iconBase }}/medium/{{ item.icon }}.jpg" alt="" loading="lazy" width="44" height="44">
             {% endif %}
             <span class="cms-armory__slot-border q{{ item.quality }}"></span>
         </a>
         {% if item.tooltip %}
-            <div class="cms-armory__tooltip" role="tooltip">
+            <div class="cms-armory__tooltip" id="{{ tooltipId }}" role="tooltip">
                 <div class="cms-armory__tooltip-name q{{ item.tooltip.quality }}">{{ item.tooltip.name }}</div>
                 {% for line in item.tooltip.lines %}
                     <div class="cms-armory__tooltip-line is-{{ line.kind }}">
@@ -28,6 +31,6 @@
             </div>
         {% endif %}
     {% else %}
-        <span class="cms-armory__slot-empty"></span>
+        <span class="cms-armory__slot-empty" role="img" aria-label="Empty slot"></span>
     {% endif %}
 </div>

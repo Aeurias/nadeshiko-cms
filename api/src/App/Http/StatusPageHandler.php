@@ -57,12 +57,26 @@ final class StatusPageHandler
                 $data['online_limit'] = OnlinePlayerList::ONLINE_LIMIT;
                 if ($this->showStatusMap() && $data['online_players'] !== []) {
                     $data['map'] = $this->markers->build($data['online_players']);
+                    $data['link_characters'] = $this->armoryIsPublic();
                 }
             } catch (Throwable) {
             }
         }
 
         return $this->pages->renderPublicPage($request, $response, 'status.twig', $data);
+    }
+
+    private function armoryIsPublic(): bool
+    {
+        if ($this->settings === null) {
+            return false;
+        }
+
+        try {
+            return $this->settings->getPlain('armory.visibility', 'signed_in') === 'public';
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private function showStatusMap(): bool
@@ -72,7 +86,11 @@ final class StatusPageHandler
         }
 
         try {
-            return $this->settings->getBool('map.show_on_status', false);
+            // /status is public, so the embedded map only renders when
+            // the Live Map itself is open to everyone; a sign-in gated
+            // map stays on /map.
+            return $this->settings->getBool('map.show_on_status', false)
+                && $this->settings->getPlain('map.visibility', 'public') === 'public';
         } catch (Throwable) {
             return false;
         }

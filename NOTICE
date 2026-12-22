@@ -79,7 +79,18 @@ Top-level direct dependencies and their licences:
 
 All other locked packages are transitive dependencies of the packages above. Their aggregate licences are counted in the totals above.
 
-- JavaScript dependencies: [PLACEHOLDER — no `package.json` or JavaScript lockfile exists in this repository yet, so none is inventoried here]
+JavaScript dependencies are inventoried from `frontend/wotlk-armory/package-lock.json` and bundled into `public/assets/js/wotlk-armory.js`:
+
+    Dependencies
+      @roboto_/wotlk-viewer-core  1.1.2    MIT
+      three                       0.188.0  MIT
+
+    Development
+      esbuild                     0.28.2   MIT
+      typescript                  5.9.3    Apache-2.0
+      @types/three                0.183.1  MIT
+
+three.js retains its MIT banner inside the bundle. The Nadeshiko engine and the deployment branding stay under the EUPL-1.2.
 
 Before adding a dependency, check that its licence can be combined with distribution under the EUPL. Update this inventory from the updated lockfile, and record anything unusual here.
 

@@ -471,17 +471,20 @@ try {
         $characterDetailHandler = $armoryWiring->characterDetail();
         $guildViewerHandler = $armoryWiring->guildViewer();
         $armorySearchHandler = $armoryWiring->search();
-        try {
-            $armoryCharacterHandler = ArmoryWiring::create(
-                $pageRenderer,
-                $charactersPdo,
-                ConnectionFactory::createAcoreWorldConnection(),
-                $profileResolver,
-                $siteSettings,
-                $botExclusions,
-            );
-        } catch (Throwable $armoryException) {
-            error_log('nadeshiko-cms: armory unavailable: ' . $armoryException::class);
+        $armoryPath = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        if (str_starts_with($armoryPath, '/armory')) {
+            try {
+                $armoryCharacterHandler = ArmoryWiring::create(
+                    $pageRenderer,
+                    $charactersPdo,
+                    ConnectionFactory::createAcoreWorldConnection(),
+                    $profileResolver,
+                    $siteSettings,
+                    $botExclusions,
+                );
+            } catch (Throwable $armoryException) {
+                error_log('nadeshiko-cms: armory unavailable: ' . $armoryException::class);
+            }
         }
 
         if (trim($envValue('SOAP_ENDPOINT')) !== '') {
