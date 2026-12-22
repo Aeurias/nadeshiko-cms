@@ -107,7 +107,8 @@ final class ArmoryCharacterHandlerTest extends TestCase
     {
         $previous = $this->previousAppEnv === null ? 'null' : $this->previousAppEnv;
         putenv('APP_ENV=' . $previous);
-        array_map('unlink', glob($this->dbcDir . '/*') === false ? [] : glob($this->dbcDir . '/*'));
+        $files = glob($this->dbcDir . '/*');
+        array_map('unlink', $files === false ? [] : $files);
         rmdir($this->dbcDir);
     }
 
