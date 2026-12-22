@@ -13,6 +13,7 @@ namespace App\Tests\Armory;
 use App\Armory\Armory;
 use App\Armory\ArmoryCharacterQueries;
 use App\Armory\ArmoryDbc;
+use App\Armory\ArmoryGlyphs;
 use App\Armory\ArmoryTalents;
 use PDO;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,8 @@ final class ArmoryTalentsTest extends TestCase
     private string $dbcDir;
 
     private ArmoryTalents $talents;
+
+    private ArmoryGlyphs $glyphs;
 
     protected function setUp(): void
     {
@@ -97,7 +100,9 @@ final class ArmoryTalentsTest extends TestCase
             '/assets/armory',
             '/icons',
         );
-        $this->talents = new ArmoryTalents($dbc, new ArmoryCharacterQueries($armory, $dbc));
+        $queries = new ArmoryCharacterQueries($armory, $dbc);
+        $this->talents = new ArmoryTalents($dbc);
+        $this->glyphs = new ArmoryGlyphs($dbc, $queries);
     }
 
     protected function tearDown(): void
@@ -228,12 +233,12 @@ final class ArmoryTalentsTest extends TestCase
                 ['id' => 502, 'name' => 'Spell #502', 'icon' => ''],
                 ['id' => 503, 'name' => 'Glyph of Nothing', 'icon' => ''],
             ],
-        ], $this->talents->glyphSpells(2139));
+        ], $this->glyphs->glyphSpells(2139));
     }
 
     public function testGlyphSpellsReturnsBothGroupsEmptyForACharacterWithoutGlyphs(): void
     {
-        self::assertSame([[], []], $this->talents->glyphSpells(9999));
+        self::assertSame([[], []], $this->glyphs->glyphSpells(9999));
     }
 
     public function testIconNameNormalisesDbcTexturePaths(): void

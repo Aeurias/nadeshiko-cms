@@ -1,0 +1,95 @@
+<?php
+
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace App\Armory;
+
+/**
+ * Glyphs for the armory character pages: the character's socketed glyphs
+ * grouped by talent group, with their spell names and icons.
+ */
+final class ArmoryGlyphs
+{
+    /**
+     * Spell icon names keyed by icon id.
+     *
+     * @var null|array<int, string>
+     */
+    private ?array $iconNames = null;
+
+    public function __construct(
+        private readonly ArmoryDbc $dbc,
+        private readonly ArmoryCharacterQueries $queries,
+    ) {
+    }
+
+    /**
+     * @return list<list<array{id: int, name: string, icon: string}>>
+     */
+    public function glyphSpells(int $guid): array
+    {
+        $glyphs = [[], []];
+        $byGlyph = [];
+        foreach ($this->dbc->rows('GlyphProperties_3.3.5_12340.csv', ['id', 'spellId']) as $property) {
+            $byGlyph[$property['id']] = (int) $property['spellId'];
+        }
+
+        $needed = [];
+        foreach ($this->queries->glyphs($guid) as $group) {
+            foreach ($group['glyphs'] as $glyphId) {
+                if (isset($byGlyph[$glyphId])) {
+                    $needed[$byGlyph[$glyphId]] = true;
+                    $glyphs[$group['talentGroup']][] = $byGlyph[$glyphId];
+                }
+            }
+        }
+
+        $icons = $this->iconNames();
+        $names = [];
+        $glyphIcons = [];
+        $spells = $this->dbc->indexById('Spell_armory.csv', Armory::SPELL_FIELDS);
+        foreach (array_keys($needed) as $spellId) {
+            $spell = $spells[$spellId] ?? null;
+            if ($spell === null) {
+                continue;
+            }
+            $names[$spellId] = (string) $spell['nameLang0'];
+            $glyphIcons[$spellId] = $icons[(int) $spell['spellIconId']] ?? '';
+        }
+
+        return array_values(array_map(
+            static fn (array $spells): array => array_map(
+                static fn (int $spellId): array => [
+                    'id' => $spellId,
+                    'name' => $names[$spellId] ?? ('Spell #' . $spellId),
+                    'icon' => $glyphIcons[$spellId] ?? '',
+                ],
+                $spells,
+            ),
+            $glyphs,
+        ));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function iconNames(): array
+    {
+        if ($this->iconNames !== null) {
+            return $this->iconNames;
+        }
+
+        $this->iconNames = [];
+        foreach ($this->dbc->rows('SpellIcon_3.3.5_12340.csv', ['id', 'textureFilename']) as $icon) {
+            $this->iconNames[(int) $icon['id']] = ArmoryTalents::iconName((string) $icon['textureFilename']);
+        }
+
+        return $this->iconNames;
+    }
+}

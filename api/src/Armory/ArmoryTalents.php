@@ -32,56 +32,7 @@ final class ArmoryTalents
 
     public function __construct(
         private readonly ArmoryDbc $dbc,
-        private readonly ArmoryCharacterQueries $queries,
     ) {
-    }
-
-    /**
-     * @return list<list<array{id: int, name: string, icon: string}>>
-     */
-    public function glyphSpells(int $guid): array
-    {
-        $glyphs = [[], []];
-        $properties = $this->dbc->rows('GlyphProperties_3.3.5_12340.csv', ['id', 'spellId']);
-        $byGlyph = [];
-        foreach ($properties as $property) {
-            $byGlyph[$property['id']] = (int) $property['spellId'];
-        }
-
-        $needed = [];
-        foreach ($this->queries->glyphs($guid) as $group) {
-            foreach ($group['glyphs'] as $glyphId) {
-                if (isset($byGlyph[$glyphId])) {
-                    $needed[$byGlyph[$glyphId]] = true;
-                    $glyphs[$group['talentGroup']][] = $byGlyph[$glyphId];
-                }
-            }
-        }
-
-        $icons = $this->spellIconMap()['byIcon'];
-        $names = [];
-        $glyphIcons = [];
-        $spells = $this->dbc->indexById('Spell_armory.csv', Armory::SPELL_FIELDS);
-        foreach (array_keys($needed) as $spellId) {
-            $spell = $spells[$spellId] ?? null;
-            if ($spell === null) {
-                continue;
-            }
-            $names[$spellId] = (string) $spell['nameLang0'];
-            $glyphIcons[$spellId] = $icons[(int) $spell['spellIconId']] ?? '';
-        }
-
-        return array_values(array_map(
-            static fn (array $spells): array => array_map(
-                static fn (int $spellId): array => [
-                    'id' => $spellId,
-                    'name' => $names[$spellId] ?? ('Spell #' . $spellId),
-                    'icon' => $glyphIcons[$spellId] ?? '',
-                ],
-                $spells,
-            ),
-            $glyphs,
-        ));
     }
 
     /**
@@ -165,12 +116,7 @@ final class ArmoryTalents
     {
         $trees = $this->trees($classId);
         $spellRows = $this->talentSpellRows($trees, $classId);
-        $cells = [];
-        foreach ($trees as $tree) {
-            foreach ($tree['spells'] as $spell) {
-                $cells[(int) $spell['id']] = ['row' => (int) $spell['tierId'], 'column' => (int) $spell['columnIndex']];
-            }
-        }
+        $cells = TalentTreeLinks::cells($trees);
         foreach ($trees as &$tree) {
             $points = 0;
             $talents = [];
@@ -194,6 +140,12 @@ final class ArmoryTalents
                             'fromRow' => $cells[$prereqId]['row'],
                             'fromColumn' => $cells[$prereqId]['column'],
                             'rank' => (int) ($spell['prereqRank' . $i] ?? 0),
+                            'link' => TalentTreeLinks::link(
+                                $cells[$prereqId]['column'],
+                                $cells[$prereqId]['row'],
+                                (int) $spell['columnIndex'],
+                                (int) $spell['tierId'],
+                            ),
                         ];
                     }
                 }
@@ -210,13 +162,29 @@ final class ArmoryTalents
             }
             usort($talents, static fn (array $a, array $b): int => [$a['column'], $a['row']] <=> [$b['column'], $b['row']]);
             $tree['points'] = $points;
-            $tree['rows'] = max(array_map(static fn (array $talent): int => $talent['row'], $talents === [] ? [['row' => 0]] : $talents)) + 1;
+            $tree['rows'] = TalentTreeLinks::rows($talents);
             $tree['talents'] = $talents;
         }
 
         return $trees;
     }
 
+    /**
+     * Spell rows for every talent rank spell in the trees, keyed by
+     * spell id, streamed so only the needed rows are held.
+     *
+     * @param list<array<string, mixed>> $trees
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    /**
+     * Spell rows for every talent rank spell in the trees, keyed by
+     * spell id, streamed so only the needed rows are held.
+     *
+     * @param list<array<string, mixed>> $trees
+     *
+     * @return array<int, array<string, mixed>>
+     */
     /**
      * Spell rows for every talent rank spell in the trees, keyed by
      * spell id, streamed so only the needed rows are held.

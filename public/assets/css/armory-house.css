@@ -195,6 +195,7 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(4, 44px);
+    grid-auto-rows: 44px;
     justify-content: center;
     gap: 8px;
 }
@@ -212,16 +213,11 @@
     fill: none;
     stroke: var(--border);
     stroke-width: 2;
+    stroke-linejoin: round;
 }
 
 .cms-armory__tree-link.is-learned {
-    stroke: var(--accent);
-}
-
-.cms-armory__tree-col {
-    display: grid;
-    gap: 8px;
-    align-content: start;
+    stroke: var(--armory-bar, var(--text));
 }
 
 .cms-armory__talent {

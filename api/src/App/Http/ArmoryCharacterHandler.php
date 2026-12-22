@@ -14,6 +14,7 @@ use App\Armory\Armory;
 use App\Armory\ArmoryCharacterQueries;
 use App\Armory\ArmoryAchievements;
 use App\Armory\ArmoryDbc;
+use App\Armory\ArmoryGlyphs;
 use App\Armory\ArmoryTalents;
 use App\Characters\BotExclusionService;
 use App\Settings\SiteSettingsService;
@@ -60,7 +61,7 @@ final class ArmoryCharacterHandler
         private readonly ?SiteSettingsService $settings = null,
         private readonly ?BotExclusionService $bots = null,
     ) {
-        $this->talentData = new ArmoryTalents($dbc, $queries);
+        $this->talentData = new ArmoryTalents($dbc);
     }
 
     public function character(ServerRequestInterface $request, ResponseInterface $response, int $guid): ResponseInterface
@@ -142,7 +143,7 @@ final class ArmoryCharacterHandler
         }
 
         $talents = $this->queries->talents($guid);
-        $glyphs = $this->talentData->glyphSpells($guid);
+        $glyphs = (new ArmoryGlyphs($this->dbc, $this->queries))->glyphSpells($guid);
 
         return $this->pages->renderPublicPage($request, $response, 'armory/armory-talents.twig', [
             ...$this->shared($occ, 'talents'),

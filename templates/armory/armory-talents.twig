@@ -49,42 +49,35 @@
                                 <svg class="cms-armory__tree-links" viewBox="0 0 200 {{ tree.rows * 52 - 8 }}" width="200" height="{{ tree.rows * 52 - 8 }}" aria-hidden="true" focusable="false">
                                     {% for talent in tree.talents %}
                                         {% for prereq in talent.prereqs %}
-                                            <path class="cms-armory__tree-link{{ talent.rank > 0 ? ' is-learned' : '' }}"
-                                                  d="M{{ prereq.fromColumn * 52 + 22 }} {{ prereq.fromRow * 52 + 22 }} V{{ talent.row * 52 + 22 }} H{{ talent.column * 52 + 22 }}"></path>
+                                            <path class="cms-armory__tree-link{{ talent.rank > 0 ? ' is-learned' : '' }}" data-from="{{ prereq.fromRow }},{{ prereq.fromColumn }}" data-to="{{ talent.row }},{{ talent.column }}" d="{{ prereq.link.path }}"></path>
                                         {% endfor %}
                                     {% endfor %}
                                 </svg>
-                                {% for column in [0, 1, 2, 3] %}
-                                    <div class="cms-armory__tree-col">
-                                        {% for talent in tree.talents %}
-                                            {% if talent.column == column %}
-                                                <span class="cms-armory__talent-wrap" style="grid-row: {{ talent.row + 1 }}">
-                                                <a class="cms-armory__talent js-armory-icon{{ talent.rank == 0 ? ' is-empty' : (talent.rank == talent.maxRank ? ' is-full' : ' is-partial') }}"
-                                                   href="https://www.wowhead.com/wotlk/spell={{ talent.spell }}"
-                                                   target="_blank" rel="nofollow"
-                                                   style="{% if talent.icon is not empty %}background-image: url('{{ iconBase }}/medium/{{ talent.icon }}.jpg'){% endif %}"
-                                                   aria-label="{{ talent.tooltip.name ?? 'Talent' }} rank {{ talent.rank }} of {{ talent.maxRank }}"
-                                                  >
-                                                    {% if talent.rank > 0 %}
-                                                        <span class="cms-armory__talent-rank">{{ talent.rank }}/{{ talent.maxRank }}</span>
-                                                    {% endif %}
-                                                </a>
-                                                     {% if talent.tooltip %}
-                                                         <span class="cms-armory__tooltip">
-                                                             <span class="cms-armory__tooltip-name">{{ talent.tooltip.name }}</span>
-                                                             <span class="cms-armory__tooltip-line is-muted">Talent</span>
-                                                             {% if talent.rank > 0 %}
-                                                                 <span class="cms-armory__tooltip-line is-muted">{{ talent.tooltip.rank }}</span>
-                                                             {% endif %}
-                                                             {% if talent.tooltip.description is not empty %}
-                                                                 <span class="cms-armory__tooltip-line is-plain">{{ talent.tooltip.description }}</span>
-                                                             {% endif %}
-                                                         </span>
-                                                     {% endif %}
-                                                </span>
-                                            {% endif %}
-                                        {% endfor %}
-                                    </div>
+                                {% for talent in tree.talents %}
+                                    <span class="cms-armory__talent-wrap" style="grid-row: {{ talent.row + 1 }}; grid-column: {{ talent.column + 1 }}">
+                                    <a class="cms-armory__talent js-armory-icon{{ talent.rank == 0 ? ' is-empty' : (talent.rank == talent.maxRank ? ' is-full' : ' is-partial') }}"
+                                       href="https://www.wowhead.com/wotlk/spell={{ talent.spell }}"
+                                       target="_blank" rel="nofollow"
+                                       style="background-image: url('{{ iconBase }}/medium/{{ talent.icon is not empty ? talent.icon : 'inv_misc_questionmark' }}.jpg')"
+                                       aria-label="{{ talent.tooltip.name ?? 'Talent' }} rank {{ talent.rank }} of {{ talent.maxRank }}"
+                                      >
+                                        {% if talent.rank > 0 %}
+                                            <span class="cms-armory__talent-rank">{{ talent.rank }}/{{ talent.maxRank }}</span>
+                                        {% endif %}
+                                    </a>
+                                         {% if talent.tooltip %}
+                                             <span class="cms-armory__tooltip">
+                                                 <span class="cms-armory__tooltip-name">{{ talent.tooltip.name }}</span>
+                                                 <span class="cms-armory__tooltip-line is-muted">Talent</span>
+                                                 {% if talent.rank > 0 %}
+                                                     <span class="cms-armory__tooltip-line is-muted">{{ talent.tooltip.rank }}</span>
+                                                 {% endif %}
+                                                 {% if talent.tooltip.description is not empty %}
+                                                     <span class="cms-armory__tooltip-line is-plain">{{ talent.tooltip.description }}</span>
+                                                 {% endif %}
+                                             </span>
+                                         {% endif %}
+                                    </span>
                                 {% endfor %}
                             </div>
                         </section>
