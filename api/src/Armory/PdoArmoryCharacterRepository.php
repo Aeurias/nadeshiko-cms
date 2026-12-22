@@ -16,7 +16,7 @@ use PDO;
  * Read-side queries for the armory character pages, mirroring the
  * original armory's SQL against the AzerothCore databases.
  */
-final class ArmoryCharacterQueries
+final class PdoArmoryCharacterRepository implements ArmoryCharacterRepositoryInterface
 {
     public function __construct(
         private readonly Armory $armory,
@@ -43,7 +43,7 @@ final class ArmoryCharacterQueries
             . ' FROM `characters`'
             . ' LEFT JOIN `guild_member` ON `guild_member`.`guid` = `characters`.`guid`'
             . ' LEFT JOIN `guild` ON `guild`.`guildid` = `guild_member`.`guildid`'
-            . ' WHERE ' . $where . $staffFilter . ' LIMIT 1',
+            . ' WHERE ' . $where . ' AND `deleteInfos_Account` IS NULL' . $staffFilter . ' LIMIT 1',
         );
         $statement->execute([$character]);
         $row = $statement->fetch(PDO::FETCH_ASSOC);
@@ -93,11 +93,11 @@ final class ArmoryCharacterQueries
 
         $entries = array_column($rows, 'itemEntry');
         $placeholders = implode(',', array_fill(0, count($entries), '?'));
-        $template = $this->armory->world->prepare(
+        $template = $this->armory->world()->prepare(
             'SELECT entry, name, Quality, ItemLevel, class, subclass, InventoryType, armor, dmg_min1, dmg_max1, delay,'
             . ' stat_type1, stat_value1, stat_type2, stat_value2, stat_type3, stat_value3, stat_type4, stat_value4,'
             . ' stat_type5, stat_value5, stat_type6, stat_value6, stat_type7, stat_value7, stat_type8, stat_value8,'
-            . ' stat_type9, stat_value9, stat_type10, stat_value10, MaxDurability, RequiredLevel, SellPrice, bonding,'
+            . ' stat_type9, stat_value9, stat_type10, stat_value10, MaxDurability, RequiredLevel, SellPrice, bonding, maxcount, stackable, AllowableClass, AllowableRace,'
             . ' spellid_1, spelltrigger_1, spellid_2, spelltrigger_2, spellid_3, spelltrigger_3, spellid_4, spelltrigger_4, spellid_5, spelltrigger_5'
             . ' FROM item_template WHERE entry IN (' . $placeholders . ')',
         );
@@ -118,25 +118,24 @@ final class ArmoryCharacterQueries
         }
         $spells = [];
         if ($spellIds !== []) {
-            $index = $this->dbc->indexById('Spell_armory.csv', Armory::SPELL_FIELDS);
-            foreach (array_keys($spellIds) as $spellId) {
-                if (isset($index[$spellId])) {
-                    $spells[$spellId] = $index[$spellId];
-                }
-            }
+            $spells = $this->dbc->rowsById('Spell_armory.csv', Armory::SPELL_FIELDS, array_keys($spellIds));
 
             // Descriptions can reference another spell's effect
             // ($60302s1); load those spells too so the tooltip can
             // substitute their values.
+            $referenced = [];
             foreach ($spells as $spellRow) {
-                if (preg_match_all('/\$(\d+)s\d/', (string) $spellRow['descriptionLang0'], $matches) > 0) {
+                if (preg_match_all('/\$(\d+)[sm]\d/', (string) $spellRow['descriptionLang0'], $matches) > 0) {
                     foreach ($matches[1] as $referencedId) {
                         $id = (int) $referencedId;
-                        if (!isset($spells[$id]) && isset($index[$id])) {
-                            $spells[$id] = $index[$id];
+                        if (!isset($spells[$id])) {
+                            $referenced[$id] = true;
                         }
                     }
                 }
+            }
+            if ($referenced !== []) {
+                $spells += $this->dbc->rowsById('Spell_armory.csv', Armory::SPELL_FIELDS, array_keys($referenced));
             }
         }
 
@@ -144,14 +143,11 @@ final class ArmoryCharacterQueries
         foreach ($rows as $row) {
             $entryIds[(int) $row['itemEntry']] = true;
         }
-        $byId = [];
-        foreach ($this->dbc->findAll(
+        $byId = $this->dbc->rowsById(
             'Item_3.3.5_12340.csv',
             ['id', 'classId', 'subclassId', 'displayInfoId'],
-            static fn (array $item): bool => isset($entryIds[(int) $item['id']]),
-        ) as $item) {
-            $byId[$item['id']] = $item;
-        }
+            array_keys($entryIds),
+        );
 
         foreach ($rows as &$equipped) {
             $item = $byId[$equipped['itemEntry']] ?? [];
@@ -167,7 +163,7 @@ final class ArmoryCharacterQueries
     }
 
     /**
-     * @return list<array{talentGroup: int, glyphs: list<int>}>
+     * @return list<array{talentGroup: int, glyphs: list<array{id: int, slot: int}>}>
      */
     public function glyphs(int $guid): array
     {
@@ -177,9 +173,16 @@ final class ArmoryCharacterQueries
         $statement->execute([$guid]);
         $rows = [];
         foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $glyphs = [];
+            foreach (array_slice(array_values($row), 1) as $slot => $glyphId) {
+                $glyphId = (int) $glyphId;
+                if ($glyphId !== 0) {
+                    $glyphs[] = ['id' => $glyphId, 'slot' => $slot];
+                }
+            }
             $rows[] = [
                 'talentGroup' => (int) $row['talentGroup'],
-                'glyphs' => array_values(array_filter(array_map('intval', array_slice($row, 1)), static fn (int $id): bool => $id !== 0)),
+                'glyphs' => $glyphs,
             ];
         }
 

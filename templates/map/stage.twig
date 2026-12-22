@@ -35,7 +35,7 @@
 {% for layer in layers %}
     <figure class="cms-map__layer cms-map__layer--{{ layer.index }}" data-layer="{{ layer.index }}">
         <div class="cms-map__stage"
-             role="img"
+             role="group"
              aria-label="{{ layer.name }} map with {{ layer.markers|length }} markers">
             {% for marker in layer.markers %}
                 {% set names = marker.names|join(', ') %}
@@ -46,15 +46,19 @@
                        style="left: {{ (marker.x / 966 * 100)|round(2) }}%; top: {{ (marker.y / 732 * 100)|round(2) }}%"
                        aria-label="{{ names }} - open the armory page">
                 {% else %}
-                    <span class="{{ markerClass }}"
+                    <span class="{{ markerClass }}" tabindex="0"
                           style="left: {{ (marker.x / 966 * 100)|round(2) }}%; top: {{ (marker.y / 732 * 100)|round(2) }}%"
                           aria-label="{{ names }}">
                 {% endif %}
                     <span class="cms-map__tip">
                         {% for player in marker.players %}
                             <span class="cms-map__tip-player">
-                                <strong class="cms-map__tip-name">{{ player.name }}</strong>
-                                <span class="cms-map__tip-meta">Level {{ player.level }} · {{ player.race }} {{ player.class }} · {{ player.zone }}</span>
+                                {% if link_characters %}
+                                    <strong class="cms-map__tip-name">{{ player.name }}</strong>
+                                    <span class="cms-map__tip-meta">Level {{ player.level }} · {{ player.race }} {{ player.class }} · {{ player.zone }}</span>
+                                {% else %}
+                                    <span class="cms-map__tip-meta">{{ player.race }} {{ player.class }}</span>
+                                {% endif %}
                             </span>
                         {% endfor %}
                     </span>

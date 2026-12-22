@@ -25,12 +25,12 @@ final class ArmoryGlyphs
 
     public function __construct(
         private readonly ArmoryDbc $dbc,
-        private readonly ArmoryCharacterQueries $queries,
+        private readonly ArmoryCharacterRepositoryInterface $queries,
     ) {
     }
 
     /**
-     * @return list<list<array{id: int, name: string, icon: string}>>
+     * @return list<list<array{id: int, name: string, icon: string, kind: string}>>
      */
     public function glyphSpells(int $guid): array
     {
@@ -41,11 +41,18 @@ final class ArmoryGlyphs
         }
 
         $needed = [];
+        $kinds = [];
         foreach ($this->queries->glyphs($guid) as $group) {
-            foreach ($group['glyphs'] as $glyphId) {
-                if (isset($byGlyph[$glyphId])) {
-                    $needed[$byGlyph[$glyphId]] = true;
-                    $glyphs[$group['talentGroup']][] = $byGlyph[$glyphId];
+            $talentGroup = $group['talentGroup'];
+            if ($talentGroup !== 0 && $talentGroup !== 1) {
+                continue;
+            }
+            foreach ($group['glyphs'] as $glyph) {
+                $spellId = $byGlyph[$glyph['id']] ?? 0;
+                if ($spellId > 0) {
+                    $needed[$spellId] = true;
+                    $glyphs[$talentGroup][] = $spellId;
+                    $kinds[$spellId] = $glyph['slot'] < 3 ? 'Major' : 'Minor';
                 }
             }
         }
@@ -53,7 +60,7 @@ final class ArmoryGlyphs
         $icons = $this->iconNames();
         $names = [];
         $glyphIcons = [];
-        $spells = $this->dbc->indexById('Spell_armory.csv', Armory::SPELL_FIELDS);
+        $spells = $this->dbc->rowsById('Spell_armory.csv', Armory::SPELL_FIELDS, array_keys($needed));
         foreach (array_keys($needed) as $spellId) {
             $spell = $spells[$spellId] ?? null;
             if ($spell === null) {
@@ -63,17 +70,18 @@ final class ArmoryGlyphs
             $glyphIcons[$spellId] = $icons[(int) $spell['spellIconId']] ?? '';
         }
 
-        return array_values(array_map(
+        return array_map(
             static fn (array $spells): array => array_map(
                 static fn (int $spellId): array => [
                     'id' => $spellId,
                     'name' => $names[$spellId] ?? ('Spell #' . $spellId),
                     'icon' => $glyphIcons[$spellId] ?? '',
+                    'kind' => $kinds[$spellId] ?? 'Major',
                 ],
                 $spells,
             ),
             $glyphs,
-        ));
+        );
     }
 
     /**

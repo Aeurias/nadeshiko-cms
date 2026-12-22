@@ -24,7 +24,7 @@ This reads every MPQ archive and writes the whole client tree - about 18 GB and 
 
 The viewer only reads a fraction of that. Measured on a full extraction:
 
-- Keep `CHARACTER` (362 MB), `ITEM` (1019 MB), `Environments` (70 MB - the character-creation backdrops) and `DBFilesClient` (inside `enUS`).
+- Keep `CHARACTER` (362 MB), `ITEM` (1019 MB), `Environments` (70 MB - the character-creation backdrops), `DBFilesClient` (inside `enUS`) and `enUS/Interface/ICONS` (the armory item icons, step 2a).
 - Drop `World` (7.6 GB), `sound` (4.5 GB), the rest of `enUS`, `Creature`, `Dungeons`, `TILESET`, `XTextures`.
 - Inside `Textures`, drop `BakedNpcTextures`, `Minimap` and `GuildEmblems`; player and item textures live in their own folders.
 
@@ -39,6 +39,24 @@ npx --yes --package @roboto_/wotlk-viewer-server wotlk-viewer-server
 ```
 
 The server reads `WOW_CLIENT_DIR` and `PORT`, and resolves client paths case-insensitively, so the extracted tree's mixed-case folder names just work. Run `--help` on the extract command for its flags.
+
+## 2a. Generate the armory icons (once per machine)
+
+The armory shows item, talent and achievement icons from its own origin. The icon files are converted from your client at setup time and are never committed (the folder is gitignored): they are Blizzard artwork, the same as the model data above.
+
+From `frontend/wotlk-armory` (Node 22 or newer), decode every icon BLP to raw RGBA:
+
+```powershell
+node scripts/dump-icons.mjs "$env:TEMP\wow-client\enUS\Interface\ICONS" "$env:TEMP\icon-dump"
+```
+
+Then keep only the icons the shipped DBC exports reference and write WebP files:
+
+```powershell
+python scripts/convert-armory-icons.py "$env:TEMP\icon-dump"
+```
+
+This writes about 5,780 WebP files (roughly 12 MB) to `public/assets/armory/icons`. A few dozen referenced texture names (test textures and unused entries) exist in no client build; those slots fall back to the question-mark icon at runtime. In production, run the same two commands on the deployment server from its extracted client and mount or copy the result into the app image's `public/assets/armory/icons` - do not commit the output.
 
 ## 3. Point the CMS at it
 

@@ -1,0 +1,125 @@
+<?php
+
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace App\Armory;
+
+/**
+ * On-disk index cache for the armory DBC reader.
+ *
+ * Entries live in a private directory (created 0700, owner-checked,
+ * never a symlink), keyed by file path, mtime and size, and are loaded
+ * with allowed_classes disabled so a poisoned file can only ever
+ * produce wrong rows, never code execution. When the directory is not
+ * provably private the cache is skipped and indexes stay in memory.
+ */
+final class ArmoryDbcCache
+{
+    private const int CACHE_LIFETIME = 604800;
+
+    private const string CACHE_DIRECTORY = 'nadeshiko-armory-cache';
+
+    public function __construct(
+        private readonly ?string $cacheDirectory = null,
+    ) {
+    }
+
+    public function path(string $path, string $key): ?string
+    {
+        $cacheDir = $this->cacheDirectory
+            ?? rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . self::CACHE_DIRECTORY;
+        if (!is_dir($cacheDir)) {
+            @mkdir($cacheDir, 0700);
+        }
+        clearstatcache(true, $cacheDir);
+        $dirStat = @stat($cacheDir);
+        $currentUser = function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
+        if (!is_dir($cacheDir) || is_link($cacheDir) || $dirStat === false
+            || $dirStat['uid'] !== $currentUser || ($dirStat['mode'] & 0077) !== 0) {
+            return null;
+        }
+
+        clearstatcache(true, $path);
+        $stat = @stat($path);
+
+        return $stat === false ? null : $cacheDir . DIRECTORY_SEPARATOR . sha1($key . '|' . $path . '|' . $stat['mtime'] . '|' . $stat['size']) . '.ser';
+    }
+
+    /**
+     * @return array<int, array<string, int|string>>|null
+     */
+    public function read(string $cachePath): ?array
+    {
+        if (!is_file($cachePath) || is_link($cachePath)) {
+            return null;
+        }
+
+        $contents = @file_get_contents($cachePath);
+        $stored = $contents === false ? false : @unserialize($contents, ['allowed_classes' => false]);
+
+        return self::isRowIndex($stored) ? $stored : null;
+    }
+
+    /**
+     * @param array<int, array<string, int|string>> $index
+     */
+    public function write(string $cachePath, array $index): void
+    {
+        $files = glob(dirname($cachePath) . DIRECTORY_SEPARATOR . '*.ser');
+        $expiry = time() - self::CACHE_LIFETIME;
+        foreach ($files === false ? [] : $files as $file) {
+            $mtime = @filemtime($file);
+            if ($mtime !== false && $mtime < $expiry) {
+                @unlink($file);
+            }
+        }
+
+        $temporary = $cachePath . '.tmp-' . getmypid() . '-' . bin2hex(random_bytes(8));
+        if (@file_put_contents($temporary, serialize($index)) === false) {
+            return;
+        }
+        @chmod($temporary, 0600);
+        if (DIRECTORY_SEPARATOR === '\\' && is_file($cachePath) && !is_link($cachePath)) {
+            @unlink($cachePath);
+        }
+        if (!@rename($temporary, $cachePath)) {
+            @unlink($temporary);
+        }
+    }
+
+    /**
+     * Spot-check the shape instead of walking every row, so cache hits
+     * stay O(1): the payload is our own and the first row rejects
+     * corruption.
+     *
+     * @phpstan-assert-if-true array<int, array<string, int|string>> $value
+     */
+    private static function isRowIndex(mixed $value): bool
+    {
+        if (!is_array($value)) {
+            return false;
+        }
+        if ($value === []) {
+            return true;
+        }
+
+        $key = array_key_first($value);
+        if (!is_int($key) || !is_array($row = $value[$key])) {
+            return false;
+        }
+
+        foreach ($row as $cell) {
+            if (!is_int($cell) && !is_string($cell)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

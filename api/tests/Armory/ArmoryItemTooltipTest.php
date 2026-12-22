@@ -11,6 +11,7 @@ declare(strict_types=1);
 namespace App\Tests\Armory;
 
 use App\Armory\ArmoryItemTooltip;
+use App\Armory\ArmorySpellText;
 use PHPUnit\Framework\TestCase;
 
 final class ArmoryItemTooltipTest extends TestCase
@@ -184,9 +185,9 @@ final class ArmoryItemTooltipTest extends TestCase
 
     public function testEvaluatesArithmeticAgainstPreviousValue(): void
     {
-        $text = ArmoryItemTooltip::formatSpellDescription([
+        $text = ArmorySpellText::formatSpellDescription([
             'descriptionLang0' => 'Causes $s1 damage, or ${*1.44} on a critical strike.',
-            'effectBasePoints0' => 100,
+            'effectBasePoints0' => 99,
             'effectDieSides0' => 0,
         ]);
 
@@ -195,9 +196,9 @@ final class ArmoryItemTooltipTest extends TestCase
 
     public function testDividesEffectValue(): void
     {
-        $text = ArmoryItemTooltip::formatSpellDescription([
+        $text = ArmorySpellText::formatSpellDescription([
             'descriptionLang0' => 'Reduces the casting time by $/1000;S1 sec.',
-            'effectBasePoints0' => 1500,
+            'effectBasePoints0' => 1499,
             'effectDieSides0' => 0,
         ]);
 
@@ -206,7 +207,7 @@ final class ArmoryItemTooltipTest extends TestCase
 
     public function testDropsDurationAndTickTokens(): void
     {
-        $text = ArmoryItemTooltip::formatSpellDescription([
+        $text = ArmorySpellText::formatSpellDescription([
             'descriptionLang0' => 'Restores $s1 health over $d sec, ticking every $t1 sec.',
             'effectBasePoints0' => 499,
             'effectDieSides0' => 1,
@@ -217,7 +218,7 @@ final class ArmoryItemTooltipTest extends TestCase
 
     public function testTreatsEffectIndexAsWholeNumber(): void
     {
-        $text = ArmoryItemTooltip::formatSpellDescription([
+        $text = ArmorySpellText::formatSpellDescription([
             'descriptionLang0' => 'Causes $s10 damage and $s1 healing.',
             'effectBasePoints0' => 49,
             'effectDieSides0' => 1,
@@ -228,7 +229,7 @@ final class ArmoryItemTooltipTest extends TestCase
 
     public function testDropsNamedTokensCleanly(): void
     {
-        $text = ArmoryItemTooltip::formatSpellDescription([
+        $text = ArmorySpellText::formatSpellDescription([
             'descriptionLang0' => 'Causes $AP damage and $h% healing.',
         ]);
 
@@ -237,7 +238,7 @@ final class ArmoryItemTooltipTest extends TestCase
 
     public function testLeavesNeutralWordForUnknownCrossSpell(): void
     {
-        $text = ArmoryItemTooltip::formatSpellDescription([
+        $text = ArmorySpellText::formatSpellDescription([
             'descriptionLang0' => 'Increases haste rating by $60302s1 for $60302d1.',
         ]);
 
@@ -263,5 +264,41 @@ final class ArmoryItemTooltipTest extends TestCase
         self::assertContains(['text' => 'Use: Grants 10 armor.', 'kind' => 'equip'], $tooltip['lines']);
         self::assertContains(['text' => 'Use: Grants 20 haste.', 'kind' => 'equip'], $tooltip['lines']);
         self::assertContains(['text' => 'Teaches you Fireball.', 'kind' => 'equip'], $tooltip['lines']);
+    }
+
+    public function testUsesMinimumForSAndMaximumForM(): void
+    {
+        $text = ArmorySpellText::formatSpellDescription([
+            'descriptionLang0' => 'Deals $s1 to $m1 damage.',
+            'effectBasePoints0' => 49,
+            'effectDieSides0' => 26,
+        ]);
+
+        self::assertSame('Deals 50 to 75 damage.', $text);
+    }
+
+    public function testEvaluatesChainedArithmeticLeftToRight(): void
+    {
+        $text = ArmorySpellText::formatSpellDescription([
+            'descriptionLang0' => 'Value ${1-2+3}.',
+        ]);
+
+        self::assertSame('Value 2.', $text);
+    }
+
+    public function testAddsUniqueAndClassRaceRestrictions(): void
+    {
+        $tooltip = ArmoryItemTooltip::build([
+            'name' => 'Bound Trinket',
+            'Quality' => 4,
+            'maxcount' => 1,
+            'stackable' => 1,
+            'AllowableClass' => 264,
+            'AllowableRace' => 130,
+        ]);
+
+        self::assertContains(['text' => 'Unique-Equipped', 'kind' => 'plain'], $tooltip['lines']);
+        self::assertContains(['text' => 'Classes: Rogue, Warlock', 'kind' => 'plain'], $tooltip['lines']);
+        self::assertContains(['text' => 'Races: Orc, Troll', 'kind' => 'plain'], $tooltip['lines']);
     }
 }

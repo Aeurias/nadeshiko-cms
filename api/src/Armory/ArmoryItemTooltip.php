@@ -39,6 +39,18 @@ final class ArmoryItemTooltip
     ];
 
     /** @var array<int, string> */
+    private const array CLASS_NAMES = [
+        1 => 'Warrior', 2 => 'Paladin', 3 => 'Hunter', 4 => 'Rogue', 5 => 'Priest',
+        6 => 'Death Knight', 7 => 'Shaman', 8 => 'Mage', 9 => 'Warlock', 11 => 'Druid',
+    ];
+
+    /** @var array<int, string> */
+    private const array RACE_NAMES = [
+        1 => 'Human', 2 => 'Orc', 3 => 'Dwarf', 4 => 'Night Elf', 5 => 'Undead',
+        6 => 'Tauren', 7 => 'Gnome', 8 => 'Troll', 10 => 'Blood Elf', 11 => 'Draenei',
+    ];
+
+    /** @var array<int, string> */
     private const array BONDING = [1 => 'Binds when picked up', 2 => 'Binds when equipped', 3 => 'Binds when used', 4 => 'Quest Item'];
 
     /** @var array<int, string> */
@@ -60,6 +72,12 @@ final class ArmoryItemTooltip
         $bonding = self::BONDING[(int) ($item['bonding'] ?? 0)] ?? '';
         if ($bonding !== '') {
             $lines[] = ['text' => $bonding, 'kind' => 'plain'];
+        }
+        if ((int) ($item['maxcount'] ?? 0) === 1) {
+            $lines[] = [
+                'text' => (int) ($item['stackable'] ?? 0) === 1 ? 'Unique-Equipped' : 'Unique',
+                'kind' => 'plain',
+            ];
         }
         $type = self::typeParts($item);
         if ($type['text'] !== '' || $type['right'] !== '') {
@@ -91,9 +109,13 @@ final class ArmoryItemTooltip
             if ($spellId <= 0 || $prefix === null || !isset($spells[$spellId])) {
                 continue;
             }
-            $text = self::formatSpellDescription($spells[$spellId], $spells);
+            $text = ArmorySpellText::formatSpellDescription($spells[$spellId], $spells);
             if ($text !== '') {
-                $lines[] = ['text' => $prefix . $text, 'kind' => 'equip'];
+                $line = $prefix . $text;
+                if ((int) ($item['spelltrigger_' . $i] ?? -1) === 6 && str_starts_with($text, 'Teaches you')) {
+                    $line = $text;
+                }
+                $lines[] = ['text' => $line, 'kind' => 'equip'];
             }
         }
         if ((int) ($item['MaxDurability'] ?? 0) > 0) {
@@ -102,6 +124,14 @@ final class ArmoryItemTooltip
         }
         if ((int) ($item['RequiredLevel'] ?? 0) > 0) {
             $lines[] = ['text' => 'Requires Level ' . (int) $item['RequiredLevel'], 'kind' => 'gold'];
+        }
+        $classes = self::maskNames((int) ($item['AllowableClass'] ?? 0), self::CLASS_NAMES);
+        if ($classes !== []) {
+            $lines[] = ['text' => 'Classes: ' . implode(', ', $classes), 'kind' => 'plain'];
+        }
+        $races = self::maskNames((int) ($item['AllowableRace'] ?? 0), self::RACE_NAMES);
+        if ($races !== []) {
+            $lines[] = ['text' => (count($races) > 1 ? 'Races: ' : 'Race: ') . implode(', ', $races), 'kind' => 'plain'];
         }
         $price = (int) ($item['SellPrice'] ?? 0);
         if ($price > 0) {
@@ -132,143 +162,26 @@ final class ArmoryItemTooltip
     }
 
     /**
-     * Substitutes effect values, arithmetic expressions and cross-spell
-     * references into a spell description. Client-only tokens (duration,
-     * ticks, radius, proc chance) are resolved from the spell row when it
-     * carries the data, and dropped with their clause fragment otherwise.
+     * Bitmask names for AllowableClass (bit class-1) and AllowableRace
+     * (bit race-1). A zero mask, or every known value allowed, renders no
+     * restriction line.
      *
-     * @param array<string, mixed> $spell
-     * @param array<int, array<string, mixed>> $spells
+     * @param array<int, string> $names
+     * @return list<string>
      */
-    public static function formatSpellDescription(array $spell, array $spells = []): string
+    private static function maskNames(int $mask, array $names): array
     {
-        $text = str_replace('$$', "\x01", (string) ($spell['descriptionLang0'] ?? ''));
-        $values = self::effectValues($spell);
-        $last = null;
-        $text = preg_replace_callback('/\$[lg]([^;]*);/', static fn (array $m): string => explode(':', $m[1])[0], $text) ?? $text;
-        $text = preg_replace_callback('/\$([\/*])(-?\d+(?:\.\d+)?);(\d*[a-zA-Z]\d*)/', static function (array $m) use ($values): string {
-            if (preg_match('/^[sSmM](\d+)$/', $m[3], $own) !== 1) {
-                return '';
-            }
-            $operand = $values[(int) $own[1] - 1] ?? null;
-            $factor = (float) $m[2];
-            if ($operand === null || ($m[1] === '/' && $factor === 0.0)) {
-                return '';
-            }
-            return self::formatNumber($m[1] === '/' ? $operand / $factor : $operand * $factor);
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$(\d+)([sSmMdDoOtTxX])(\d*)/', static function (array $m) use ($spells): string {
-            $referenced = $spells[(int) $m[1]] ?? null;
-            $kind = strtolower($m[2]);
-            if ($referenced === null) {
-                return $kind === 's' || $kind === 'm' ? 'some' : '';
-            }
-            if ($kind === 'd') {
-                return '';
-            }
-            $value = self::effectValues($referenced)[(int) ($m[3] !== '' ? $m[3] : 1) - 1] ?? null;
-            return $value === null ? 'some' : self::formatNumber($value);
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$([sSmM])(\d+)/', static function (array $m) use ($values, &$last): string {
-            $slot = (int) $m[2] - 1;
-            if (!isset($values[$slot])) {
-                return '';
-            }
-            return self::formatNumber($last = $values[$slot]);
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$\{([^{}]*)\}/', static function (array $m) use (&$last): string {
-            $expression = $m[1];
-            if (str_contains($expression, '$')) {
-                return '';
-            }
-            if (preg_match('/^[+\-*\/]/', $expression) === 1) {
-                if ($last === null) {
-                    return '';
-                }
-                $expression = self::formatNumber($last) . $expression;
-            }
-            $result = self::evaluateArithmetic($expression);
-            if ($result === null) {
-                return '';
-            }
-            return self::formatNumber($last = $result);
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$([+\-*\/])(\d+(?:\.\d+)?)/', static function (array $m) use (&$last): string {
-            if ($last === null) {
-                return '';
-            }
-            $operand = (float) $m[2];
-            $last = match ($m[1]) {
-                '+' => $last + $operand,
-                '-' => $last - $operand,
-                '*' => $last * $operand,
-                default => $operand === 0.0 ? $last : $last / $operand,
-            };
-            return self::formatNumber($last);
-        }, $text) ?? $text;
-        $text = preg_replace('/\$[a-zA-Z0-9<>]*/', '', $text) ?? $text;
-        $text = self::tidy(str_replace("\x01", '$', $text));
-        return $text !== '' && preg_match('/[.!?]$/', $text) !== 1 ? $text . '.' : $text;
-    }
-
-    /**
-     * @param array<string, mixed> $spell
-     * @return array<int, float>
-     */
-    private static function effectValues(array $spell): array
-    {
-        $values = [];
-        foreach (range(0, 2) as $slot) {
-            if (isset($spell['effectBasePoints' . $slot])) {
-                $values[$slot] = (float) ((int) $spell['effectBasePoints' . $slot] + (int) ($spell['effectDieSides' . $slot] ?? 0));
+        if ($mask === 0) {
+            return [];
+        }
+        $allowed = [];
+        foreach ($names as $id => $name) {
+            if (($mask & (1 << ($id - 1))) !== 0) {
+                $allowed[] = $name;
             }
         }
 
-        return $values;
+        return count($allowed) === count($names) ? [] : $allowed;
     }
 
-    private static function evaluateArithmetic(string $expression): ?float
-    {
-        $expression = str_replace(['+-', '--'], ['-', '+'], preg_replace('/\s+/', '', $expression) ?? $expression);
-        if (preg_match('/[^0-9.+\-*\/]/', $expression) === 1) {
-            return null;
-        }
-        foreach (['/(\d+(?:\.\d+)?)([\/\*])(-?\d+(?:\.\d+)?)/', '/(\d+(?:\.\d+)?)([+\-])(\d+(?:\.\d+)?)/'] as $pattern) {
-            while (preg_match($pattern, $expression, $m) === 1) {
-                $value = match ($m[2]) {
-                    '*' => (float) $m[1] * (float) $m[3],
-                    '/' => (float) $m[3] === 0.0 ? null : (float) $m[1] / (float) $m[3],
-                    '+' => (float) $m[1] + (float) $m[3],
-                    default => (float) $m[1] - (float) $m[3],
-                };
-                if ($value === null) {
-                    return null;
-                }
-                $expression = substr_replace($expression, self::formatNumber($value), (int) strpos($expression, $m[0]), strlen($m[0]));
-            }
-        }
-
-        return is_numeric($expression) ? (float) $expression : null;
-    }
-
-    private static function formatNumber(float $value): string
-    {
-        return abs($value - round($value)) < 0.000001
-            ? (string) (int) round($value)
-            : rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.');
-    }
-
-    private static function tidy(string $text): string
-    {
-        $text = preg_replace('/(?<=\s|^)%/', '', $text) ?? $text;
-        $text = preg_replace('/\bhas a\s+chance\b/i', 'has a chance', $text) ?? $text;
-        $text = preg_replace('/\s+(?:for|over|during|within|after|every)\s+(?:sec(?:ond)?s?|min(?:ute)?s?)?\s*(?=[.!?,;]|$)/i', '', $text) ?? $text;
-        $text = preg_replace('/\s+(?:by|for|over|of|with|to)\s*(?=[.!?,;]|$)/i', '', $text) ?? $text;
-        $text = preg_replace('/\b(\d+(?:\.\d+)?) sec\s+sec\b/i', '$1 sec', $text) ?? $text;
-        $text = preg_replace('/,?\s*ticking(\s+every)?\s*(?=[.!?,;]|$)/i', '', $text) ?? $text;
-        $text = preg_replace('/\s+/', ' ', $text) ?? $text;
-        $text = preg_replace('/\s+([.!?,;])/', '$1', $text) ?? $text;
-
-        return ltrim(trim($text), ',;.');
-    }
 }

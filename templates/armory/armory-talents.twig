@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="/assets/css/armory-house.css">
     <script src="/assets/js/armory-icons.js" defer></script>
     <script src="/assets/js/armory-tooltips.js" defer></script>
+    <script src="/assets/js/armory-tabs.js" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -34,13 +35,13 @@
         {% for spec in specs %}
             <div class="cms-armory__spec-panel{{ spec == 0 ? '' : ' is-hidden' }}"
                  id="spec-panel-{{ spec }}" role="tabpanel"
-                 aria-labelledby="spec-tab-{{ spec }}" data-spec-panel="{{ spec }}">
+                 aria-labelledby="spec-tab-{{ spec }}" data-spec-panel="{{ spec }}" tabindex="0">
                 <div class="cms-armory__trees">
                     {% for tree in talentSpecs[spec] %}
                         <section class="cms-armory__tree">
                             <header class="cms-armory__tree-head">
                                 {% if tree.icon is not empty %}
-                                    <img class="cms-armory__tree-icon js-armory-icon" src="{{ iconBase }}/medium/{{ tree.icon }}.jpg" alt="" width="24" height="24">
+                                    <img class="cms-armory__tree-icon js-armory-icon" src="{{ iconBase }}/{{ tree.icon }}.webp" alt="" width="24" height="24">
                                 {% endif %}
                                 <h2 class="cms-armory__tree-name">{{ tree.name }}</h2>
                                 <span class="cms-armory__tree-points">{{ tree.points }}</span>
@@ -58,7 +59,7 @@
                                     <a class="cms-armory__talent js-armory-icon{{ talent.rank == 0 ? ' is-empty' : (talent.rank == talent.maxRank ? ' is-full' : ' is-partial') }}"
                                        href="https://www.wowhead.com/wotlk/spell={{ talent.spell }}"
                                        target="_blank" rel="nofollow"
-                                       style="background-image: url('{{ iconBase }}/medium/{{ talent.icon is not empty ? talent.icon : 'inv_misc_questionmark' }}.jpg')"
+                                       style="background-image: url('{{ iconBase }}/{{ talent.icon is not empty ? talent.icon : 'inv_misc_questionmark' }}.webp')"
                                        aria-label="{{ talent.tooltip.name ?? 'Talent' }} rank {{ talent.rank }} of {{ talent.maxRank }}"
                                       >
                                         {% if talent.rank > 0 %}
@@ -89,18 +90,24 @@
                     {% if glyphSpells[spec] is empty %}
                         <p class="cms-armory__muted">No glyphs.</p>
                     {% else %}
-                        <ul class="cms-armory__glyph-list">
-                            {% for glyph in glyphSpells[spec] %}
-                                <li>
-                                    <a class="cms-armory__glyph" href="https://www.wowhead.com/wotlk/spell={{ glyph.id }}" target="_blank" rel="nofollow">
-                                        {% if glyph.icon is not empty %}
-                                            <img class="cms-armory__glyph-icon js-armory-icon" src="{{ iconBase }}/medium/{{ glyph.icon }}.jpg" alt="" width="32" height="32" loading="lazy">
-                                        {% endif %}
-                                        <span>{{ glyph.name }}</span>
-                                    </a>
-                                </li>
-                            {% endfor %}
-                        </ul>
+                        {% for kind in ['Major', 'Minor'] %}
+                            {% set kindGlyphs = glyphSpells[spec]|filter(glyph => glyph.kind == kind) %}
+                            {% if kindGlyphs is not empty %}
+                                <h3 class="cms-armory__glyphs-subtitle">{{ kind }} glyphs</h3>
+                                <ul class="cms-armory__glyph-list">
+                                    {% for glyph in kindGlyphs %}
+                                        <li>
+                                            <a class="cms-armory__glyph" href="https://www.wowhead.com/wotlk/spell={{ glyph.id }}" target="_blank" rel="nofollow">
+                                                {% if glyph.icon is not empty %}
+                                                    <img class="cms-armory__glyph-icon js-armory-icon" src="{{ iconBase }}/{{ glyph.icon }}.webp" alt="" width="32" height="32" loading="lazy">
+                                                {% endif %}
+                                                <span>{{ glyph.name }}</span>
+                                            </a>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        {% endfor %}
                     {% endif %}
                 </section>
             </div>

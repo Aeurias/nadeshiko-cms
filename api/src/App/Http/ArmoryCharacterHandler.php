@@ -10,13 +10,17 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\Characters\RaceClassNames;
 use App\Armory\Armory;
-use App\Armory\ArmoryCharacterQueries;
+use App\Armory\ArmoryCharacterRepositoryInterface;
 use App\Armory\ArmoryAchievements;
 use App\Armory\ArmoryDbc;
+use App\Armory\ArmoryViewerConfig;
+use App\App\Http\Support\ArmoryVisibilityGate;
 use App\Armory\ArmoryGlyphs;
 use App\Armory\ArmoryTalents;
 use App\Characters\BotExclusionService;
+use App\RateLimit\RateLimitScope;
 use App\Settings\SiteSettingsService;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -27,47 +31,35 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class ArmoryCharacterHandler
 {
-    /**
-     * @var array<int, string>
-     */
-    private const array RACE_NAMES = [
-        1 => 'Human', 2 => 'Orc', 3 => 'Dwarf', 4 => 'Night Elf', 5 => 'Undead',
-        6 => 'Tauren', 7 => 'Gnome', 8 => 'Troll', 10 => 'Blood Elf', 11 => 'Draenei',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array CLASS_NAMES = [
-        1 => 'Warrior', 2 => 'Paladin', 3 => 'Hunter', 4 => 'Rogue', 5 => 'Priest',
-        6 => 'Death Knight', 7 => 'Shaman', 8 => 'Mage', 9 => 'Warlock', 11 => 'Druid',
-    ];
-
     private readonly ArmoryTalents $talentData;
 
-    /**
-     * ItemDisplayInfo icons by display id, built once per request.
-     *
-     * @var null|array<int, string>
-     */
-    private ?array $displayIcons = null;
+    private readonly ArmoryVisibilityGate $visibilityGate;
 
     public function __construct(
         private readonly Armory $armory,
-        private readonly ArmoryCharacterQueries $queries,
+        private readonly ArmoryCharacterRepositoryInterface $queries,
         private readonly ArmoryDbc $dbc,
         private readonly AuthPageRenderer $pages,
         private readonly ?ProfileSessionResolver $resolver = null,
         private readonly ?SiteSettingsService $settings = null,
         private readonly ?BotExclusionService $bots = null,
+        private readonly ?HttpSupport $http = null,
+        ?ArmoryVisibilityGate $gate = null,
     ) {
+        $this->visibilityGate = $gate ?? new ArmoryVisibilityGate($resolver, $settings);
         $this->talentData = new ArmoryTalents($dbc);
     }
 
     public function character(ServerRequestInterface $request, ResponseInterface $response, int $guid): ResponseInterface
     {
         if (!$this->isVisible($request)) {
+            $response = $response->withHeader('Cache-Control', 'private, no-store');
+
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
+        }
+
+        if (($limited = $this->rateLimited($request, $response)) !== null) {
+            return $limited;
         }
 
         $occ = $this->findCharacter($guid);
@@ -75,9 +67,21 @@ final class ArmoryCharacterHandler
             return HttpSupport::jsonResponse($response, 404, ['error' => 'character_not_found']);
         }
 
+        $response = $response->withHeader('Cache-Control', 'private, no-store');
+
+        $equipmentRows = [];
+        $equipmentUnavailable = false;
+        try {
+            $equipmentRows = $this->queries->equipment($guid);
+        } catch (\Throwable $error) {
+            $equipmentUnavailable = true;
+            error_log('nadeshiko-cms: armory equipment unavailable: ' . $error::class);
+        }
+        $icons = $this->iconMap(array_column($equipmentRows, 'displayInfoId'));
+
         $equipmentBySlot = [];
         $equipment = [];
-        foreach ($this->queries->equipment($guid) as $row) {
+        foreach ($equipmentRows as $row) {
             $enchantTokens = explode(' ', (string) ($row['enchantments'] ?? ''));
             $item = [
                 'slot' => (int) $row['slot'],
@@ -85,7 +89,7 @@ final class ArmoryCharacterHandler
                 'quality' => (int) ($row['quality'] ?? 0),
                 'classId' => (int) $row['classId'],
                 'subclassId' => (int) $row['subclassId'],
-                'icon' => $this->itemIcon((int) $row['displayInfoId']),
+                'icon' => $icons[(int) $row['displayInfoId']] ?? '',
                 'tooltip' => $row['tooltip'] ?? null,
                 'gems' => [],
                 'enchantments' => [],
@@ -96,10 +100,7 @@ final class ArmoryCharacterHandler
             $equipmentBySlot[$item['slot']] = $item;
         }
 
-        $modelBase = self::envString('ARMORY_MODEL_BASE', '');
-        if ($modelBase === '' && in_array(strtolower(trim((string) getenv('APP_ENV'))), ['local', 'dev'], true)) {
-            $modelBase = 'http://127.0.0.1:8090';
-        }
+        $modelBase = ArmoryViewerConfig::base();
 
         $scriptMtime = @filemtime(dirname(__DIR__, 3) . '/public/assets/js/wotlk-armory.js');
 
@@ -107,6 +108,7 @@ final class ArmoryCharacterHandler
             ...$this->shared($occ, 'character'),
             'title' => 'Armory - ' . $occ['name'],
             'equipmentBySlot' => $equipmentBySlot,
+            'equipmentUnavailable' => $equipmentUnavailable,
             'stats' => $this->queries->characterStats($guid),
             'viewer' => $modelBase === '' ? null : [
                 'base' => $modelBase,
@@ -133,8 +135,13 @@ final class ArmoryCharacterHandler
 
     public function talents(ServerRequestInterface $request, ResponseInterface $response, int $guid): ResponseInterface
     {
+        $response = $response->withHeader('Cache-Control', 'private, no-store');
         if (!$this->isVisible($request)) {
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
+        }
+
+        if (($limited = $this->rateLimited($request, $response)) !== null) {
+            return $limited;
         }
 
         $occ = $this->findCharacter($guid);
@@ -150,7 +157,6 @@ final class ArmoryCharacterHandler
             'title' => 'Armory - ' . $occ['name'] . ' - Talents',
             'data' => [
                 'talents' => $talents,
-                'glyphs' => $glyphs,
             ],
             'talentSpecs' => [$this->talentData->specTrees((int) $occ['class'], $talents[0]), $this->talentData->specTrees((int) $occ['class'], $talents[1])],
             'glyphSpells' => $glyphs,
@@ -159,8 +165,13 @@ final class ArmoryCharacterHandler
 
     public function achievements(ServerRequestInterface $request, ResponseInterface $response, int $guid): ResponseInterface
     {
+        $response = $response->withHeader('Cache-Control', 'private, no-store');
         if (!$this->isVisible($request)) {
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
+        }
+
+        if (($limited = $this->rateLimited($request, $response)) !== null) {
+            return $limited;
         }
 
         $occ = $this->findCharacter($guid);
@@ -199,19 +210,7 @@ final class ArmoryCharacterHandler
 
     private function isVisible(ServerRequestInterface $request): bool
     {
-        return $this->armoryVisibility() === 'public'
-            || $this->resolver?->resolve($request) !== null;
-    }
-
-    private function armoryVisibility(): string
-    {
-        if ($this->settings === null) {
-            return 'signed_in';
-        }
-
-        $visibility = $this->settings->getPlain('armory.visibility', 'signed_in');
-
-        return $visibility === 'public' ? 'public' : 'signed_in';
+        return $this->visibilityGate->canViewArmory($request);
     }
 
     /**
@@ -226,34 +225,52 @@ final class ArmoryCharacterHandler
             'realm' => $this->armory->realmName,
             'name' => $character['name'],
             'guid' => (int) $character['guid'],
-            'race' => self::RACE_NAMES[(int) $character['race']] ?? 'Unknown',
-            'class' => self::CLASS_NAMES[(int) $character['class']] ?? 'Unknown',
+            'race' => RaceClassNames::raceName((int) $character['race']),
+            'class' => RaceClassNames::className((int) $character['class']),
             'level' => (int) $character['level'],
             'online' => (int) $character['online'] === 1,
+            'guildLinkable' => $this->visibilityGate->guildPublic(),
             'guild' => $character['guild'],
             'guildId' => isset($character['guildId']) ? (int) $character['guildId'] : null,
             'assetBase' => $this->armory->assetBase,
             'iconBase' => $this->armory->iconBase,
-            'websiteRoot' => $this->armory->assetBase,
         ];
     }
 
-    private function itemIcon(int $displayInfoId): string
+    /**
+     * @param list<int> $displayInfoIds
+     *
+     * @return array<int, string>
+     */
+    private function iconMap(array $displayInfoIds): array
     {
-        if ($this->displayIcons === null) {
-            $this->displayIcons = [];
-            foreach ($this->dbc->rows('ItemDisplayInfo_3.3.5_12340.csv', ['id', 'inventoryIcon0']) as $row) {
-                $this->displayIcons[(int) $row['id']] = strtolower((string) $row['inventoryIcon0']);
-            }
+        $icons = [];
+        $rows = $this->dbc->rowsById(
+            'ItemDisplayInfo_3.3.5_12340.csv',
+            ['id', 'inventoryIcon0'],
+            array_map('intval', $displayInfoIds),
+        );
+        foreach ($rows as $id => $row) {
+            $icons[$id] = ArmoryTalents::iconName((string) $row['inventoryIcon0']);
         }
 
-        return $this->displayIcons[$displayInfoId] ?? '';
+        return $icons;
     }
 
-    private static function envString(string $name, string $default): string
+    private function rateLimited(ServerRequestInterface $request, ResponseInterface $response): ?ResponseInterface
     {
-        $value = getenv($name);
+        if ($this->http === null) {
+            return null;
+        }
 
-        return $value === false || $value === '' ? $default : $value;
+        $identifier = HttpSupport::rateLimitIpIdentifier($this->http->clientIp($request));
+        $decision = $this->http->checkRateLimit(RateLimitScope::ArmoryView->value, $identifier);
+        if (!$decision->allowed) {
+            return HttpSupport::rateLimitedResponse($response, $decision->retryAfterSeconds);
+        }
+
+        $this->http->recordRateLimitFailure(RateLimitScope::ArmoryView->value, $identifier);
+
+        return null;
     }
 }

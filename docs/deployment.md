@@ -74,17 +74,18 @@ GRANT SELECT ON acore_characters.character_achievement TO '<characters-db-user>'
 GRANT SELECT ON acore_characters.mail TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.mail_items TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.recovery_item TO '<characters-db-user>'@'<db-client-host>';
-GRANT SELECT ON acore_world.item_template TO '<characters-db-user>'@'<db-client-host>';
+GRANT SELECT ON acore_world.item_template TO '<world-db-user>'@'<db-client-host>';
 -- The armory reads these too (equipment, talents, glyphs, stats).
 GRANT SELECT ON acore_characters.character_inventory TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.item_instance TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.character_talent TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.character_glyphs TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.character_stats TO '<characters-db-user>'@'<db-client-host>';
--- The armory joins account_access from the characters connection to hide
--- game master characters, so that user needs a read grant on it as well.
+-- The armory reads staff account ids through the auth connection to
+-- hide game master characters. The default auth user already holds
+-- this grant (see above); a dedicated armory user needs it too.
 GRANT SELECT (id, gmlevel, RealmID) ON acore_auth.account_access
-  TO '<characters-db-user>'@'<db-client-host>';
+  TO '<auth-db-user>'@'<db-client-host>';
 ```
 
 Pin `<db-client-host>` to the container source address where your database server allows it. Never expose the database port to the internet.

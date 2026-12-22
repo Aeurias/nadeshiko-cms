@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\App\Middleware;
 
+use App\Armory\ArmoryViewerConfig;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -22,15 +23,9 @@ final class SecurityHeadersMiddleware implements MiddlewareInterface
         $response = $handler->handle($request);
 
         $connectSrc = "connect-src 'self'";
-        // The 3D viewer talks to the model data server: allow the
-        // configured origin, and the loopback dev server only in local
-        // or dev. Production (or an unset environment) never guesses.
-        $modelBase = trim((string) getenv('ARMORY_MODEL_BASE'));
-        $modelOrigin = preg_match('#\Ahttps?://[^/\s]+#', $modelBase, $match) === 1 ? $match[0] : '';
-        $environment = strtolower(trim((string) getenv('APP_ENV')));
-        if ($modelOrigin === '' && ($environment === 'local' || $environment === 'dev')) {
-            $modelOrigin = 'http://127.0.0.1:8090';
-        }
+        // The 3D viewer talks to the model data server: allow its
+        // configured origin (see ArmoryViewerConfig).
+        $modelOrigin = ArmoryViewerConfig::base();
         if ($modelOrigin !== '') {
             $connectSrc .= ' ' . $modelOrigin;
         }
@@ -46,7 +41,7 @@ final class SecurityHeadersMiddleware implements MiddlewareInterface
                 // Inline styles are allowed because the layout writes the
                 // admin-chosen design tokens and the branding preview as
                 // style blocks or attributes; scripts stay self-only.
-                "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://wow.zamimg.com; "
+                "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
                 . $connectSrc
                 . "; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
             );

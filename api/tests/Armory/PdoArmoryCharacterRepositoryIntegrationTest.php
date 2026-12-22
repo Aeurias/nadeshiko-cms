@@ -11,7 +11,8 @@ declare(strict_types=1);
 namespace App\Tests\Armory;
 
 use App\Armory\Armory;
-use App\Armory\ArmoryCharacterQueries;
+use App\Armory\ArmoryCharacterRepositoryInterface;
+use App\Armory\PdoArmoryCharacterRepository;
 use App\Armory\ArmoryDbc;
 use App\Database\ConnectionFactory;
 use PDO;
@@ -22,13 +23,13 @@ use PHPUnit\Framework\TestCase;
  * item template lookup and the tooltip built from both. Temporary
  * tables shadow the real ones for this connection only.
  */
-final class ArmoryCharacterQueriesIntegrationTest extends TestCase
+final class PdoArmoryCharacterRepositoryIntegrationTest extends TestCase
 {
     private PDO $characters;
 
     private PDO $world;
 
-    private ArmoryCharacterQueries $queries;
+    private ArmoryCharacterRepositoryInterface $queries;
 
     protected function setUp(): void
     {
@@ -56,7 +57,7 @@ final class ArmoryCharacterQueriesIntegrationTest extends TestCase
             . ' stat_type1 INT, stat_value1 INT, stat_type2 INT, stat_value2 INT, stat_type3 INT, stat_value3 INT,'
             . ' stat_type4 INT, stat_value4 INT, stat_type5 INT, stat_value5 INT, stat_type6 INT, stat_value6 INT,'
             . ' stat_type7 INT, stat_value7 INT, stat_type8 INT, stat_value8 INT, stat_type9 INT, stat_value9 INT,'
-            . ' stat_type10 INT, stat_value10 INT, MaxDurability INT, RequiredLevel INT, SellPrice INT, bonding INT,'
+            . ' stat_type10 INT, stat_value10 INT, MaxDurability INT, RequiredLevel INT, SellPrice INT, bonding INT, maxcount INT, stackable INT, AllowableClass INT, AllowableRace INT,'
             . ' spellid_1 INT, spelltrigger_1 INT, spellid_2 INT, spelltrigger_2 INT, spellid_3 INT, spelltrigger_3 INT,'
             . ' spellid_4 INT, spelltrigger_4 INT, spellid_5 INT, spelltrigger_5 INT)',
         );
@@ -71,7 +72,7 @@ final class ArmoryCharacterQueriesIntegrationTest extends TestCase
             '/assets/armory',
             'https://example.test/icons',
         );
-        $this->queries = new ArmoryCharacterQueries($armory, $armory->dbc);
+        $this->queries = new PdoArmoryCharacterRepository($armory, $armory->dbc);
     }
 
     protected function tearDown(): void

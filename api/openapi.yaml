@@ -926,6 +926,73 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Too many armory views from this address.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /armory/character/{guid}/talents:
+    get:
+      tags: [Armory]
+      summary: Character talents and glyphs
+      operationId: getCharacterTalents
+      parameters:
+        - name: guid
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: Signed-in mode with no live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '404':
+          description: Missing or bot-excluded character.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Too many armory views from this address.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /armory/character/{guid}/achievements:
+    get:
+      tags: [Armory]
+      summary: Character achievements
+      operationId: getCharacterAchievements
+      parameters:
+        - name: guid
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '200':
+          description: HTML page.
+          content:
+            text/html:
+              schema: {type: string}
+        '401':
+          description: Signed-in mode with no live session.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '404':
+          description: Missing or bot-excluded character.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429':
+          description: Too many armory views from this address.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
   /armory/guild/{guildId}:
     get:
       tags: [Armory]

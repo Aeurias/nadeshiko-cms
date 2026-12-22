@@ -11,7 +11,8 @@ declare(strict_types=1);
 namespace App\Tests\Armory;
 
 use App\Armory\Armory;
-use App\Armory\ArmoryCharacterQueries;
+use App\Armory\ArmoryCharacterRepositoryInterface;
+use App\Armory\PdoArmoryCharacterRepository;
 use App\Armory\ArmoryDbc;
 use App\Armory\ArmoryGlyphs;
 use App\Armory\ArmoryTalents;
@@ -100,7 +101,7 @@ final class ArmoryTalentsTest extends TestCase
             '/assets/armory',
             '/icons',
         );
-        $queries = new ArmoryCharacterQueries($armory, $dbc);
+        $queries = new PdoArmoryCharacterRepository($armory, $dbc);
         $this->talents = new ArmoryTalents($dbc);
         $this->glyphs = new ArmoryGlyphs($dbc, $queries);
     }
@@ -214,24 +215,24 @@ final class ArmoryTalentsTest extends TestCase
         self::assertIsArray($tooltip);
         self::assertSame('Sinister Strike', $tooltip['name']);
         self::assertSame('Rank 2/3', $tooltip['rank']);
-        self::assertSame('Deals 25 damage.', $tooltip['description']);
+        self::assertSame('Deals 21 damage.', $tooltip['description']);
 
         $unlearned = $talents['1:1']['tooltip'];
         self::assertIsArray($unlearned);
         self::assertSame('Rank 0/2', $unlearned['rank']);
-        self::assertSame('Causes 10 damage.', $unlearned['description']);
+        self::assertSame('Causes 8 damage.', $unlearned['description']);
     }
 
     public function testGlyphSpellsGroupByTalentGroupAndFallBackForMissingSpells(): void
     {
         self::assertSame([
             [
-                ['id' => 500, 'name' => 'Glyph of Sinister Strike', 'icon' => 'ability_rogue_sinisterstrike'],
-                ['id' => 501, 'name' => 'Glyph of Evasion', 'icon' => 'spell_shadow_shadowform'],
+                ['id' => 500, 'name' => 'Glyph of Sinister Strike', 'icon' => 'ability_rogue_sinisterstrike', 'kind' => 'Major'],
+                ['id' => 501, 'name' => 'Glyph of Evasion', 'icon' => 'spell_shadow_shadowform', 'kind' => 'Major'],
             ],
             [
-                ['id' => 502, 'name' => 'Spell #502', 'icon' => ''],
-                ['id' => 503, 'name' => 'Glyph of Nothing', 'icon' => ''],
+                ['id' => 502, 'name' => 'Spell #502', 'icon' => '', 'kind' => 'Major'],
+                ['id' => 503, 'name' => 'Glyph of Nothing', 'icon' => '', 'kind' => 'Major'],
             ],
         ], $this->glyphs->glyphSpells(2139));
     }

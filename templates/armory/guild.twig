@@ -40,12 +40,12 @@
                             {% if member.race_icon is not empty %}
                                 <img class="cms-armory__member-icon" src="{{ member.race_icon }}" alt="" width="24" height="24" loading="lazy">
                             {% endif %}
-                            <span class="cms-armory__presence{{ member.online|default(false) ? ' is-online' : '' }}" title="{{ member.online|default(false) ? 'Online' : 'Offline' }}"></span>
+                            <span class="cms-armory__presence{{ member.online|default(false) ? ' is-online' : '' }}" title="{{ member.online|default(false) ? 'Online' : 'Offline' }}"><span class="cms-armory__visually-hidden">{{ member.online|default(false) ? 'Online' : 'Offline' }}</span></span>
                             <span class="cms-armory__member-body">
                                 <span class="cms-armory__member-name">{{ member.name }}</span>
                                 <span class="cms-armory__member-meta">Level {{ member.level }} &middot; {{ member.race_name }} {{ member.class_name }}</span>
                             </span>
-                            <span class="cms-armory__member-rank">{{ member.guild_rank is not null ? 'Rank ' ~ member.guild_rank : '—' }}</span>
+                            <span class="cms-armory__member-rank">{{ member.guild_rank_name ?? (member.guild_rank is not null ? 'Rank ' ~ member.guild_rank : '—') }}</span>
                         </a>
                     </li>
                 {% endfor %}

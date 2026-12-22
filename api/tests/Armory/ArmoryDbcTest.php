@@ -62,14 +62,6 @@ final class ArmoryDbcTest extends TestCase
         );
     }
 
-    public function testFindReturnsTheFirstMatchingRowOrNull(): void
-    {
-        $dbc = new ArmoryDbc($this->directory);
-
-        self::assertSame('Beta', $dbc->find('Sample_3.3.5_12340.csv', static fn (array $row): bool => $row['tabId'] === 42)['nameLang0'] ?? null);
-        self::assertNull($dbc->find('Sample_3.3.5_12340.csv', static fn (array $row): bool => $row['tabId'] === 99));
-    }
-
     public function testFindAllStreamsOnlyMatchingRows(): void
     {
         $rows = (new ArmoryDbc($this->directory))->findAll(
@@ -152,6 +144,24 @@ final class ArmoryDbcTest extends TestCase
 
         self::assertSame('Alpha', $index[1]['nameLang0']);
         self::assertSame([], $this->cacheFiles());
+    }
+
+    public function testRowsPadsShortRowsWithEmptyCells(): void
+    {
+        file_put_contents($this->directory . '/Ragged.csv', "ID,Name,Value\n1,Alpha\n2,Beta,20,extra\n");
+
+        self::assertSame([
+            ['id' => 1, 'name' => 'Alpha', 'value' => ''],
+            ['id' => 2, 'name' => 'Beta', 'value' => 20],
+        ], $this->dbc()->rows('Ragged.csv'));
+    }
+
+    public function testHeaderOnlyFileHasNoRows(): void
+    {
+        file_put_contents($this->directory . '/Empty.csv', "ID,Name\n");
+
+        self::assertSame([], $this->dbc()->rows('Empty.csv'));
+        self::assertSame([], $this->dbc()->indexById('Empty.csv', ['id', 'name']));
     }
 
     private function dbc(): ArmoryDbc

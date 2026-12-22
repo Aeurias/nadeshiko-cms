@@ -40,12 +40,20 @@ final class ArmoryTalents
      */
     public function trees(int $classId): array
     {
+        if ($classId < 1 || $classId > 11) {
+            return [];
+        }
+
         $tabs = $this->dbc->rows('TalentTab_3.3.5_12340.csv', ['id', 'nameLang0', 'spellIconId', 'classMask']);
         $talentRows = $this->dbc->rows(
             'Talent_3.3.5_12340.csv',
             ['id', 'tabId', 'tierId', 'columnIndex', 'spellRank0', 'spellRank1', 'spellRank2', 'spellRank3', 'spellRank4', 'prereqTalent0', 'prereqTalent1', 'prereqTalent2', 'prereqRank0', 'prereqRank1', 'prereqRank2'],
         );
-        $icons = $this->spellIconMap();
+        $neededIcons = [];
+        foreach ($talentRows as $row) {
+            $neededIcons[(int) $row['spellRank0']] = true;
+        }
+        $icons = $this->spellIconMap(array_keys($neededIcons));
 
         $trees = [];
         foreach ($tabs as $tab) {
@@ -76,7 +84,12 @@ final class ArmoryTalents
      *
      * @return array{bySpell: array<int, string>, byIcon: array<int, string>}
      */
-    private function spellIconMap(): array
+    /**
+     * @param list<int> $neededSpellIds Spell ids whose icons the trees need.
+     *
+     * @return array{bySpell: array<int, string>, byIcon: array<int, string>}
+     */
+    private function spellIconMap(array $neededSpellIds): array
     {
         if ($this->spellIconCache !== null) {
             return $this->spellIconCache;
@@ -88,18 +101,10 @@ final class ArmoryTalents
             $byIcon[(int) $icon['id']] = self::iconName((string) $icon['textureFilename']);
         }
 
-        $needed = [];
-        foreach ($this->dbc->rows('Talent_3.3.5_12340.csv', ['spellRank0']) as $row) {
-            $needed[(int) $row['spellRank0']] = true;
-        }
-
         $bySpell = [];
-        $spells = $this->dbc->indexById('Spell_armory.csv', Armory::SPELL_FIELDS);
-        foreach (array_keys($needed) as $spellId) {
-            $spell = $spells[$spellId] ?? null;
-            if ($spell !== null) {
-                $bySpell[$spellId] = $byIcon[(int) $spell['spellIconId']] ?? '';
-            }
+        $spells = $this->dbc->rowsById('Spell_armory.csv', ['id', 'spellIconId'], $neededSpellIds);
+        foreach ($spells as $spellId => $spell) {
+            $bySpell[$spellId] = $byIcon[(int) $spell['spellIconId']] ?? '';
         }
 
         $this->spellIconCache = ['bySpell' => $bySpell, 'byIcon' => $byIcon];
@@ -177,22 +182,6 @@ final class ArmoryTalents
      *
      * @return array<int, array<string, mixed>>
      */
-    /**
-     * Spell rows for every talent rank spell in the trees, keyed by
-     * spell id, streamed so only the needed rows are held.
-     *
-     * @param list<array<string, mixed>> $trees
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    /**
-     * Spell rows for every talent rank spell in the trees, keyed by
-     * spell id, streamed so only the needed rows are held.
-     *
-     * @param list<array<string, mixed>> $trees
-     *
-     * @return array<int, array<string, mixed>>
-     */
     private function talentSpellRows(array $trees, int $classId): array
     {
         if (isset($this->spellRowsByClass[$classId])) {
@@ -214,16 +203,11 @@ final class ArmoryTalents
             return $this->spellRowsByClass[$classId] = [];
         }
 
-        $spells = $this->dbc->indexById('Spell_armory.csv', Armory::SPELL_FIELDS);
-        $byId = [];
-        foreach (array_keys($needed) as $spellId) {
-            $row = $spells[$spellId] ?? null;
-            if ($row !== null) {
-                $byId[$spellId] = $row;
-            }
-        }
-
-        return $this->spellRowsByClass[$classId] = $byId;
+        return $this->spellRowsByClass[$classId] = $this->dbc->rowsById(
+            'Spell_armory.csv',
+            Armory::SPELL_FIELDS,
+            array_keys($needed),
+        );
     }
 
     /**
@@ -244,7 +228,7 @@ final class ArmoryTalents
         }
 
         $name = (string) ($row['nameLang0'] ?? '');
-        $description = ArmoryItemTooltip::formatSpellDescription($row, $spellRows);
+        $description = ArmorySpellText::formatSpellDescription($row, $spellRows);
         if ($name === '' && $description === '') {
             return null;
         }
@@ -260,6 +244,7 @@ final class ArmoryTalents
     {
         $name = str_replace(['interface\\icons\\', 'interface\\spellbook\\'], '', strtolower($texturePath));
         $name = trim($name, " .");
+        $name = preg_replace('/\.(tga|blp)$/', '', $name) ?? $name;
 
         // Some DBC entries carry spaces ('achievement_leader_ thrall'),
         // while the icon files are named with underscores.

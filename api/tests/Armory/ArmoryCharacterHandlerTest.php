@@ -11,14 +11,24 @@ declare(strict_types=1);
 namespace App\Tests\Armory;
 
 use App\App\Http\ArmoryCharacterHandler;
+use DateTimeImmutable;
+use App\Tests\Auth\InMemorySessionRepository;
+use App\Tests\App\Support\ArmoryFakeTurnstile;
+use App\Tests\App\Support\ArmoryFakeBotExclusionRepository;
+use App\Session\SessionService;
+use App\Characters\BotExclusionService;
+use App\Auth\TokenService;
+use App\App\Http\ProfileSessionResolver;
 use App\App\Http\AuthPageRenderer;
 use App\Armory\Armory;
-use App\Armory\ArmoryCharacterQueries;
+use App\Armory\ArmoryCharacterRepositoryInterface;
+use App\Armory\PdoArmoryCharacterRepository;
 use App\Armory\ArmoryDbc;
 use App\Session\CsrfService;
 use App\Settings\SettingsEncryption;
 use App\Settings\SiteSettingsService;
 use App\Tests\App\Support\AdminSettingsFakeSettingsRepository;
+use App\App\Http\HttpSupport;
 use PDO;
 use PHPUnit\Framework\TestCase;
 use Slim\Psr7\Factory\ResponseFactory;
@@ -51,7 +61,7 @@ final class ArmoryCharacterHandlerTest extends TestCase
         $this->characters->exec(
             'CREATE TABLE characters (guid INTEGER PRIMARY KEY, account INTEGER, name TEXT, race INTEGER, class INTEGER,'
             . ' gender INTEGER, level INTEGER, skin INTEGER, face INTEGER, hairStyle INTEGER, hairColor INTEGER,'
-            . ' facialStyle INTEGER, playerFlags INTEGER, online INTEGER)',
+            . ' facialStyle INTEGER, playerFlags INTEGER, online INTEGER, deleteInfos_Account INTEGER)',
         );
         $this->characters->exec('CREATE TABLE guild_member (guid INTEGER, guildid INTEGER, rank INTEGER)');
         $this->characters->exec('CREATE TABLE guild (guildid INTEGER PRIMARY KEY, name TEXT)');
@@ -59,7 +69,7 @@ final class ArmoryCharacterHandlerTest extends TestCase
         $this->characters->exec('CREATE TABLE item_instance (guid INTEGER, itemEntry INTEGER, flags INTEGER, enchantments TEXT, randomPropertyId INTEGER)');
         $this->characters->exec('CREATE TABLE character_inventory (guid INTEGER, bag INTEGER, slot INTEGER, item INTEGER)');
         $this->characters->exec(
-            "INSERT INTO characters VALUES (2139, 7, 'Hjuluihags', 3, 4, 0, 80, 4, 1, 2, 3, 0, 0, 1)",
+            "INSERT INTO characters VALUES (2139, 7, 'Hjuluihags', 3, 4, 0, 80, 4, 1, 2, 3, 0, 0, 1, NULL)",
         );
         $this->characters->exec("INSERT INTO guild VALUES (21, 'Yuru Camp')");
         $this->characters->exec('INSERT INTO guild_member VALUES (2139, 21, 0)');
@@ -78,7 +88,7 @@ final class ArmoryCharacterHandlerTest extends TestCase
             . ' stat_value3 INTEGER, stat_type4 INTEGER, stat_value4 INTEGER, stat_type5 INTEGER, stat_value5 INTEGER,'
             . ' stat_type6 INTEGER, stat_value6 INTEGER, stat_type7 INTEGER, stat_value7 INTEGER, stat_type8 INTEGER,'
             . ' stat_value8 INTEGER, stat_type9 INTEGER, stat_value9 INTEGER, stat_type10 INTEGER, stat_value10 INTEGER,'
-            . ' MaxDurability INTEGER, RequiredLevel INTEGER, SellPrice INTEGER, bonding INTEGER,'
+            . ' MaxDurability INTEGER, RequiredLevel INTEGER, SellPrice INTEGER, bonding INTEGER, maxcount INTEGER, stackable INTEGER, AllowableClass INTEGER, AllowableRace INTEGER,'
             . ' spellid_1 INTEGER, spelltrigger_1 INTEGER, spellid_2 INTEGER, spelltrigger_2 INTEGER,'
             . ' spellid_3 INTEGER, spelltrigger_3 INTEGER, spellid_4 INTEGER, spelltrigger_4 INTEGER,'
             . ' spellid_5 INTEGER, spelltrigger_5 INTEGER)',
@@ -89,10 +99,25 @@ final class ArmoryCharacterHandlerTest extends TestCase
             . " VALUES (1234, 'Test Blade', 3, 60, 2, 7, 13, 0, 10, 20, 1500, 75, 1, 12345, 1, 0, 0)",
         );
 
+
         $this->dbcDir = sys_get_temp_dir() . '/armory-handler-' . bin2hex(random_bytes(4));
         mkdir($this->dbcDir);
         file_put_contents($this->dbcDir . '/ItemDisplayInfo_3.3.5_12340.csv', "ID,InventoryIcon[0]\n555,inv_sword_01\n");
         file_put_contents($this->dbcDir . '/Item_3.3.5_12340.csv', "ID,ClassID,SubClassID,DisplayInfoID\n1234,2,7,555\n");
+        $this->characters->exec('CREATE TABLE character_talent (guid INTEGER, spell INTEGER, specMask INTEGER)');
+        $this->characters->exec('CREATE TABLE character_achievement (guid INTEGER, achievement INTEGER, date INTEGER)');
+        $this->characters->exec('CREATE TABLE character_glyphs (guid INTEGER, talentGroup INTEGER, glyph1 INTEGER, glyph2 INTEGER, glyph3 INTEGER, glyph4 INTEGER, glyph5 INTEGER, glyph6 INTEGER)');
+        $this->characters->exec(
+            "INSERT INTO characters VALUES (2140, 8, 'Deleted', 1, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 1700000000)",
+        );
+        file_put_contents($this->dbcDir . '/SpellIcon_3.3.5_12340.csv', "ID,TextureFilename\n10,Interface\\Icons\\Ability_Rogue_SinisterStrike\n");
+        file_put_contents($this->dbcDir . '/TalentTab_3.3.5_12340.csv', "ID,Name_lang[0],SpellIconID,ClassMask\n1,Assassination,10,8\n");
+        file_put_contents($this->dbcDir . '/Talent_3.3.5_12340.csv', "ID,TabID,TierID,ColumnIndex,SpellRank[0],SpellRank[1],SpellRank[2],SpellRank[3],SpellRank[4],PrereqTalent[0],PrereqTalent[1],PrereqTalent[2],PrereqRank[0],PrereqRank[1],PrereqRank[2]\n11,1,1,2,100,101,102,0,0,0,0,0,0,0,0\n");
+        file_put_contents($this->dbcDir . '/Spell_armory.csv', "ID,Name_lang[0],Description_lang[0],SpellIconID,EffectBasePoints[0],EffectBasePoints[1],EffectBasePoints[2],EffectDieSides[0],EffectDieSides[1],EffectDieSides[2]\n100,Sinister Strike,Deals damage.,10,10,0,0,5,0,0\n");
+        file_put_contents($this->dbcDir . '/GlyphProperties_3.3.5_12340.csv', "ID,SpellID\n5000,100\n");
+        file_put_contents($this->dbcDir . '/Achievement_3.3.5_12340.csv', "ID,Title_lang[0],Description_lang[0],Points,Category,IconID\n1,Test,Desc,10,92,10\n");
+        file_put_contents($this->dbcDir . '/AchievementCategory_3.3.5_12340.csv', "ID,ParentID,Name_lang[0]\n92,-1,General\n");
+
 
         $this->settingsRepository = new AdminSettingsFakeSettingsRepository();
         $this->settings = new SiteSettingsService(
@@ -112,7 +137,7 @@ final class ArmoryCharacterHandlerTest extends TestCase
         rmdir($this->dbcDir);
     }
 
-    private function handler(): ArmoryCharacterHandler
+    private function handler(?ProfileSessionResolver $resolver = null, ?BotExclusionService $bots = null): ArmoryCharacterHandler
     {
         $dbc = new ArmoryDbc($this->dbcDir);
         $armory = new Armory($dbc, $this->characters, $this->world, 'Realm', '1', $this->characters, '/assets/armory', '/icons');
@@ -125,7 +150,7 @@ final class ArmoryCharacterHandlerTest extends TestCase
             },
         );
 
-        return new ArmoryCharacterHandler($armory, new ArmoryCharacterQueries($armory, $dbc), $dbc, $pages, null, $this->settings);
+        return new ArmoryCharacterHandler($armory, new PdoArmoryCharacterRepository($armory, $dbc), $dbc, $pages, $resolver, $this->settings, $bots);
     }
 
     public function testRendersTheCharacterPageWithEquipmentAndViewerPayload(): void
@@ -171,5 +196,91 @@ final class ArmoryCharacterHandlerTest extends TestCase
 
         self::assertSame(401, $response->getStatusCode());
         self::assertNull($this->rendered['template']);
+    }
+
+    public function testSignedInUserCanViewAGatedCharacterPage(): void
+    {
+        $this->settings->setPlain('armory.visibility', 'signed_in');
+        $now = new DateTimeImmutable('2026-12-16T12:00:00+00:00');
+        $clock = static fn (): DateTimeImmutable => $now;
+        $sessions = new SessionService(new InMemorySessionRepository(), $clock, new TokenService($clock));
+        $http = new HttpSupport(new CsrfService(static fn (): string => str_repeat('k', 32)), $sessions, new ArmoryFakeTurnstile());
+        $created = $sessions->create(42, 'password');
+        $request = (new ServerRequestFactory())->createServerRequest('GET', '/armory/character/2139')
+            ->withCookieParams([SessionService::COOKIE_NAME => $created->rawToken]);
+
+        $response = $this->handler(new ProfileSessionResolver($sessions, $http))->character(
+            $request,
+            (new ResponseFactory())->createResponse(),
+            2139,
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+    }
+
+    public function testBotExcludedCharacterAnswers404(): void
+    {
+        $this->settings->setPlain('armory.visibility', 'public');
+        $repository = new ArmoryFakeBotExclusionRepository();
+        $repository->excludedGuids = [2139];
+
+        $response = $this->handler(null, new BotExclusionService($repository))->character(
+            (new ServerRequestFactory())->createServerRequest('GET', '/armory/character/2139'),
+            (new ResponseFactory())->createResponse(),
+            2139,
+        );
+
+        self::assertSame(404, $response->getStatusCode());
+    }
+
+    public function testSoftDeletedCharacterAnswers404(): void
+    {
+        $this->settings->setPlain('armory.visibility', 'public');
+
+        $response = $this->handler()->character(
+            (new ServerRequestFactory())->createServerRequest('GET', '/armory/character/2140'),
+            (new ResponseFactory())->createResponse(),
+            2140,
+        );
+
+        self::assertSame(404, $response->getStatusCode());
+    }
+
+    public function testMissingStatsRowRendersWithoutStats(): void
+    {
+        $this->settings->setPlain('armory.visibility', 'public');
+        $this->characters->exec('DELETE FROM character_stats');
+
+        $response = $this->handler()->character(
+            (new ServerRequestFactory())->createServerRequest('GET', '/armory/character/2139'),
+            (new ResponseFactory())->createResponse(),
+            2139,
+        );
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertNull($this->rendered['data']['stats'] ?? null);
+    }
+
+    public function testTalentsAndAchievementsRenderTheirTemplates(): void
+    {
+        $this->settings->setPlain('armory.visibility', 'public');
+        $handler = $this->handler();
+
+        $talents = $handler->talents(
+            (new ServerRequestFactory())->createServerRequest('GET', '/armory/character/2139/talents'),
+            (new ResponseFactory())->createResponse(),
+            2139,
+        );
+        self::assertSame(200, $talents->getStatusCode());
+        self::assertSame('armory/armory-talents.twig', $this->rendered['template']);
+
+        $this->rendered = ['template' => null, 'data' => []];
+        $achievements = $handler->achievements(
+            (new ServerRequestFactory())->createServerRequest('GET', '/armory/character/2139/achievements'),
+            (new ResponseFactory())->createResponse(),
+            2139,
+        );
+        self::assertSame(200, $achievements->getStatusCode());
+        self::assertStringContainsString('achievements', (string) $this->rendered['template']);
     }
 }

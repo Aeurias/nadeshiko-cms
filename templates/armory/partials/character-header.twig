@@ -19,7 +19,7 @@
     </nav>
 
     <h1 class="cms-armory__name">{{ name }}</h1>
-    {% if guild is not empty and guildId is not null %}
+    {% if guild is not empty and guildId is not null and guildLinkable %}
         <a class="cms-armory__guild" href="/armory/guild/{{ guildId }}">&lt;{{ guild }}&gt;</a>
     {% endif %}
     <p class="cms-armory__identity">

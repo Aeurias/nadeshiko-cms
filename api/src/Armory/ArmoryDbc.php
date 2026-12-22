@@ -18,9 +18,6 @@ use RuntimeException;
  */
 final class ArmoryDbc
 {
-    private const CACHE_LIFETIME = 604800;
-    private const CACHE_DIRECTORY = 'nadeshiko-armory-cache';
-
     /**
      * @var array<string, list<array<string, int|string>>>
      */
@@ -30,10 +27,13 @@ final class ArmoryDbc
      */
     private array $indexes = [];
 
+    private readonly ArmoryDbcCache $diskCache;
+
     public function __construct(
         private readonly string $directory,
-        private readonly ?string $cacheDirectory = null,
+        ?string $cacheDirectory = null,
     ) {
+        $this->diskCache = new ArmoryDbcCache($cacheDirectory);
     }
 
     /**
@@ -51,8 +51,8 @@ final class ArmoryDbc
             return $this->indexes[$key];
         }
 
-        $cachePath = $this->cachePath($this->directory . DIRECTORY_SEPARATOR . $file, $key);
-        if ($cachePath !== null && ($stored = $this->readCache($cachePath)) !== null) {
+        $cachePath = $this->diskCache->path($this->directory . DIRECTORY_SEPARATOR . $file, $key);
+        if ($cachePath !== null && ($stored = $this->diskCache->read($cachePath)) !== null) {
             return $this->indexes[$key] = $stored;
         }
 
@@ -71,7 +71,62 @@ final class ArmoryDbc
         }
 
         if ($cachePath !== null) {
-            $this->writeCache($cachePath, $index);
+            $this->diskCache->write($cachePath, $index);
+        }
+
+        unset($this->cache[$file . '|' . implode(',', $requested)]);
+
+        return $this->indexes[$key] = $index;
+    }
+
+    /**
+     * Rows for a small set of ids, cached on disk under a key that names
+     * the ids, so a page that needs a handful of spells or items never
+     * loads the whole table into memory.
+     *
+     * @param list<string> $fields
+     * @param list<int> $ids
+     *
+     * @return array<int, array<string, int|string>>
+     */
+    public function rowsById(string $file, array $fields, array $ids, string $idField = 'id'): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return [];
+        }
+        sort($ids);
+        $key = $file . '|subset|' . implode(',', $fields) . '|' . $idField . '|' . implode(',', $ids);
+        if (isset($this->indexes[$key])) {
+            return $this->indexes[$key];
+        }
+
+        $requested = in_array($idField, $fields, true) ? $fields : [...$fields, $idField];
+        $cachePath = $this->diskCache->path($this->directory . DIRECTORY_SEPARATOR . $file, $key);
+        if ($cachePath !== null && ($stored = $this->diskCache->read($cachePath)) !== null) {
+            return $this->indexes[$key] = $stored;
+        }
+
+        if (!in_array($idField, $this->header($file), true)) {
+            throw new RuntimeException(sprintf('Armory data file %s is missing the %s column.', $file, $idField));
+        }
+
+        $wanted = array_fill_keys($ids, true);
+        $index = [];
+        foreach ($this->findAll(
+            $file,
+            $requested,
+            static fn (array $row): bool => isset($wanted[(int) ($row[$idField] ?? 0)]),
+        ) as $row) {
+            $id = (int) $row[$idField];
+            if ($requested !== $fields) {
+                unset($row[$idField]);
+            }
+            $index[$id] = $row;
+        }
+
+        if ($cachePath !== null) {
+            $this->diskCache->write($cachePath, $index);
         }
 
         return $this->indexes[$key] = $index;
@@ -127,20 +182,6 @@ final class ArmoryDbc
         }
 
         return str_replace(['[', ']'], '', $camel);
-    }
-
-    /**
-     * @return array<string, int|string>|null
-     */
-    public function find(string $file, callable $matches): ?array
-    {
-        foreach ($this->rows($file) as $row) {
-            if ($matches($row)) {
-                return $row;
-            }
-        }
-
-        return null;
     }
 
     /**
@@ -204,95 +245,4 @@ final class ArmoryDbc
         );
     }
 
-    private function cachePath(string $path, string $key): ?string
-    {
-        $cacheDir = $this->cacheDirectory
-            ?? rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . self::CACHE_DIRECTORY;
-        if (!is_dir($cacheDir)) {
-            @mkdir($cacheDir, 0700);
-        }
-        clearstatcache(true, $cacheDir);
-        $dirStat = @stat($cacheDir);
-        $currentUser = function_exists('posix_geteuid') ? posix_geteuid() : getmyuid();
-        if (!is_dir($cacheDir) || is_link($cacheDir) || $dirStat === false
-            || $dirStat['uid'] !== $currentUser || ($dirStat['mode'] & 0077) !== 0) {
-            return null;
-        }
-
-        clearstatcache(true, $path);
-        $stat = @stat($path);
-
-        return $stat === false ? null : $cacheDir . DIRECTORY_SEPARATOR . sha1($key . '|' . $path . '|' . $stat['mtime'] . '|' . $stat['size']) . '.ser';
-    }
-
-    /**
-     * @return array<int, array<string, int|string>>|null
-     */
-    private function readCache(string $cachePath): ?array
-    {
-        if (!is_file($cachePath) || is_link($cachePath)) {
-            return null;
-        }
-
-        $contents = @file_get_contents($cachePath);
-        $stored = $contents === false ? false : @unserialize($contents, ['allowed_classes' => false]);
-
-        return self::isRowIndex($stored) ? $stored : null;
-    }
-
-    /**
-     * @param array<int, array<string, int|string>> $index
-     */
-    private function writeCache(string $cachePath, array $index): void
-    {
-        $files = glob(dirname($cachePath) . DIRECTORY_SEPARATOR . '*.ser');
-        $expiry = time() - self::CACHE_LIFETIME;
-        foreach ($files === false ? [] : $files as $file) {
-            $mtime = @filemtime($file);
-            if ($mtime !== false && $mtime < $expiry) {
-                @unlink($file);
-            }
-        }
-
-        $temporary = $cachePath . '.tmp-' . getmypid() . '-' . bin2hex(random_bytes(8));
-        if (@file_put_contents($temporary, serialize($index)) === false) {
-            return;
-        }
-        @chmod($temporary, 0600);
-        if (is_file($cachePath) && !is_link($cachePath)) {
-            @unlink($cachePath);
-        }
-        if (!@rename($temporary, $cachePath)) {
-            @unlink($temporary);
-        }
-    }
-
-    /**
-     * Spot-check the shape instead of walking every row, so cache hits stay
-     * O(1): the payload is our own and the first row rejects corruption.
-     *
-     * @phpstan-assert-if-true array<int, array<string, int|string>> $value
-     */
-    private static function isRowIndex(mixed $value): bool
-    {
-        if (!is_array($value)) {
-            return false;
-        }
-        if ($value === []) {
-            return true;
-        }
-
-        $key = array_key_first($value);
-        if (!is_int($key) || !is_array($row = $value[$key])) {
-            return false;
-        }
-
-        foreach ($row as $cell) {
-            if (!is_int($cell) && !is_string($cell)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
 }

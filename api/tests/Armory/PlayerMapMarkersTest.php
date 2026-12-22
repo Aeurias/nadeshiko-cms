@@ -69,4 +69,16 @@ final class PlayerMapMarkersTest extends TestCase
         self::assertSame([], $built['layers'][0]['markers']);
         self::assertSame([['name' => 'Seven', 'zone' => 'Elwynn Forest', 'faction' => 'horde']], $built['instances']);
     }
+
+    public function testHidesIdentityWhenArmoryIsGated(): void
+    {
+        $built = (new PlayerMapMarkers())->build([self::player(16973, 'Khair', 'alliance')], false);
+
+        $player = $built['layers'][0]['markers'][0]['players'][0];
+        self::assertSame(0, $player['guid']);
+        self::assertSame('Human Warrior', $player['name']);
+        self::assertSame(0, $player['level']);
+        self::assertSame('', $player['zone']);
+        self::assertSame(['Human Warrior'], $built['layers'][0]['markers'][0]['names']);
+    }
 }

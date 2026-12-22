@@ -13,11 +13,15 @@ namespace App\App\Wiring;
 use App\App\Http\ArmoryCharacterHandler;
 use App\App\Http\AuthPageRenderer;
 use App\App\Http\ProfileSessionResolver;
+use App\App\Http\Support\ArmoryVisibilityGate;
 use App\Armory\Armory;
-use App\Armory\ArmoryCharacterQueries;
+use App\Armory\ArmoryCharacterRepositoryInterface;
 use App\Armory\ArmoryDbc;
+use App\Armory\PdoArmoryCharacterRepository;
 use App\Characters\BotExclusionService;
+use App\Database\ConnectionFactory;
 use App\Settings\SiteSettingsService;
+use Closure;
 use PDO;
 
 /**
@@ -26,16 +30,27 @@ use PDO;
  */
 final class ArmoryWiring
 {
+    /**
+     * @param PDO|Closure(): PDO $world A live handle or a lazy factory; the
+     *        equipment lookup is the only consumer, so production passes a
+     *        factory and pages that never read the world database never
+     *        open the connection.
+     */
     public static function create(
         AuthPageRenderer $pages,
         PDO $characters,
-        PDO $world,
+        PDO|Closure $world,
         ?PDO $auth = null,
         ?ProfileSessionResolver $resolver = null,
         ?SiteSettingsService $settings = null,
         ?BotExclusionService $bots = null,
+        ?\App\App\Http\HttpSupport $http = null,
+        ?ArmoryVisibilityGate $gate = null,
     ): ArmoryCharacterHandler {
-        $dbc = new ArmoryDbc(dirname(__DIR__, 3) . '/resources/armory/dbc');
+        $dbc = new ArmoryDbc(
+            dirname(__DIR__, 3) . '/resources/armory/dbc',
+            self::cacheDirectory(),
+        );
         $realmName = getenv('ARMORY_REALM_NAME');
         $realmId = getenv('ARMORY_REALM_ID');
         $armory = new Armory(
@@ -46,10 +61,17 @@ final class ArmoryWiring
             $realmId === false || $realmId === '' ? '1' : $realmId,
             $auth,
             '/assets/armory',
-            'https://wow.zamimg.com/images/wow/icons',
+            '/assets/armory/icons',
             true,
         );
 
-        return new ArmoryCharacterHandler($armory, new ArmoryCharacterQueries($armory, $dbc), $dbc, $pages, $resolver, $settings, $bots);
+        return new ArmoryCharacterHandler($armory, new PdoArmoryCharacterRepository($armory, $dbc), $dbc, $pages, $resolver, $settings, $bots, $http, $gate);
+    }
+
+    private static function cacheDirectory(): ?string
+    {
+        $directory = getenv('ARMORY_DBC_CACHE_DIR');
+
+        return $directory === false || trim($directory) === '' ? null : trim($directory);
     }
 }

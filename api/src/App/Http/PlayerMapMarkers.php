@@ -31,7 +31,7 @@ final class PlayerMapMarkers
      *     instances: list<array{name: string, zone: string, faction: string}>
      * }
      */
-    public function build(array $players): array
+    public function build(array $players, bool $linkCharacters = true): array
     {
         $byLayer = [];
         $instances = [];
@@ -43,7 +43,7 @@ final class PlayerMapMarkers
             if ($position === null) {
                 if ($player['map_id'] !== null) {
                     $instances[] = [
-                        'name' => $player['name'],
+                        'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
                         'zone' => $player['zone_name'] ?? 'Unknown zone',
                         'faction' => $player['faction'],
                     ];
@@ -56,12 +56,12 @@ final class PlayerMapMarkers
             $byLayer[$layer][] = [
                 'x' => $position['x'],
                 'y' => $position['y'],
-                'guid' => $player['guid'],
-                'name' => $player['name'],
-                'level' => $player['level'],
+                'guid' => $linkCharacters ? $player['guid'] : 0,
+                'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
+                'level' => $linkCharacters ? $player['level'] : 0,
                 'race' => $player['race_name'],
                 'class' => $player['class_name'],
-                'zone' => $player['zone_name'] ?? 'Unknown zone',
+                'zone' => $linkCharacters ? ($player['zone_name'] ?? 'Unknown zone') : '',
                 'faction' => $player['faction'],
             ];
         }

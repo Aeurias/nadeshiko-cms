@@ -13,6 +13,7 @@
     }
 
     const edge = 8;
+    let active = null;
 
     const place = (trigger) => {
         const tooltip = trigger.querySelector('.cms-armory__tooltip');
@@ -20,6 +21,11 @@
             return;
         }
 
+        triggers.forEach((other) => {
+            if (other !== trigger) {
+                other.querySelector('.cms-armory__tooltip')?.classList.remove('is-positioned', 'is-below');
+            }
+        });
         tooltip.classList.add('is-positioned');
         const triggerRect = trigger.getBoundingClientRect();
         const width = tooltip.offsetWidth;
@@ -27,13 +33,38 @@
         const centred = triggerRect.left + triggerRect.width / 2 - width / 2;
         const maximum = Math.max(edge, window.innerWidth - width - edge);
         const left = Math.min(Math.max(centred, edge), maximum);
+        const below = triggerRect.top < height + edge;
 
         tooltip.style.setProperty('--cms-tooltip-x', `${Math.round(left - triggerRect.left)}px`);
-        tooltip.classList.toggle('is-below', triggerRect.top < height + edge);
+        tooltip.classList.toggle('is-below', below);
+        const overflow = below ? triggerRect.bottom + 8 + height - (window.innerHeight - edge) : 0;
+        tooltip.style.setProperty('--cms-tooltip-y', `${overflow > 0 ? -Math.round(overflow) : 0}px`);
     };
 
     triggers.forEach((trigger) => {
-        trigger.addEventListener('mouseenter', () => place(trigger));
-        trigger.addEventListener('focusin', () => place(trigger));
+        trigger.addEventListener('mouseenter', () => {
+            active = trigger;
+            place(trigger);
+        });
+        trigger.addEventListener('focusin', () => {
+            active = trigger;
+            place(trigger);
+        });
+        trigger.addEventListener('mouseleave', () => {
+            if (active === trigger) {
+                active = null;
+            }
+        });
+        trigger.addEventListener('focusout', () => {
+            if (active === trigger) {
+                active = null;
+            }
+        });
+    });
+
+    window.addEventListener('resize', () => {
+        if (active !== null) {
+            place(active);
+        }
     });
 })();

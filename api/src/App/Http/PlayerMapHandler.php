@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\App\Http\Support\ArmoryVisibilityGate;
 use App\Characters\CharacterRepositoryInterface;
 use App\Settings\SiteSettingsService;
 use Psr\Http\Message\ResponseInterface;
@@ -37,11 +38,16 @@ final class PlayerMapHandler
         private readonly ?SiteSettingsService $settings = null,
         private readonly PlayerMapMarkers $markers = new PlayerMapMarkers(),
         private readonly ?ProfileSessionResolver $resolver = null,
+        ?ArmoryVisibilityGate $gate = null,
     ) {
+        $this->visibilityGate = $gate ?? new ArmoryVisibilityGate($resolver, $settings);
     }
+
+    private readonly ArmoryVisibilityGate $visibilityGate;
 
     public function show(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
+        $response = $response->withHeader('Cache-Control', 'private, no-store');
         if (!$this->isVisible($request)) {
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
         }
@@ -50,13 +56,16 @@ final class PlayerMapHandler
             'layers' => [],
             'instances' => [],
             'online_total' => 0,
-            'link_characters' => $this->charactersLinkable(),
+            'link_characters' => $this->visibilityGate->armoryPublic(),
         ];
 
         if ($this->characters !== null && $this->showOnlinePlayers()) {
             try {
-                $rows = $this->players->players($this->characters->listOnline(self::ONLINE_LIMIT));
-                $markers = $this->markers->build($rows);
+                $rows = $this->players->collect(
+                    fn (int $limit, int $offset): array => $this->characters->listOnline($limit, $offset),
+                    self::ONLINE_LIMIT,
+                );
+                $markers = $this->markers->build($rows, $data['link_characters']);
                 $data['layers'] = $markers['layers'];
                 $data['instances'] = $markers['instances'];
                 $data['online_total'] = count($rows);
@@ -70,40 +79,7 @@ final class PlayerMapHandler
 
     private function isVisible(ServerRequestInterface $request): bool
     {
-        return $this->visibility() === 'public'
-            || $this->resolver?->resolve($request) !== null;
-    }
-
-    /**
-     * Markers only link to armory pages that a visitor here can open
-     * anonymously: the armory must be public.
-     */
-    private function charactersLinkable(): bool
-    {
-        if ($this->settings === null) {
-            return false;
-        }
-
-        try {
-            return $this->settings->getPlain('armory.visibility', 'signed_in') === 'public';
-        } catch (Throwable) {
-            return false;
-        }
-    }
-
-    private function visibility(): string
-    {
-        if ($this->settings === null) {
-            return 'public';
-        }
-
-        try {
-            // Only an explicit 'public' opens the map; any other stored
-            // value (signed_in, allowlist, a typo) keeps it gated.
-            return $this->settings->getPlain('map.visibility', 'public') === 'public' ? 'public' : 'signed_in';
-        } catch (Throwable) {
-            return 'signed_in';
-        }
+        return $this->visibilityGate->canViewMap($request);
     }
 
     private function showOnlinePlayers(): bool

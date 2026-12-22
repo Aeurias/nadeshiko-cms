@@ -6,7 +6,7 @@
  * Fallback art for armory icons whose file is missing upstream.
  */
 (() => {
-    const fallbackIcon = 'https://wow.zamimg.com/images/wow/icons/medium/inv_misc_questionmark.jpg';
+    const fallbackIcon = '/assets/armory/icons/inv_misc_questionmark.webp';
 
     const applyFallback = (element) => {
         if (element instanceof HTMLImageElement) {
