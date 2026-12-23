@@ -40,10 +40,6 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 
 </details>
 
-| Live Map page | Admin settings |
-| --- | --- |
-| ![Live Map page](docs/screenshots/live-map.png) | ![Admin settings](docs/screenshots/admin-settings.webp) |
-
 <details>
 <summary>Player area</summary>
 
@@ -68,17 +64,21 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 | --- | --- |
 | ![Site settings, General tab](docs/screenshots/admin-settings-general.webp) | ![Site settings, Pages tab](docs/screenshots/admin-settings-pages.webp) |
 
-| Site settings, Design | Site settings, Captcha |
+| Site settings, Player bots | Site settings, Design |
 | --- | --- |
-| ![Site settings, Design tab](docs/screenshots/admin-settings-design.webp) | ![Site settings, Captcha tab](docs/screenshots/admin-settings-captcha.webp) |
+| ![Site settings, Player bots tab](docs/screenshots/admin-settings-bots.webp) | ![Site settings, Design tab](docs/screenshots/admin-settings-design.webp) |
 
-| Site settings, Mail | Site settings, OAuth |
+| Site settings, Captcha | Site settings, Mail |
 | --- | --- |
-| ![Site settings, Mail tab](docs/screenshots/admin-settings-mail.webp) | ![Site settings, OAuth tab](docs/screenshots/admin-settings-oauth.webp) |
+| ![Site settings, Captcha tab](docs/screenshots/admin-settings-captcha.webp) | ![Site settings, Mail tab](docs/screenshots/admin-settings-mail.webp) |
 
-| Site settings, Misc | Site settings, Branding |
+| Site settings, OAuth | Site settings, Misc |
 | --- | --- |
-| ![Site settings, Misc tab](docs/screenshots/admin-settings-misc.webp) | ![Site settings, Branding tab](docs/screenshots/admin-settings-branding.webp) |
+| ![Site settings, OAuth tab](docs/screenshots/admin-settings-oauth.webp) | ![Site settings, Misc tab](docs/screenshots/admin-settings-misc.webp) |
+
+| Site settings, Branding |
+| --- |
+| ![Site settings, Branding tab](docs/screenshots/admin-settings-branding.webp) |
 
 | Patch notes |
 | --- |
