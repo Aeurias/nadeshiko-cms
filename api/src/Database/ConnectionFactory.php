@@ -12,6 +12,7 @@ namespace App\Database;
 
 use PDO;
 use RuntimeException;
+use Throwable;
 
 /**
  * PDO connections built from environment variables.
@@ -103,11 +104,40 @@ final class ConnectionFactory
             . ';dbname=' . $database
             . ';charset=utf8mb4';
 
-        return new PDO($dsn, $user, $password, [
+        $options = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_STRINGIFY_FETCHES => false,
-        ]);
+        ];
+        // Reusing the connection across requests saves the ~40 ms
+        // handshake on every page. Off unless asked for, because a
+        // persistent connection keeps whatever state a request leaves.
+        $persistent = self::envValue(['DB_PERSISTENT']) === '1';
+        if ($persistent) {
+            $options[PDO::ATTR_PERSISTENT] = true;
+        }
+
+        $pdo = new PDO($dsn, $user, $password, $options);
+        if ($persistent) {
+            self::discardLeftoverTransaction($pdo);
+        }
+
+        return $pdo;
+    }
+
+    /**
+     * Roll back a transaction a previous request on a persistent
+     * connection may have left open. PDO cannot see a server-side
+     * transaction through a fresh wrapper, so the rollback runs
+     * unconditionally and any error (no transaction active on some
+     * drivers) is ignored.
+     */
+    private static function discardLeftoverTransaction(PDO $pdo): void
+    {
+        try {
+            $pdo->exec('ROLLBACK');
+        } catch (Throwable) {
+        }
     }
 
     private static function validatedPort(string $port, string $label): int
