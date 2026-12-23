@@ -59,7 +59,13 @@ final class AuditViewerHandler
             return HttpSupport::jsonResponse($response, 403, ['error' => 'forbidden']);
         }
 
-        $accountId = self::accountIdFromQuery($request);
+        $params = $request->getQueryParams();
+        // The profile card links here with no parameter; show the
+        // signed-in administrator's own entries then. An explicitly
+        // supplied but invalid value is still a 400.
+        $accountId = array_key_exists('account_id', $params)
+            ? self::accountIdFromQuery($request)
+            : $current->accountId;
         if ($accountId === null) {
             return HttpSupport::jsonResponse($response, 400, ['error' => 'invalid_account']);
         }

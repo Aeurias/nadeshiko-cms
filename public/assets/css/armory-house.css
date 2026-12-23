@@ -462,9 +462,6 @@
     pointer-events: none;
 }
 
-.cms-armory__tooltip-line.is-muted {
-    color: #b9b2b4;
-}
 
 .cms-armory__slot:hover .cms-armory__tooltip,
 .cms-armory__slot:focus-within .cms-armory__tooltip,

@@ -230,7 +230,6 @@
     display: flex;
     justify-content: center;
     width: 100%;
-    min-height: 100vh;
     min-height: 100dvh;
     padding: 64px 0;
     font-family: var(--nd-font-ui);
@@ -673,12 +672,6 @@
 /* Remember me: the native box is kept for keyboard and screen readers
    but drawn by the label, so the checked state can be the house pink
    with an ink tick in either theme. */
-.cms-auth-checkbox {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
 .cms-auth-checkbox .cms-auth-checkbox__input {
     position: absolute;
     width: 1px;

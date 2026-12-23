@@ -147,4 +147,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.ref_name }}
-        run: gh release create "$TAG_NAME" --draft --generate-notes --title "$TAG_NAME"
+        run: gh release create "$TAG_NAME" --repo "$GITHUB_REPOSITORY" --draft --generate-notes --title "$TAG_NAME"
