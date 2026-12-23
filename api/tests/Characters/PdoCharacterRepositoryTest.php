@@ -131,6 +131,10 @@ final class PdoCharacterRepositoryTest extends TestCase
             static fn (CharacterRecord $record): ?int => $record->guildRank,
             $roster,
         ));
+        self::assertSame(['Guild Master', 'Raider'], array_map(
+            static fn (CharacterRecord $record): ?string => $record->guildRankName,
+            $roster,
+        ));
 
         self::assertSame([], $repository->guildRoster(4294967295));
     }
@@ -268,6 +272,14 @@ final class PdoCharacterRepositoryTest extends TestCase
             . ' rank INTEGER NOT NULL'
             . ')',
         );
+        $pdo->exec(
+            'CREATE TABLE guild_rank ('
+            . ' guildid INTEGER NOT NULL,'
+            . ' rid INTEGER NOT NULL,'
+            . ' rname TEXT NOT NULL'
+            . ')',
+        );
+        $pdo->exec("INSERT INTO guild_rank VALUES (7, 0, 'Guild Master'), (7, 4, 'Raider')");
         $pdo->exec(
             'CREATE TABLE character_achievement ('
             . ' guid INTEGER NOT NULL,'

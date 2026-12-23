@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\App\Http\Support\ArmoryVisibilityGate;
 use App\Characters\CharacterRepositoryInterface;
 use App\Settings\SiteSettingsService;
 use Psr\Http\Message\ResponseInterface;
@@ -36,23 +37,49 @@ final class PlayerMapHandler
         private readonly OnlinePlayerList $players = new OnlinePlayerList(),
         private readonly ?SiteSettingsService $settings = null,
         private readonly PlayerMapMarkers $markers = new PlayerMapMarkers(),
+        private readonly ?ProfileSessionResolver $resolver = null,
+        ?ArmoryVisibilityGate $gate = null,
     ) {
+        $this->visibilityGate = $gate ?? new ArmoryVisibilityGate($resolver, $settings);
     }
+
+    private readonly ArmoryVisibilityGate $visibilityGate;
 
     public function show(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
-        $data = ['layers' => [], 'instances' => [], 'online_total' => 0];
+        $response = $response->withHeader('Cache-Control', 'private, no-store');
+        if (!$this->isVisible($request)) {
+            return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
+        }
+
+        $data = [
+            'layers' => [],
+            'instances' => [],
+            'online_total' => 0,
+            'link_characters' => $this->visibilityGate->canViewArmory($request),
+        ];
 
         if ($this->characters !== null && $this->showOnlinePlayers()) {
             try {
-                $rows = $this->players->players($this->characters->listOnline(self::ONLINE_LIMIT));
-                $data = $this->markers->build($rows) + ['online_total' => count($rows)];
+                $rows = $this->players->collect(
+                    fn (int $limit, int $offset): array => $this->characters->listOnline($limit, $offset),
+                    self::ONLINE_LIMIT,
+                );
+                $markers = $this->markers->build($rows, $data['link_characters']);
+                $data['layers'] = $markers['layers'];
+                $data['instances'] = $markers['instances'];
+                $data['online_total'] = count($rows);
                 $data['online_limit'] = self::ONLINE_LIMIT;
             } catch (Throwable) {
             }
         }
 
         return $this->pages->renderPublicPage($request, $response, 'map.twig', $data);
+    }
+
+    private function isVisible(ServerRequestInterface $request): bool
+    {
+        return $this->visibilityGate->canViewMap($request);
     }
 
     private function showOnlinePlayers(): bool

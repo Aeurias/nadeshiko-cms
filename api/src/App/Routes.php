@@ -70,7 +70,7 @@ final class Routes
         SteamRoutes::register($app, $routeHandlers->steamAuth);
         OAuthRoutes::register($app, $routeHandlers->oauthHandler);
         CredentialRoutes::register($app, $routeHandlers->passwordChange, $routeHandlers->emailChange);
-        ArmoryRoutes::register($app, $routeHandlers->characterDetail, $routeHandlers->guildViewer, $routeHandlers->armorySearch);
+        ArmoryRoutes::register($app, $routeHandlers->characterDetail, $routeHandlers->guildViewer, $routeHandlers->armorySearch, $routeHandlers->armoryCharacter);
         ToolRoutes::register($app, $routeHandlers->playerTools);
         PublicPageRoutes::register($app, $routeHandlers->privacy, $routeHandlers->licence, $routeHandlers->home);
         PasskeyRoutes::register($app, $routeHandlers->passkey);

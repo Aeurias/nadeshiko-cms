@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\Characters\RaceClassNames;
 use App\Characters\BotExclusionService;
 use App\Characters\CharacterRecord;
 use App\Characters\CharacterRepositoryInterface;
@@ -27,38 +28,6 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class ProfileCharactersHandler
 {
-    /**
-     * @var array<int, string>
-     */
-    private const array CLASS_NAMES = [
-        1 => 'Warrior',
-        2 => 'Paladin',
-        3 => 'Hunter',
-        4 => 'Rogue',
-        5 => 'Priest',
-        6 => 'Death Knight',
-        7 => 'Shaman',
-        8 => 'Mage',
-        9 => 'Warlock',
-        11 => 'Druid',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array RACE_NAMES = [
-        1 => 'Human',
-        2 => 'Orc',
-        3 => 'Dwarf',
-        4 => 'Night Elf',
-        5 => 'Undead',
-        6 => 'Tauren',
-        7 => 'Gnome',
-        8 => 'Troll',
-        10 => 'Blood Elf',
-        11 => 'Draenei',
-    ];
-
     public function __construct(
         private readonly ProfileSessionResolver $resolver,
         private readonly CharacterRepositoryInterface $characters,
@@ -82,8 +51,8 @@ final class ProfileCharactersHandler
             $characters[] = [
                 'name' => $record->name,
                 'level' => $record->level,
-                'class_name' => self::CLASS_NAMES[$record->classId] ?? 'Unknown',
-                'race_name' => self::RACE_NAMES[$record->raceId] ?? 'Unknown',
+                'class_name' => RaceClassNames::className($record->classId),
+                'race_name' => RaceClassNames::raceName($record->raceId),
                 'online' => $record->online,
                 'class_id' => $record->classId,
                 'race_id' => $record->raceId,

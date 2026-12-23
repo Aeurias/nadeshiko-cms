@@ -112,7 +112,9 @@ final class AuthPageRenderer
             }
 
             return $view->render($response, $template, $data);
-        } catch (Throwable) {
+        } catch (Throwable $error) {
+            error_log('nadeshiko-cms: template ' . $template . ' failed: ' . $error::class);
+
             return HttpSupport::jsonResponse($response, 503, ['error' => 'template_unavailable']);
         }
     }

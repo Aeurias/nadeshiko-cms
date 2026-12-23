@@ -1,0 +1,78 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Armory character achievements at /armory/character/{guid}/achievements.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - {{ name }} - Achievements{% endblock %}
+
+{% block head_extra %}
+    <link rel="stylesheet" href="/assets/css/armory-house.css?v={{ asset_version }}">
+    <script src="/assets/js/armory-icons.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/armory-tooltips.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/armory-tabs.js?v={{ asset_version }}" defer></script>
+{% endblock %}
+
+{% block content %}
+    <div class="cms-armory">
+        {% include 'armory/partials/character-header.twig' %}
+
+        <section class="cms-armory__achievement-summary" aria-label="Achievement summary">
+            <p class="cms-armory__achievement-total">
+                <strong>{{ achievements|length }}</strong> achievements
+                <span aria-hidden="true">&middot;</span>
+                <strong>{{ pointsTotal }}</strong> points
+                <span class="cms-armory__muted">of {{ pointsAvailable }} available</span>
+            </p>
+
+            {% if categories is not empty %}
+                <ul class="cms-armory__progress">
+                    {% for category in categories %}
+                        <li class="cms-armory__progress-item">
+                            <span class="cms-armory__progress-head">
+                                <span>{{ category.name }}</span>
+                                <span class="cms-armory__progress-count">{{ category.earned }} / {{ category.total }}</span>
+                            </span>
+                            <span class="cms-armory__progress-track" role="img" aria-label="{{ category.name }}: {{ category.earned }} of {{ category.total }} achievements">
+                                <span class="cms-armory__progress-fill" style="width: {{ category.percent }}%"></span>
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+
+        {% if achievements is empty %}
+            <p class="cms-armory__muted">No achievements earned.</p>
+        {% else %}
+            <ul class="cms-armory__achievements">
+                {% for achievement in achievements %}
+                    <li class="cms-armory__achievement">
+                        {% if achievement.icon is not empty %}
+                            <img class="cms-armory__achievement-icon js-armory-icon" src="{{ iconBase }}/{{ achievement.icon }}.webp" alt="" width="32" height="32" loading="lazy">
+                        {% endif %}
+                        <div class="cms-armory__achievement-body">
+                            <span class="cms-armory__achievement-title">{{ achievement.title }}</span>
+                            <span class="cms-armory__achievement-desc">
+                                {{ achievement.description }}
+                                {% if achievement.category is not empty %}
+                                    <span class="cms-armory__achievement-sep" aria-hidden="true">&middot;</span>
+                                    <span class="cms-armory__achievement-category">{{ achievement.category }}</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                        <span class="cms-armory__achievement-meta">
+                            <time class="cms-armory__achievement-date" datetime="{{ achievement.earned|date('Y-m-d', 'UTC') }}" title="{{ achievement.earned|date('Y-m-d H:i', 'UTC') }} UTC">
+                                {{ achievement.earned|date('j F Y', 'UTC') }}
+                            </time>
+                            <span class="cms-armory__achievement-points">{{ achievement.points }}</span>
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}

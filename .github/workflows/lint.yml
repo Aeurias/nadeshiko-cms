@@ -56,6 +56,14 @@ jobs:
       - name: Lint Markdown
         run: npx --yes markdownlint-cli2@0.24.2 --config .github/markdownlint-cli2.json "README.md" "AGENTS.md" "docs/**/*.md" "docker/**/*.md" ".github/**/*.md" "spikes/**/*.md"
 
+      # The armory data extraction scripts (DBC export) carry unit tests;
+      # a broken exporter silently produces empty icons and tooltips.
+      - name: Test the armory data scripts
+        working-directory: frontend/wotlk-armory
+        run: |
+            npm ci --no-audit --no-fund
+            npm test
+
       - name: Install PyYAML for spec validation
         run: pip3 install --quiet "pyyaml==6.0.2"
 

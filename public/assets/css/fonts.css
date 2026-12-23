@@ -23,13 +23,17 @@
 
 /* Realm display faces, bundled under the SIL Open Font License.
    Cinzel and Cinzel Decorative carry headings, Crimson Pro carries
-   body text on the public pages. Inter stays the UI font. */
+   body text on the public pages. Inter stays the UI font.
+   These three are preloaded in the layout head and use
+   font-display: optional, so a heading never flashes in a fallback
+   face and then swaps mid-read; if the font misses the short block
+   window the fallback simply stays for that page view. */
 @font-face {
     font-family: 'Cinzel';
     src: url('../fonts/cinzel-400.woff2') format('woff2');
     font-weight: 400 600;
     font-style: normal;
-    font-display: swap;
+    font-display: optional;
 }
 
 @font-face {
@@ -37,7 +41,7 @@
     src: url('../fonts/cinzel-decorative-700.woff2') format('woff2');
     font-weight: 700;
     font-style: normal;
-    font-display: swap;
+    font-display: optional;
 }
 
 @font-face {
@@ -45,7 +49,7 @@
     src: url('../fonts/crimson-pro-400.woff2') format('woff2');
     font-weight: 400 600;
     font-style: normal;
-    font-display: swap;
+    font-display: optional;
 }
 
 @font-face {

@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\App\Http\Routing;
 
+use App\App\Http\ArmoryCharacterHandler;
 use App\App\Http\ArmorySearchHandler;
 use App\App\Http\CharacterDetailHandler;
 use App\App\Http\GuildViewerHandler;
@@ -28,8 +29,22 @@ final class ArmoryRoutes
         ?CharacterDetailHandler $characterDetail,
         ?GuildViewerHandler $guildViewer,
         ?ArmorySearchHandler $armorySearch,
+        ?ArmoryCharacterHandler $armoryCharacter = null,
     ): void {
-        if ($characterDetail !== null) {
+        if ($armoryCharacter !== null) {
+            $app->get(
+                '/armory/character/{guid}/talents',
+                static fn (ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface => $armoryCharacter->talents($request, $response, (int) ($args['guid'] ?? 0)),
+            );
+            $app->get(
+                '/armory/character/{guid}/achievements',
+                static fn (ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface => $armoryCharacter->achievements($request, $response, (int) ($args['guid'] ?? 0)),
+            );
+            $app->get(
+                '/armory/character/{guid}',
+                static fn (ServerRequestInterface $request, ResponseInterface $response, array $args): ResponseInterface => $armoryCharacter->character($request, $response, (int) ($args['guid'] ?? 0)),
+            );
+        } elseif ($characterDetail !== null) {
             $app->get(
                 '/armory/character/{guid}',
                 static function (ServerRequestInterface $request, ResponseInterface $response, array $args) use ($characterDetail): ResponseInterface {

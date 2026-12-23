@@ -9,7 +9,7 @@
 #                middleware). Depends on Services interfaces and services.
 #   Services     Non-PDO code in Auth, Session, Mail, RateLimit,
 #                Status, Characters, Tool, Settings, Announcements,
-#                Leaderboard, Account, Notifications and Log,
+#                Leaderboard, Account, Notifications, Log and Armory,
 #                including their interfaces. Must not depend on
 #                Http, on the Database layer, or on concrete PDO adapters.
 #   PdoAdapters  Classes whose name contains Pdo in a service module.
@@ -32,12 +32,12 @@ deptrac:
       name: Services
       collectors:
         - type: classNameRegex
-          value: '#^App\\(Auth|Session|Mail|RateLimit|Status|Characters|Tool|Settings|Announcements|Leaderboard|Account|Notifications|Log)\\(?!Pdo|Passkey\\Pdo)#'
+          value: '#^App\\(Auth|Session|Mail|RateLimit|Status|Characters|Tool|Settings|Announcements|Leaderboard|Account|Notifications|Log|Armory)\\(?!Pdo|Passkey\\Pdo)#'
     PdoAdapters:
       name: PdoAdapters
       collectors:
         - type: classNameRegex
-          value: '#^App\\(Auth|Session|Mail|RateLimit|Status|Characters|Tool|Settings|Announcements|Leaderboard)(\\Passkey)?\\Pdo#'
+          value: '#^App\\(Auth|Session|Mail|RateLimit|Status|Characters|Tool|Settings|Announcements|Leaderboard|Armory)(\\Passkey)?\\Pdo#'
     Database:
       name: Database
       collectors:

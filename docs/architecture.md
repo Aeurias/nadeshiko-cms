@@ -22,7 +22,7 @@ Machine endpoints are `/healthz`, `/health`, `/ready` and `/status`. `api/openap
 - Application code, templates and secrets stay outside the public web root. Only `public/` assets are served directly.
 - Database and SOAP credentials stay on the server.
 - Mail carries raw token links; only token hashes are stored.
-- There is no fourth `acore_world` connection. `DB_ACORE_WORLD_NAME` is used for an optional item-name lookup on the characters connection.
+- The `acore_world` connection (armory only) is built from `DB_ACORE_WORLD_*` and falls back to the characters values. It supplies item data for the armory, and `DB_ACORE_WORLD_NAME` is also used for the optional item-name lookup on the characters connection.
 
 ## Databases
 

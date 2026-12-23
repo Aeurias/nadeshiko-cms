@@ -15,7 +15,9 @@ use App\Characters\CharacterRecord;
 use App\Characters\CharacterRepositoryInterface;
 use App\Leaderboard\LeaderboardBuilderService;
 use App\Leaderboard\LeaderboardEntryRecord;
+use App\App\Http\Support\ArmoryVisibilityGate;
 use App\Leaderboard\LeaderboardRepositoryInterface;
+use App\RateLimit\RateLimitScope;
 use App\Settings\SiteSettingsService;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -26,48 +28,14 @@ use Psr\Http\Message\ServerRequestInterface;
  * Visibility comes from the 'armory.visibility' plain setting:
  * 'public' needs no session, while 'signed_in' (the default when
  * the setting is absent or no settings service is wired) and
- * 'allowlist' (treated as signed-in for v1) need a live session.
+ * 'allowlist' (treated as signed-in for v1) need a live session,
+ * set per page with the armory.guild_visibility admin setting.
  * Bot-excluded members are filtered out before rendering in
  * every mode, and a guild with no visible members answers 404.
- * The class and race name maps duplicate ProfileCharactersHandler
- * until the parent dedupe follow-up extracts a shared table. The
- * repository has no guild name method yet, so the heading uses
- * the guild id only.
+ * Visibility goes through ArmoryVisibilityGate.
  */
 final class GuildViewerHandler
 {
-    /**
-     * @var array<int, string>
-     */
-    private const array CLASS_NAMES = [
-        1 => 'Warrior',
-        2 => 'Paladin',
-        3 => 'Hunter',
-        4 => 'Rogue',
-        5 => 'Priest',
-        6 => 'Death Knight',
-        7 => 'Shaman',
-        8 => 'Mage',
-        9 => 'Warlock',
-        11 => 'Druid',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array RACE_NAMES = [
-        1 => 'Human',
-        2 => 'Orc',
-        3 => 'Dwarf',
-        4 => 'Night Elf',
-        5 => 'Undead',
-        6 => 'Tauren',
-        7 => 'Gnome',
-        8 => 'Troll',
-        10 => 'Blood Elf',
-        11 => 'Draenei',
-    ];
-
     public function __construct(
         private readonly ProfileSessionResolver $resolver,
         private readonly CharacterRepositoryInterface $characters,
@@ -75,13 +43,24 @@ final class GuildViewerHandler
         private readonly AuthPageRenderer $pages,
         private readonly ?SiteSettingsService $settings = null,
         private readonly ?LeaderboardRepositoryInterface $boards = null,
+        private readonly OnlinePlayerList $players = new OnlinePlayerList(),
+        private readonly ?HttpSupport $http = null,
+        ?ArmoryVisibilityGate $gate = null,
     ) {
+        $this->visibilityGate = $gate ?? new ArmoryVisibilityGate($resolver, $settings);
     }
+
+    private readonly ArmoryVisibilityGate $visibilityGate;
 
     public function show(ServerRequestInterface $request, ResponseInterface $response, int $guildId): ResponseInterface
     {
+        $response = $response->withHeader('Cache-Control', 'private, no-store');
         if (!$this->isVisible($request)) {
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
+        }
+
+        if (($limited = $this->rateLimited($request, $response)) !== null) {
+            return $limited;
         }
 
         $members = $this->excludingBots($this->characters->guildRoster($guildId));
@@ -89,21 +68,24 @@ final class GuildViewerHandler
             return HttpSupport::jsonResponse($response, 404, ['error' => 'guild_not_found']);
         }
 
-        $memberMaps = [];
+        $details = [];
         foreach ($members as $member) {
-            $memberMaps[] = [
-                'guid' => $member->guid,
-                'name' => $member->name,
-                'level' => $member->level,
-                'class_name' => self::CLASS_NAMES[$member->classId] ?? 'Unknown',
-                'race_name' => self::RACE_NAMES[$member->raceId] ?? 'Unknown',
+            $details[$member->guid] = [
                 'online' => $member->online,
                 'guild_rank' => $member->guildRank,
+                'guild_rank_name' => $member->guildRankName
+                    ?? ($member->guildRank === 0 ? 'Guild Master' : ($member->guildRank === null ? null : 'Rank ' . $member->guildRank)),
             ];
+        }
+
+        $memberMaps = [];
+        foreach ($this->players->players($members) as $player) {
+            $memberMaps[] = $player + ($details[$player['guid']] ?? ['online' => false, 'guild_rank' => null]);
         }
 
         return $this->pages->renderPublicPage($request, $response, 'armory/guild.twig', [
             'guild_id' => $guildId,
+            'guild_name' => $this->characters->guildNamesByIds([$guildId])[$guildId] ?? null,
             'members' => $memberMaps,
             'guild_depth' => $this->guildDepth($guildId),
         ]);
@@ -142,21 +124,26 @@ final class GuildViewerHandler
         return null;
     }
 
-    private function isVisible(ServerRequestInterface $request): bool
+    private function rateLimited(ServerRequestInterface $request, ResponseInterface $response): ?ResponseInterface
     {
-        return $this->armoryVisibility() === 'public'
-            || $this->resolver->resolve($request) !== null;
-    }
-
-    private function armoryVisibility(): string
-    {
-        if ($this->settings === null) {
-            return 'signed_in';
+        if ($this->http === null) {
+            return null;
         }
 
-        $visibility = $this->settings->getPlain('armory.visibility', 'signed_in');
+        $identifier = HttpSupport::rateLimitIpIdentifier($this->http->clientIp($request));
+        $decision = $this->http->checkRateLimit(RateLimitScope::ArmoryView->value, $identifier);
+        if (!$decision->allowed) {
+            return HttpSupport::rateLimitedResponse($response, $decision->retryAfterSeconds);
+        }
 
-        return $visibility === 'public' ? 'public' : 'signed_in';
+        $this->http->recordRateLimitFailure(RateLimitScope::ArmoryView->value, $identifier);
+
+        return null;
+    }
+
+    private function isVisible(ServerRequestInterface $request): bool
+    {
+        return $this->visibilityGate->canViewGuild($request);
     }
 
     /**

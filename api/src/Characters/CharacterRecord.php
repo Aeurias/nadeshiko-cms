@@ -49,6 +49,7 @@ final readonly class CharacterRecord
         public ?int $mapId = null,
         public ?float $positionX = null,
         public ?float $positionY = null,
+        public ?string $guildRankName = null,
     ) {
         self::assertPositiveCharacterAndAccountIds($this->guid, $this->accountId);
         self::assertNonEmptyName($this->name);
@@ -139,6 +140,7 @@ final readonly class CharacterRecord
             mapId: array_key_exists('map_id', $row) ? self::rowNullableInt($row, 'map_id') : null,
             positionX: array_key_exists('position_x', $row) ? self::rowNullableFloat($row, 'position_x') : null,
             positionY: array_key_exists('position_y', $row) ? self::rowNullableFloat($row, 'position_y') : null,
+            guildRankName: array_key_exists('guild_rank_name', $row) && $row['guild_rank_name'] !== null ? (string) $row['guild_rank_name'] : null,
         );
     }
 

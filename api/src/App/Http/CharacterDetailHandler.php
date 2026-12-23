@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\Characters\RaceClassNames;
+use App\App\Http\Support\ArmoryVisibilityGate;
 use App\Characters\BotExclusionService;
 use App\Characters\CharacterRecord;
 use App\Characters\CharacterRepositoryInterface;
@@ -34,46 +36,18 @@ use Throwable;
  */
 final class CharacterDetailHandler
 {
-    /**
-     * @var array<int, string>
-     */
-    private const array CLASS_NAMES = [
-        1 => 'Warrior',
-        2 => 'Paladin',
-        3 => 'Hunter',
-        4 => 'Rogue',
-        5 => 'Priest',
-        6 => 'Death Knight',
-        7 => 'Shaman',
-        8 => 'Mage',
-        9 => 'Warlock',
-        11 => 'Druid',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array RACE_NAMES = [
-        1 => 'Human',
-        2 => 'Orc',
-        3 => 'Dwarf',
-        4 => 'Night Elf',
-        5 => 'Undead',
-        6 => 'Tauren',
-        7 => 'Gnome',
-        8 => 'Troll',
-        10 => 'Blood Elf',
-        11 => 'Draenei',
-    ];
-
     public function __construct(
         private readonly ProfileSessionResolver $resolver,
         private readonly CharacterRepositoryInterface $characters,
         private readonly ?BotExclusionService $bots,
         private readonly AuthPageRenderer $pages,
         private readonly ?SiteSettingsService $settings = null,
+        ?ArmoryVisibilityGate $gate = null,
     ) {
+        $this->visibilityGate = $gate ?? new ArmoryVisibilityGate($resolver, $settings);
     }
+
+    private readonly ArmoryVisibilityGate $visibilityGate;
 
     public function show(ServerRequestInterface $request, ResponseInterface $response, int $guid): ResponseInterface
     {
@@ -95,19 +69,7 @@ final class CharacterDetailHandler
 
     private function isVisible(ServerRequestInterface $request): bool
     {
-        return $this->armoryVisibility() === 'public'
-            || $this->resolver->resolve($request) !== null;
-    }
-
-    private function armoryVisibility(): string
-    {
-        if ($this->settings === null) {
-            return 'signed_in';
-        }
-
-        $visibility = $this->settings->getPlain('armory.visibility', 'signed_in');
-
-        return $visibility === 'public' ? 'public' : 'signed_in';
+        return $this->visibilityGate->canViewArmory($request);
     }
 
     /**
@@ -164,8 +126,8 @@ final class CharacterDetailHandler
             'guid' => $character->guid,
             'name' => $character->name,
             'level' => $character->level,
-            'class_name' => self::CLASS_NAMES[$character->classId] ?? 'Unknown',
-            'race_name' => self::RACE_NAMES[$character->raceId] ?? 'Unknown',
+            'class_name' => RaceClassNames::className($character->classId),
+            'race_name' => RaceClassNames::raceName($character->raceId),
             'gender_label' => self::genderLabel($character->gender),
             'online' => $character->online,
             'total_time_hours' => intdiv($character->totalTimeSeconds, 3600),

@@ -54,7 +54,7 @@ final class OnlinePlayerList
     /**
      * @param list<CharacterRecord> $records
      *
-     * @return list<array{name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string}>
+     * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string}>
      */
     public function players(array $records): array
     {
@@ -63,6 +63,7 @@ final class OnlinePlayerList
         $players = [];
         foreach ($records as $record) {
             $players[] = [
+                'guid' => $record->guid,
                 'name' => $record->name,
                 'level' => $record->level,
                 'class_id' => $record->classId,
@@ -134,7 +135,7 @@ final class OnlinePlayerList
      *
      * @param callable(int, int): list<CharacterRecord> $fetchPage Receives (limit, offset)
      *
-     * @return list<array{name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string}>
+     * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string}>
      */
     public function collect(callable $fetchPage, int $limit = self::ONLINE_LIMIT): array
     {

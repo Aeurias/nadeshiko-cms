@@ -10,9 +10,11 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\Characters\RaceClassNames;
 use App\Characters\BotExclusionService;
 use App\Characters\CharacterRecord;
 use App\Characters\CharacterRepositoryInterface;
+use App\App\Http\Support\ArmoryVisibilityGate;
 use App\RateLimit\RateLimitScope;
 use App\Settings\SiteSettingsService;
 use Psr\Http\Message\ResponseInterface;
@@ -26,46 +28,13 @@ use Psr\Http\Message\ServerRequestInterface;
  * 'public' needs no session for the form or the search, while
  * 'signed_in' (the default when the setting is absent or no
  * settings service is wired) and 'allowlist' (treated as
- * signed-in for v1) need a live session. The class and race name
- * maps duplicate ProfileCharactersHandler until the parent
- * dedupe follow-up extracts a shared table. A bot-excluded match
+ * signed-in for v1) need a live session, checked through
+ * ArmoryVisibilityGate. A bot-excluded match
  * reads exactly like a missing character, with the same
  * 'No character found.' message, in every mode.
  */
 final class ArmorySearchHandler
 {
-    /**
-     * @var array<int, string>
-     */
-    private const array CLASS_NAMES = [
-        1 => 'Warrior',
-        2 => 'Paladin',
-        3 => 'Hunter',
-        4 => 'Rogue',
-        5 => 'Priest',
-        6 => 'Death Knight',
-        7 => 'Shaman',
-        8 => 'Mage',
-        9 => 'Warlock',
-        11 => 'Druid',
-    ];
-
-    /**
-     * @var array<int, string>
-     */
-    private const array RACE_NAMES = [
-        1 => 'Human',
-        2 => 'Orc',
-        3 => 'Dwarf',
-        4 => 'Night Elf',
-        5 => 'Undead',
-        6 => 'Tauren',
-        7 => 'Gnome',
-        8 => 'Troll',
-        10 => 'Blood Elf',
-        11 => 'Draenei',
-    ];
-
     public function __construct(
         private readonly ProfileSessionResolver $resolver,
         private readonly CharacterRepositoryInterface $characters,
@@ -73,8 +42,12 @@ final class ArmorySearchHandler
         private readonly AuthPageRenderer $pages,
         private readonly ?SiteSettingsService $settings = null,
         private readonly ?HttpSupport $http = null,
+        ?ArmoryVisibilityGate $gate = null,
     ) {
+        $this->visibilityGate = $gate ?? new ArmoryVisibilityGate($resolver, $settings);
     }
+
+    private readonly ArmoryVisibilityGate $visibilityGate;
 
     public function show(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
@@ -120,7 +93,8 @@ final class ArmorySearchHandler
         $excludedCharacters = $this->bots === null ? [] : $this->bots->excludedCharacterGuidSet();
 
         $guilds = [];
-        foreach ($this->characters->searchGuildsByName($query) as $guild) {
+        $guildVisible = $this->visibilityGate->canViewGuild($request);
+        foreach ($guildVisible ? $this->characters->searchGuildsByName($query) : [] as $guild) {
             if (isset($excludedAccounts[$guild['leaderAccountId']])
                 || isset($excludedCharacters[$guild['leaderGuid']])) {
                 continue;
@@ -162,19 +136,7 @@ final class ArmorySearchHandler
 
     private function isVisible(ServerRequestInterface $request): bool
     {
-        return $this->armoryVisibility() === 'public'
-            || $this->resolver->resolve($request) !== null;
-    }
-
-    private function armoryVisibility(): string
-    {
-        if ($this->settings === null) {
-            return 'signed_in';
-        }
-
-        $visibility = $this->settings->getPlain('armory.visibility', 'signed_in');
-
-        return $visibility === 'public' ? 'public' : 'signed_in';
+        return $this->visibilityGate->canViewArmory($request);
     }
 
     private function isBotExcluded(CharacterRecord $character): bool
@@ -191,8 +153,8 @@ final class ArmorySearchHandler
             'guid' => $character->guid,
             'name' => $character->name,
             'level' => $character->level,
-            'class_name' => self::CLASS_NAMES[$character->classId] ?? 'Unknown',
-            'race_name' => self::RACE_NAMES[$character->raceId] ?? 'Unknown',
+            'class_name' => RaceClassNames::className($character->classId),
+            'race_name' => RaceClassNames::raceName($character->raceId),
             'online' => $character->online,
         ];
     }

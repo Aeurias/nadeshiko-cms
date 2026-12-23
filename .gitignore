@@ -31,6 +31,15 @@ coverage.xml
 # Local runtime state (status cache, local mail log)
 api/var/
 
+# Generated armory icons: converted from the operator's own WoW client
+# at setup time (scripts/convert-armory-icons.py), never committed.
+/public/assets/armory/icons/
+
+# Generated armory DBC exports: extracted from the operator's own WoW
+# client at setup time (frontend/wotlk-armory/scripts/export-dbc.mjs),
+# never committed.
+/api/resources/armory/dbc/
+
 # OS / editors
 .DS_Store
 Thumbs.db

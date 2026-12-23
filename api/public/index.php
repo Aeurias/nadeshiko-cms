@@ -17,6 +17,7 @@ use App\App\Http\HtmlErrorMiddleware;
 use App\App\Middleware\PageVisibilityMiddleware;
 use App\App\Http\OnlinePlayerList;
 use App\App\Http\ProfileSessionResolver;
+use App\App\Http\Support\ArmoryVisibilityGate;
 use App\App\Http\StatusHandler;
 use App\App\Http\PlayerMapHandler;
 use App\App\Http\StatusPageHandler;
@@ -63,6 +64,10 @@ use App\Auth\PdoCmsAccountRepository;
 use App\Auth\PdoSecurityEventRepository;
 use App\Auth\PdoTokenRepository;
 use App\Auth\PdoWebsiteBanRepository;
+use App\Armory\Armory;
+use App\Armory\ArmoryCharacterRepositoryInterface;
+use App\Armory\ArmoryDbc;
+use App\Armory\PdoArmoryCharacterRepository;
 use App\Characters\BotExclusionService;
 use App\Characters\PdoBotExclusionRepository;
 use App\Characters\PdoCharacterRepository;
@@ -104,7 +109,33 @@ if (PHP_SAPI === 'cli-server') {
         && !str_contains($requestedPath, '..')
         && in_array($extension, ['css', 'js', 'woff2', 'png', 'jpg', 'jpeg', 'svg', 'ico', 'webp', 'avif', 'txt', 'xml'], true)
         && is_file(__DIR__ . $requestedPath)) {
-        return false;
+        // Serving the file here (instead of returning false) keeps the
+        // cache headers: the built-in server drops them on its own
+        // static path.
+        $staticFile = __DIR__ . $requestedPath;
+        $modified = (int) @filemtime($staticFile);
+        header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $modified) . ' GMT');
+        header(str_starts_with($requestedPath, '/assets/armory/icons/')
+            ? 'Cache-Control: public, max-age=604800'
+            : 'Cache-Control: public, max-age=3600');
+        $ifModifiedSince = $_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? null;
+        if (is_string($ifModifiedSince) && $modified <= (int) strtotime($ifModifiedSince)) {
+            http_response_code(304);
+
+            return true;
+        }
+        $mimeTypes = [
+            'css' => 'text/css; charset=UTF-8', 'js' => 'text/javascript; charset=UTF-8',
+            'woff2' => 'font/woff2', 'png' => 'image/png', 'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg', 'svg' => 'image/svg+xml', 'ico' => 'image/x-icon',
+            'webp' => 'image/webp', 'avif' => 'image/avif', 'txt' => 'text/plain; charset=UTF-8',
+            'xml' => 'application/xml',
+        ];
+        header('Content-Type: ' . $mimeTypes[$extension]);
+        header('Content-Length: ' . (string) filesize($staticFile));
+        readfile($staticFile);
+
+        return true;
     }
 }
 
@@ -387,6 +418,7 @@ try {
         static fn (): string => $settings->storedThenEnvironment('turnstile.site_key', 'TURNSTILE_SITE_KEY'),
     );
     $profileResolver = new ProfileSessionResolver($sessionService, $httpSupport, $websiteBans);
+    $armoryVisibilityGate = new ArmoryVisibilityGate($profileResolver, $siteSettings);
 
     $authFlow = new AuthFlowHandlerWiring(
         $sessionService,
@@ -453,9 +485,11 @@ try {
 
     $characterRepository = null;
     $characterDumpTool = null;
+    $armoryCharacterHandler = null;
     if ($charactersPdo !== null) {
         $characterRepository = new PdoCharacterRepository($charactersPdo);
         $botExclusions = new BotExclusionService(new PdoBotExclusionRepository($cmsPdo));
+        $onlinePlayers = new OnlinePlayerList(null, $botExclusions);
         $profileCharacters = $profileWiring->characters($characterRepository, $botExclusions);
         $armoryWiring = new ArmoryHandlerWiring(
             $profileResolver,
@@ -465,10 +499,15 @@ try {
             $siteSettings,
             $httpSupport,
             new PdoLeaderboardRepository($cmsPdo),
+            $onlinePlayers,
+            static fn (): PDO => ConnectionFactory::createAcoreWorldConnection(),
+            gate: $armoryVisibilityGate,
+            armoryRepositoryFactory: static fn (Armory $armory, ArmoryDbc $dbc): ArmoryCharacterRepositoryInterface => new PdoArmoryCharacterRepository($armory, $dbc),
         );
         $characterDetailHandler = $armoryWiring->characterDetail();
         $guildViewerHandler = $armoryWiring->guildViewer();
         $armorySearchHandler = $armoryWiring->search();
+        $armoryCharacterHandler = $armoryWiring->characterPage($charactersPdo, $acorePdo);
 
         if (trim($envValue('SOAP_ENDPOINT')) !== '') {
             $toolAuditRepository = new PdoToolAuditRepository($cmsPdo);
@@ -496,7 +535,7 @@ try {
         }
     }
 
-    $onlinePlayers = new OnlinePlayerList(
+    $onlinePlayers ??= new OnlinePlayerList(
         null,
         isset($botExclusions) ? $botExclusions : null,
     );
@@ -515,12 +554,15 @@ try {
         $characterRepository,
         $onlinePlayers,
         $siteSettings,
+        gate: $armoryVisibilityGate,
     );
     $playerMapHandler = new PlayerMapHandler(
         $pageRenderer,
         $characterRepository,
         $onlinePlayers,
         $siteSettings,
+        resolver: $profileResolver,
+        gate: $armoryVisibilityGate,
     );
 
     $publicPages = new PublicPageHandlerWiring(
@@ -620,7 +662,7 @@ try {
     $handlers = null;
     $profileSessions = $profileStepUp = $profileCharacters = $securityActivity = $claimHandler = null;
     $oauthHandler = $passwordChangeHandler = $emailChangeHandler = null;
-    $characterDetailHandler = $guildViewerHandler = $armorySearchHandler = null;
+    $characterDetailHandler = $guildViewerHandler = $armorySearchHandler = $armoryCharacterHandler = null;
     $playerToolsHandler = $healthHandler = $privacyHandler = $licenceHandler = null;
     $passkeyHandler = $announcementsHandler = null;
     $auditViewerHandler = $adminSettingsHandler = $adminOpsHandler = null;
@@ -647,6 +689,7 @@ Routes::register($app, $handlers, new RouteHandlers(
     characterDetail: $characterDetailHandler,
     guildViewer: $guildViewerHandler,
     armorySearch: $armorySearchHandler,
+    armoryCharacter: $armoryCharacterHandler,
     playerTools: $playerToolsHandler,
     health: $healthHandler,
     privacy: $privacyHandler,

@@ -45,8 +45,9 @@ interface CharacterRepositoryInterface
     public function findByGuid(int $guid): ?CharacterRecord;
 
     /**
-     * List the members of one guild, highest level first with the
-     * name as the tie-breaker. Membership comes from guild_member.
+     * List the members of one guild, by guild rank (0, the guild
+     * master, first), then highest level, with the name as the
+     * tie-breaker. Membership comes from guild_member.
      * An unknown guild id gives an empty list.
      *
      * @return list<CharacterRecord>

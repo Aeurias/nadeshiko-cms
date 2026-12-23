@@ -104,6 +104,15 @@ final class SiteSettingsService
     }
 
     /**
+     * The effective guild-roster visibility: its own setting, or the
+     * armory's when unset. Returns 'public', 'signed_in' or 'allowlist'.
+     */
+    public function armoryGuildVisibility(): string
+    {
+        return $this->getPlain('armory.guild_visibility', $this->getPlain('armory.visibility', 'signed_in')) ?? 'signed_in';
+    }
+
+    /**
      * The usable value for one secret key, or $default when
      * no row matches. Encrypted values ('enc:v1:' prefix) are
      * decrypted; a stored value without the prefix throws

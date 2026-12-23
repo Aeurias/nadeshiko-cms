@@ -14,6 +14,9 @@ use App\App\Http\AuthPageRenderer;
 use App\App\Http\OnlinePlayerList;
 use App\App\Http\PlayerMapHandler;
 use App\Characters\CharacterRecord;
+use App\Settings\SettingsEncryption;
+use App\Settings\SiteSettingsService;
+use App\Tests\App\Support\AdminSettingsFakeSettingsRepository;
 use App\Session\CsrfService;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -52,6 +55,7 @@ final class PlayerMapHandlerTest extends TestCase
             $this->renderer($templates),
             $characters,
             new OnlinePlayerList($this->assetsDir),
+            $this->publicMapSettings(),
         );
 
         $response = $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
@@ -83,7 +87,7 @@ final class PlayerMapHandlerTest extends TestCase
             $this->character(2, 'Second', 0, 1010.0, 1000.0, 1519),
         ];
         $templates = [];
-        $handler = new PlayerMapHandler($this->renderer($templates), $characters, new OnlinePlayerList($this->assetsDir));
+        $handler = new PlayerMapHandler($this->renderer($templates), $characters, new OnlinePlayerList($this->assetsDir), settings: $this->publicMapSettings());
 
         $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
 
@@ -97,7 +101,7 @@ final class PlayerMapHandlerTest extends TestCase
         $characters = new HomeFakeCharacterRepository();
         $characters->fail = true;
         $templates = [];
-        $handler = new PlayerMapHandler($this->renderer($templates), $characters, new OnlinePlayerList($this->assetsDir));
+        $handler = new PlayerMapHandler($this->renderer($templates), $characters, new OnlinePlayerList($this->assetsDir), settings: $this->publicMapSettings());
 
         $response = $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
 
@@ -108,7 +112,7 @@ final class PlayerMapHandlerTest extends TestCase
     public function testRendersWithoutARepository(): void
     {
         $templates = [];
-        $handler = new PlayerMapHandler($this->renderer($templates));
+        $handler = new PlayerMapHandler($this->renderer($templates), settings: $this->publicMapSettings());
 
         $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
 
@@ -133,6 +137,19 @@ final class PlayerMapHandlerTest extends TestCase
             positionX: $x,
             positionY: $y,
         );
+    }
+
+    private function publicMapSettings(): SiteSettingsService
+    {
+        $repository = new AdminSettingsFakeSettingsRepository();
+        $settings = new SiteSettingsService(
+            $repository,
+            new SettingsEncryption(static fn (): string => str_repeat('k', 32)),
+        );
+        $settings->setPlain('map.visibility', 'public');
+        $settings->setPlain('armory.visibility', 'public');
+
+        return $settings;
     }
 
     /**

@@ -14,6 +14,7 @@ use App\App\Http\AccessibilityPageHandler;
 use App\App\Http\AdminOpsHandler;
 use App\App\Http\AdminSettingsHandler;
 use App\App\Http\AnnouncementsHandler;
+use App\App\Http\ArmoryCharacterHandler;
 use App\App\Http\ArmorySearchHandler;
 use App\App\Http\AuditViewerHandler;
 use App\App\Http\CharacterDetailHandler;
@@ -66,6 +67,7 @@ final readonly class RouteHandlers
         public ?CharacterDetailHandler $characterDetail = null,
         public ?GuildViewerHandler $guildViewer = null,
         public ?ArmorySearchHandler $armorySearch = null,
+        public ?ArmoryCharacterHandler $armoryCharacter = null,
         public ?PlayerToolsHandler $playerTools = null,
         public ?HealthHandler $health = null,
         public ?PrivacyNoticeHandler $privacy = null,

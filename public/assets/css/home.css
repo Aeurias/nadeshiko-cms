@@ -592,13 +592,13 @@
 }
 
 .cms-home__changelog-item:hover {
-    background: #2d2024;
-    box-shadow: inset 0 0 0 1px var(--nd-pink);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--text);
 }
 
 .cms-home__changelog-item:hover
     :is(.cms-home__changelog-meta, .cms-home__changelog-title, .cms-home__changelog-text) {
-    color: var(--nd-pink);
+    color: var(--text);
 }
 
 .cms-home__changelog-link {

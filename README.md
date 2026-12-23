@@ -13,15 +13,32 @@ Players sign in with their game account and get profile pages, an armory, realm 
 
 See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 
-![Home page](docs/screenshots/home.webp)
+<img src="docs/screenshots/home.webp" alt="Home page">
 
-| Sign in page | Connect page |
+| Sign in page | Live Map page |
 | --- | --- |
-| ![Sign in page](docs/screenshots/login.webp) | ![Connect page](docs/screenshots/connect.webp) |
+| <img width="640" src="docs/screenshots/login.webp" alt="Sign in page"> | <img width="640" src="docs/screenshots/live-map.png" alt="Live Map page"> |
+
+| Character page | Talents page |
+| --- | --- |
+| <img width="640" src="docs/screenshots/armory-character.png" alt="Character page"> | <img width="640" src="docs/screenshots/armory-talents.png" alt="Talents page"> |
+
+<details>
+<summary>More pages</summary>
 
 | Status page | Changelog page |
 | --- | --- |
-| ![Status page](docs/screenshots/status.webp) | ![Changelog page](docs/screenshots/changelog.webp) |
+| <img width="640" src="docs/screenshots/status.webp" alt="Status page"> | <img width="640" src="docs/screenshots/changelog.webp" alt="Changelog page"> |
+
+| Connect page | Privacy notice |
+| --- | --- |
+| <img width="640" src="docs/screenshots/connect.webp" alt="Connect page"> | <img width="640" src="docs/screenshots/privacy.webp" alt="Privacy notice"> |
+
+| Achievements page | Guild roster |
+| --- | --- |
+| <img width="640" src="docs/screenshots/armory-achievements.png" alt="Achievements page"> | <img width="640" src="docs/screenshots/armory-guild.png" alt="Guild roster"> |
+
+</details>
 
 | Live Map page | Admin settings |
 | --- | --- |
@@ -32,34 +49,40 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 
 | Profile page | Sign-in methods page |
 | --- | --- |
-| ![Profile page](docs/screenshots/profile.webp) | ![Sign-in methods page](docs/screenshots/profile-sign-in-methods.webp) |
+| <img width="640" src="docs/screenshots/profile.webp" alt="Profile page"> | <img width="640" src="docs/screenshots/profile-sign-in-methods.webp" alt="Sign-in methods page"> |
 
 | Characters page | Player tools page |
 | --- | --- |
-| ![Characters page](docs/screenshots/profile-characters.webp) | ![Player tools page](docs/screenshots/tools.webp) |
+| <img width="640" src="docs/screenshots/profile-characters.webp" alt="Characters page"> | <img width="640" src="docs/screenshots/tools.webp" alt="Player tools page"> |
 
-![Leaderboards page](docs/screenshots/boards.webp)
+| Leaderboards page |
+| --- |
+| <img src="docs/screenshots/boards.webp" alt="Leaderboards page"> |
 
 </details>
 
 <details>
 <summary>Admin area</summary>
 
-| Site settings, General | Site settings, Design |
+| Site settings, General | Site settings, Pages |
 | --- | --- |
-| ![Site settings, General tab](docs/screenshots/admin-settings-general.webp) | ![Site settings, Design tab](docs/screenshots/admin-settings-design.webp) |
+| ![Site settings, General tab](docs/screenshots/admin-settings-general.webp) | ![Site settings, Pages tab](docs/screenshots/admin-settings-pages.webp) |
 
-| Site settings, Captcha | Site settings, Mail |
+| Site settings, Design | Site settings, Captcha |
 | --- | --- |
-| ![Site settings, Captcha tab](docs/screenshots/admin-settings-captcha.webp) | ![Site settings, Mail tab](docs/screenshots/admin-settings-mail.webp) |
+| ![Site settings, Design tab](docs/screenshots/admin-settings-design.webp) | ![Site settings, Captcha tab](docs/screenshots/admin-settings-captcha.webp) |
 
-| Site settings, OAuth | Site settings, Misc |
+| Site settings, Mail | Site settings, OAuth |
 | --- | --- |
-| ![Site settings, OAuth tab](docs/screenshots/admin-settings-oauth.webp) | ![Site settings, Misc tab](docs/screenshots/admin-settings-misc.webp) |
+| ![Site settings, Mail tab](docs/screenshots/admin-settings-mail.webp) | ![Site settings, OAuth tab](docs/screenshots/admin-settings-oauth.webp) |
 
-| Site settings, Branding | Patch notes |
+| Site settings, Misc | Site settings, Branding |
 | --- | --- |
-| ![Site settings, Branding tab](docs/screenshots/admin-settings-branding.webp) | ![Patch notes page](docs/screenshots/admin-announcements.webp) |
+| ![Site settings, Misc tab](docs/screenshots/admin-settings-misc.webp) | ![Site settings, Branding tab](docs/screenshots/admin-settings-branding.webp) |
+
+| Patch notes |
+| --- |
+| ![Patch notes page](docs/screenshots/admin-announcements.webp) |
 
 </details>
 
@@ -102,6 +125,7 @@ The local stack uses synthetic fixtures and needs no game database dumps. See [G
 - [Operations](docs/operations.md): upgrades, backups, restores, retention and secret rotation.
 - [Administrator guide](docs/admin-guide.md) and [Player guide](docs/player-guide.md): what each side can do.
 - [Architecture](docs/architecture.md), [Security](docs/security.md), [Tools and SOAP](docs/tools.md) and [Integrations](docs/integrations.md): how it works.
+- [Armory 3D viewer](docs/armory-3d.md): client data extraction, the model data server and the viewer bundle.
 - [Development](docs/development.md), [Extending](docs/extending.md) and [Licensing](docs/licensing.md): contributing, themes, modules and licence terms.
 - [Troubleshooting](docs/troubleshooting.md), [FAQ](docs/faq.md) and [Planned features](docs/planned.md): help and scope.
 

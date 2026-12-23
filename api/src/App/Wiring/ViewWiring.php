@@ -44,6 +44,18 @@ final class ViewWiring
 
         $app->add(TwigMiddleware::create($app, $view));
 
+        // One version for every bundled armory asset, from the newest
+        // file mtime, so an edited script or stylesheet is never served
+        // from cache.
+        $newest = 0;
+        foreach (['/public/assets/js/*.js', '/public/assets/css/*.css'] as $pattern) {
+            $files = glob(dirname(__DIR__, 3) . $pattern);
+            foreach ($files === false ? [] : $files as $file) {
+                $newest = max($newest, (int) @filemtime($file));
+            }
+        }
+        $view->getEnvironment()->addGlobal('asset_version', (string) $newest);
+
         return $view;
     }
 }

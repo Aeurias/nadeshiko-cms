@@ -84,7 +84,7 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         self::assertSame(2, $jaina['guild_rank'] ?? null);
 
         $body = (string) $response->getBody();
-        self::assertStringContainsString('Rank 0', $body);
+        self::assertStringContainsString('Guild Master', $body);
         self::assertStringContainsString('Rank 2', $body);
         self::assertStringContainsString('—', $body);
         self::assertStringContainsString('Guild #77', $body);
@@ -94,6 +94,26 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         self::assertStringContainsString('Jaina', $body);
         self::assertStringNotContainsString('Botty', $body);
         self::assertStringNotContainsString('Accountbot', $body);
+    }
+
+    public function testGuildRosterVisibilityGatesAnonymousVisitors(): void
+    {
+        $settings = $this->settingsService('public');
+        $settings->setPlain('armory.guild_visibility', 'signed_in');
+        $handler = new GuildViewerHandler(
+            $this->resolver,
+            $this->characterRepository,
+            new BotExclusionService($this->botRepository),
+            $this->pages,
+            $settings,
+        );
+
+        $anonymous = $handler->show($this->getRequest('/armory/guild/77'), $this->response(), 77);
+        self::assertSame(401, $anonymous->getStatusCode());
+
+        $current = $this->sessionService->create(42, 'password');
+        $signedIn = $handler->show($this->getRequest('/armory/guild/77', $this->sessionCookies($current)), $this->response(), 77);
+        self::assertSame(200, $signedIn->getStatusCode());
     }
 
     public function testGuildViewerUnknownAndBotOnlyGuildsAnswer404(): void

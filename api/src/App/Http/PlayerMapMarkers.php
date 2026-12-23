@@ -24,14 +24,14 @@ final class PlayerMapMarkers
     private const int CLUSTER_RADIUS = 3;
 
     /**
-     * @param list<array{name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string}> $players
+     * @param list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string}> $players
      *
      * @return array{
-     *     layers: list<array{index: int, name: string, markers: list<array{x: int, y: int, names: list<string>, players: list<array{name: string, level: int, race: string, class: string, zone: string}>, alliance: int, horde: int}>}>,
+     *     layers: list<array{index: int, name: string, markers: list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string}>, alliance: int, horde: int}>}>,
      *     instances: list<array{name: string, zone: string, faction: string}>
      * }
      */
-    public function build(array $players): array
+    public function build(array $players, bool $linkCharacters = true): array
     {
         $byLayer = [];
         $instances = [];
@@ -43,7 +43,7 @@ final class PlayerMapMarkers
             if ($position === null) {
                 if ($player['map_id'] !== null) {
                     $instances[] = [
-                        'name' => $player['name'],
+                        'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
                         'zone' => $player['zone_name'] ?? 'Unknown zone',
                         'faction' => $player['faction'],
                     ];
@@ -56,11 +56,12 @@ final class PlayerMapMarkers
             $byLayer[$layer][] = [
                 'x' => $position['x'],
                 'y' => $position['y'],
-                'name' => $player['name'],
-                'level' => $player['level'],
+                'guid' => $linkCharacters ? $player['guid'] : 0,
+                'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
+                'level' => $linkCharacters ? $player['level'] : 0,
                 'race' => $player['race_name'],
                 'class' => $player['class_name'],
-                'zone' => $player['zone_name'] ?? 'Unknown zone',
+                'zone' => $linkCharacters ? ($player['zone_name'] ?? 'Unknown zone') : '',
                 'faction' => $player['faction'],
             ];
         }
@@ -83,15 +84,16 @@ final class PlayerMapMarkers
     }
 
     /**
-     * @param list<array{x: int, y: int, name: string, level: int, race: string, class: string, zone: string, faction: string}> $points
+     * @param list<array{x: int, y: int, guid: int, name: string, level: int, race: string, class: string, zone: string, faction: string}> $points
      *
-     * @return list<array{x: int, y: int, names: list<string>, players: list<array{name: string, level: int, race: string, class: string, zone: string}>, alliance: int, horde: int}>
+     * @return list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string}>, alliance: int, horde: int}>
      */
     private function cluster(array $points): array
     {
         $clusters = [];
         foreach ($points as $point) {
             $player = [
+                'guid' => $point['guid'],
                 'name' => $point['name'],
                 'level' => $point['level'],
                 'race' => $point['race'],

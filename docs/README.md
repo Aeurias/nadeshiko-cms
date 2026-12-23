@@ -27,6 +27,7 @@
 
 ## Development
 
+- [Armory 3D viewer](armory-3d.md): client data extraction, the data server and the viewer bundle.
 - [Development](development.md): container workflow, tests, quality gates and standards.
 - [Extending](extending.md): theme overrides and modules.
 - [Licensing](licensing.md): EUPL terms, contributor certification and copied material.
