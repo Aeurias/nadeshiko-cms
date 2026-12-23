@@ -199,6 +199,7 @@
 /* Single column: the card takes the full width under 640px. */
 @media (max-width: 639px) {
     .cms-auth-page {
+        padding: 16px 12px 24px;
     }
 
     .cms-auth-card {
@@ -622,6 +623,7 @@
 
 @media (max-width: 639px) {
     .cms-auth-page--panel {
+        padding: 64px 0;
     }
 
     .cms-auth-page--panel .cms-auth-card {

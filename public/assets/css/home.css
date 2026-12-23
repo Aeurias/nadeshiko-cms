@@ -391,12 +391,15 @@
 
 @media (max-width: 640px) {
     .cms-home__banner {
+        padding: 64px 16px;
     }
 
     .cms-home__title {
+        font-size: 30px;
     }
 
     .cms-home__section {
+        padding: 40px 16px;
     }
 
     .cms-home__section-title {
