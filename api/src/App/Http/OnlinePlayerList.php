@@ -18,12 +18,12 @@ use App\Characters\CharacterRecord;
  *
  * Bot filtering follows the Player bots settings for the surface
  * the caller names: the online list by default, or the map or a
- * guild roster. Every row carries is_bot from the operator lists
- * either way, so the map can render shown bots fainter than real
- * players. Each row also carries the character identity plus the
- * bundled class and race icon URLs, or null when the art is
- * missing. The race icon clamps unknown genders to the neutral art
- * and falls back to it when the gendered file is absent.
+ * guild roster. is_bot is set from the operator lists whenever the
+ * feature is enabled, so the map can render shown bots fainter
+ * than real players. Each row also carries the character identity
+ * plus the bundled class and race icon URLs, or null when the art
+ * is missing. The race icon clamps unknown genders to the neutral
+ * art and falls back to it when the gendered file is absent.
  */
 final class OnlinePlayerList
 {
@@ -54,16 +54,16 @@ final class OnlinePlayerList
 
     /**
      * @param list<CharacterRecord> $records
+     * @param string                $surface Which Player bots surface decides hiding (online, map, guild, ...)
      *
      * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string, is_bot: bool}>
      */
     public function players(array $records, string $surface = 'online'): array
     {
-        $botAccountIds = $this->bots?->excludedAccountIdSet() ?? [];
-        $botGuids = $this->bots?->excludedCharacterGuidSet() ?? [];
-        $hideBots = $this->bots !== null && $this->bots->hidesBotsOn($surface);
         $markBots = $this->bots !== null && $this->bots->enabled();
-        if ($hideBots) {
+        $botAccountIds = $markBots ? $this->bots->excludedAccountIdSet() : [];
+        $botGuids = $markBots ? $this->bots->excludedCharacterGuidSet() : [];
+        if ($markBots && $this->bots->hidesBotsOn($surface)) {
             $records = array_values(array_filter(
                 $records,
                 static fn (CharacterRecord $record): bool => !isset($botAccountIds[$record->accountId])

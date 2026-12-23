@@ -10,8 +10,6 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
-use App\Characters\BotExclusionService;
-use App\Characters\CharacterRecord;
 use App\Characters\CharacterRepositoryInterface;
 use App\Leaderboard\LeaderboardBuilderService;
 use App\Leaderboard\LeaderboardEntryRecord;
@@ -30,16 +28,15 @@ use Psr\Http\Message\ServerRequestInterface;
  * the setting is absent or no settings service is wired) and
  * 'allowlist' (treated as signed-in for v1) need a live session,
  * set per page with the armory.guild_visibility admin setting.
- * Bot-excluded members are filtered out before rendering in
- * every mode, and a guild with no visible members answers 404.
- * Visibility goes through ArmoryVisibilityGate.
+ * Guild members are listed as the game shows them, bots included:
+ * a guild is a social list, not an online count. An unknown guild
+ * answers 404. Visibility goes through ArmoryVisibilityGate.
  */
 final class GuildViewerHandler
 {
     public function __construct(
         private readonly ProfileSessionResolver $resolver,
         private readonly CharacterRepositoryInterface $characters,
-        private readonly ?BotExclusionService $bots,
         private readonly AuthPageRenderer $pages,
         private readonly ?SiteSettingsService $settings = null,
         private readonly ?LeaderboardRepositoryInterface $boards = null,
@@ -63,7 +60,7 @@ final class GuildViewerHandler
             return $limited;
         }
 
-        $members = $this->excludingBots($this->characters->guildRoster($guildId));
+        $members = $this->characters->guildRoster($guildId);
         if ($members === []) {
             return HttpSupport::jsonResponse($response, 404, ['error' => 'guild_not_found']);
         }
@@ -144,25 +141,5 @@ final class GuildViewerHandler
     private function isVisible(ServerRequestInterface $request): bool
     {
         return $this->visibilityGate->canViewGuild($request);
-    }
-
-    /**
-     * @param list<CharacterRecord> $records
-     * @return list<CharacterRecord>
-     */
-    private function excludingBots(array $records): array
-    {
-        if ($this->bots === null) {
-            return $records;
-        }
-
-        $excludedAccountIds = $this->bots->excludedAccountIdSetFor('guild');
-        $excludedGuids = $this->bots->excludedCharacterGuidSetFor('guild');
-
-        return array_values(array_filter(
-            $records,
-            static fn (CharacterRecord $record): bool => !isset($excludedAccountIds[$record->accountId])
-                && !isset($excludedGuids[$record->guid]),
-        ));
     }
 }

@@ -14,8 +14,13 @@ use App\App\Http\AuthPageRenderer;
 use App\App\Http\OnlinePlayerList;
 use App\App\Http\StatusHandler;
 use App\App\Http\StatusPageHandler;
+use App\Characters\BotExclusionService;
 use App\Characters\CharacterRecord;
 use App\Session\CsrfService;
+use App\Settings\SettingsEncryption;
+use App\Settings\SiteSettingsService;
+use App\Tests\App\Support\AdminSettingsFakeSettingsRepository;
+use App\Tests\App\Support\ArmoryFakeBotExclusionRepository;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -132,6 +137,48 @@ final class StatusPageHandlerTest extends TestCase
         );
     }
 
+    public function testStatusMapFollowsTheMapSurfaceNotTheOnlineList(): void
+    {
+        $settings = new SiteSettingsService(
+            new AdminSettingsFakeSettingsRepository(),
+            new SettingsEncryption(static fn (): string => 'status-map-test-key-0123456789abc'),
+        );
+        $settings->setPlain('map.show_on_status', '1');
+        $settings->setPlain('map.visibility', 'public');
+        $settings->setPlain('armory.visibility', 'public');
+        // Online keeps the default hide; the map is told to show.
+        $settings->setPlain('bots.hide_map', '0');
+
+        $botRepository = new ArmoryFakeBotExclusionRepository();
+        $botRepository->excludedGuids = [2];
+        $characters = new HomeFakeCharacterRepository();
+        $characters->online = [
+            $this->character(1, 'Thrall', 60, 1, 1, 0, 0, -8913.2, 554.6),
+            $this->character(2, 'Botty', 10, 1, 1, 0, 0, 1629.4, -4373.4),
+        ];
+        $templates = [];
+        $handler = new StatusPageHandler(
+            $this->renderer($templates),
+            null,
+            $characters,
+            new OnlinePlayerList($this->assetsDir, new BotExclusionService($botRepository, $settings)),
+            $settings,
+        );
+
+        $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/status'), new Response());
+
+        $data = $templates[0]['data'];
+        self::assertSame(['Thrall'], array_column($data['online_players'], 'name'));
+        $markerNames = [];
+        foreach ($data['map']['layers'] as $layer) {
+            foreach ($layer['markers'] as $marker) {
+                $markerNames = [...$markerNames, ...$marker['names']];
+            }
+        }
+        sort($markerNames);
+        self::assertSame(['Botty', 'Thrall'], $markerNames);
+    }
+
     public function testKeepsTheRealmStatusWhenTheOnlineLookupFails(): void
     {
         $characters = new HomeFakeCharacterRepository();
@@ -171,6 +218,9 @@ final class StatusPageHandlerTest extends TestCase
         int $classId,
         int $raceId,
         int $gender,
+        ?int $mapId = null,
+        ?float $x = null,
+        ?float $y = null,
     ): CharacterRecord {
         return new CharacterRecord(
             guid: $guid,
@@ -183,6 +233,9 @@ final class StatusPageHandlerTest extends TestCase
             guildId: null,
             online: true,
             totalTimeSeconds: 0,
+            mapId: $mapId,
+            positionX: $x,
+            positionY: $y,
         );
     }
 

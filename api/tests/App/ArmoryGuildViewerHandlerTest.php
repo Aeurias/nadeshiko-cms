@@ -47,7 +47,7 @@ use App\Tests\App\Support\ArmoryFakeTurnstile;
 
 final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
 {
-    public function testGuildViewerShowsFilteredRosterWithMappedNames(): void
+    public function testGuildViewerShowsFullRosterWithMappedNames(): void
     {
         $current = $this->sessionService->create(42, 'password');
 
@@ -64,8 +64,9 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
 
         $members = $this->lastPageData['members'] ?? null;
         self::assertIsArray($members);
-        self::assertCount(3, $members);
-        self::assertSame(['Arthas', 'Thrall', 'Jaina'], array_column($members, 'name'));
+        // Bots are listed too: a guild is a social list, not an online count.
+        self::assertCount(5, $members);
+        self::assertSame(['Arthas', 'Thrall', 'Jaina', 'Accountbot', 'Botty'], array_column($members, 'name'));
 
         $arthas = $members[0] ?? null;
         self::assertIsArray($arthas);
@@ -89,12 +90,37 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         self::assertStringContainsString('Rank 2', $body);
         self::assertStringContainsString('—', $body);
         self::assertStringContainsString('Guild #77', $body);
-        self::assertStringContainsString('3 members', $body);
+        self::assertStringContainsString('5 members', $body);
         self::assertStringContainsString('/armory/character/501', $body);
         self::assertStringContainsString('Thrall', $body);
         self::assertStringContainsString('Jaina', $body);
-        self::assertStringNotContainsString('Botty', $body);
-        self::assertStringNotContainsString('Accountbot', $body);
+        // Bots are listed too: a guild is a social list, not an online count.
+        self::assertStringContainsString('Botty', $body);
+        self::assertStringContainsString('Accountbot', $body);
+    }
+
+    public function testGuildRosterHidesBotsWhenTheGuildSwitchIsOn(): void
+    {
+        $settings = $this->settingsService(null);
+        $settings->setPlain('bots.hide_guild', '1');
+        $botService = new BotExclusionService($this->botRepository, $settings);
+        $handler = new GuildViewerHandler(
+            $this->resolver,
+            $this->characterRepository,
+            $this->pages,
+            $settings,
+            players: new OnlinePlayerList(null, $botService),
+        );
+
+        $current = $this->sessionService->create(42, 'password');
+        $cookies = $this->sessionCookies($current);
+
+        $response = $handler->show($this->getRequest('/armory/guild/77', $cookies), $this->response(), 77);
+
+        self::assertSame(200, $response->getStatusCode());
+        $members = $this->lastPageData['members'] ?? null;
+        self::assertIsArray($members);
+        self::assertSame(['Arthas', 'Thrall', 'Jaina'], array_column($members, 'name'));
     }
 
     public function testGuildRosterListsBotsByDefaultWithBotAwareWiring(): void
@@ -107,7 +133,6 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         $handler = new GuildViewerHandler(
             $this->resolver,
             $this->characterRepository,
-            $botService,
             $this->pages,
             $settings,
             players: new OnlinePlayerList(null, $botService),
@@ -133,7 +158,6 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         $handler = new GuildViewerHandler(
             $this->resolver,
             $this->characterRepository,
-            new BotExclusionService($this->botRepository),
             $this->pages,
             $settings,
         );
@@ -146,7 +170,7 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         self::assertSame(200, $signedIn->getStatusCode());
     }
 
-    public function testGuildViewerUnknownAndBotOnlyGuildsAnswer404(): void
+    public function testGuildViewerUnknownGuild404AndBotOnlyGuildListsItsMember(): void
     {
         $current = $this->sessionService->create(42, 'password');
         $cookies = $this->sessionCookies($current);
@@ -164,8 +188,11 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
             $this->response(),
             88,
         );
-        self::assertSame(404, $botOnly->getStatusCode());
-        self::assertSame((string) $unknown->getBody(), (string) $botOnly->getBody());
-        self::assertSame('', $this->lastTemplate);
+        // A guild whose members are all bots still exists and is listed.
+        self::assertSame(200, $botOnly->getStatusCode());
+        self::assertSame('armory/guild.twig', $this->lastTemplate);
+        $members = $this->lastPageData['members'] ?? null;
+        self::assertIsArray($members);
+        self::assertSame(['Ghostbot'], array_column($members, 'name'));
     }
 }

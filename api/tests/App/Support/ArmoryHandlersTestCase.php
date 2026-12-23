@@ -117,7 +117,6 @@ abstract class ArmoryHandlersTestCase extends TestCase
         $this->guildHandler = new GuildViewerHandler(
             $this->resolver,
             $this->characterRepository,
-            $botService,
             $this->pages,
         );
         $this->searchHandler = new ArmorySearchHandler(
