@@ -29,7 +29,6 @@
 
 .cms-home__title {
     margin: 0 0 12px;
-    font-size: 40px;
     font-weight: 500;
     line-height: 1.2;
     letter-spacing: -0.02em;
@@ -42,7 +41,6 @@
     max-width: 560px;
     margin: 0 auto;
     color: rgba(255, 255, 255, 0.9);
-    font-size: 16px;
     text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
     font-family: var(--nd-font-body);
     font-size: 19px;
@@ -63,9 +61,7 @@
 
 /* Page column and alternating sections. */
 .cms-home {
-    max-width: 1100px;
     margin: 0 auto;
-    font-family: var(--nd-font-ui);
     font-family: var(--nd-font-body);
     font-size: 17px;
     position: relative;
@@ -74,7 +70,6 @@
 }
 
 .cms-home__section {
-    padding: 56px 24px;
     padding: 56px 24px;
 }
 
@@ -125,7 +120,6 @@
 .cms-home__section-title {
     margin: 0;
     font-size: 26px;
-    font-weight: 500;
     line-height: 1.2;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -397,15 +391,12 @@
 
 @media (max-width: 640px) {
     .cms-home__banner {
-        padding: 64px 16px;
     }
 
     .cms-home__title {
-        font-size: 30px;
     }
 
     .cms-home__section {
-        padding: 40px 16px;
     }
 
     .cms-home__section-title {
