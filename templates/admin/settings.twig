@@ -55,6 +55,7 @@
                 <nav class="cms-admin-tabs" data-settings-tabs aria-label="Settings sections">
                     <a class="cms-admin-tab is-active" id="settings-tab-general" href="#settings-general">General</a>
                     <a class="cms-admin-tab" id="settings-tab-pages" href="#settings-pages">Pages</a>
+                    <a class="cms-admin-tab" id="settings-tab-bots" href="#settings-bots">Player bots</a>
                     <a class="cms-admin-tab" id="settings-tab-design" href="#settings-design">Design</a>
                     <a class="cms-admin-tab" id="settings-tab-captcha" href="#settings-captcha">Captcha</a>
                     <a class="cms-admin-tab" id="settings-tab-mail" href="#settings-mail">Mail</a>
@@ -268,6 +269,46 @@
                                     Hidden
                                 </label>
                             </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="cms-admin-panel" id="settings-bots" data-settings-panel>
+                    <section class="cms-admin-section" aria-labelledby="settings-bots-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M12 4h4"/><circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/><path d="M9 17h6"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-bots-heading">Player bots</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <p class="cms-admin-hint">Bot accounts come from the operator exclusion lists. Turn player bots off on a server that runs none, and bot filtering stops everywhere. On the Live Map, bots that are shown render as fainter markers.</p>
+
+                            <label class="cms-admin-switch" for="bots_enabled">
+                                <span class="cms-admin-switch__text">
+                                    <span class="cms-admin-switch__label">Player bots enabled</span>
+                                    <span class="cms-admin-switch__hint">This server runs player bots; apply the exclusion lists.</span>
+                                </span>
+                                <input class="cms-admin-switch__input" id="bots_enabled" name="bots_enabled" type="checkbox" value="1"{% if bots_enabled ?? true %} checked{% endif %}>
+                                <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                            </label>
+
+                            {% for botGate in [
+                                { key: 'online', name: 'Hide bots from the online count and player list', field: bots_hide_online },
+                                { key: 'map', name: 'Hide bots from the Live Map', field: bots_hide_map },
+                                { key: 'leaderboards', name: 'Hide bots from the leaderboards', field: bots_hide_leaderboards },
+                                { key: 'guild', name: 'Hide bots from guild rosters', field: bots_hide_guild },
+                                { key: 'armory', name: 'Hide bots from armory pages and search', field: bots_hide_armory },
+                                { key: 'profile', name: 'Hide bot characters from a signed-in account’s own list', field: bots_hide_profile }
+                            ] %}
+                                <label class="cms-admin-switch" for="bots_hide_{{ botGate.key }}">
+                                    <span class="cms-admin-switch__text">
+                                        <span class="cms-admin-switch__label">{{ botGate.name }}</span>
+                                    </span>
+                                    <input class="cms-admin-switch__input" id="bots_hide_{{ botGate.key }}" name="bots_hide_{{ botGate.key }}" type="checkbox" value="1"{% if botGate.field ?? true %} checked{% endif %}>
+                                    <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                                </label>
+                            {% endfor %}
                         </div>
                     </section>
                 </div>

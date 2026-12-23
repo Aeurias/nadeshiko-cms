@@ -89,8 +89,8 @@ final class ArmorySearchHandler
 
         // Fetch both exclusion sets once: checking each guild would
         // run the same two lookups per result.
-        $excludedAccounts = $this->bots === null ? [] : $this->bots->excludedAccountIdSet();
-        $excludedCharacters = $this->bots === null ? [] : $this->bots->excludedCharacterGuidSet();
+        $excludedAccounts = $this->bots === null ? [] : $this->bots->excludedAccountIdSetFor('armory');
+        $excludedCharacters = $this->bots === null ? [] : $this->bots->excludedCharacterGuidSetFor('armory');
 
         $guilds = [];
         $guildVisible = $this->visibilityGate->canViewGuild($request);
@@ -141,7 +141,7 @@ final class ArmorySearchHandler
 
     private function isBotExcluded(CharacterRecord $character): bool
     {
-        return $this->bots !== null && $this->bots->isExcluded($character->accountId, $character->guid);
+        return $this->bots !== null && $this->bots->isExcludedFor('armory', $character->accountId, $character->guid);
     }
 
     /**

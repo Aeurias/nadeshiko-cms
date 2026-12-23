@@ -113,6 +113,7 @@ final class SettingsFormWriter
         $this->visibility($writes, $values, 'armory_requires_login', 'armory.visibility', 'signed_in');
         $this->visibility($writes, $values, 'guild_requires_login', 'armory.guild_visibility', 'signed_in', 'armory.visibility', 'armory_requires_login');
         $this->visibility($writes, $values, 'map_requires_login', 'map.visibility', 'signed_in');
+        $this->collectBotSettings($writes, $values);
         $this->collector->toggle($writes, $values, 'nav.connect_link', 'nav_connect_link');
         $this->collector->toggle($writes, $values, 'nav.armory_link', 'nav_armory_link');
         $this->collector->toggle($writes, $values, 'nav.boards_link', 'nav_boards_link');
@@ -152,6 +153,21 @@ final class SettingsFormWriter
             $settingKey,
             $required ? ($current === 'allowlist' ? 'allowlist' : 'signed_in') : 'public',
         );
+    }
+
+    /**
+     * @param array<string, array{value: string, isSecret: bool}> $writes
+     * @param array<string, mixed> $values
+     */
+    private function collectBotSettings(array &$writes, array $values): void
+    {
+        $this->collector->toggle($writes, $values, 'bots.enabled', 'bots_enabled');
+        $this->collector->toggle($writes, $values, 'bots.hide_online', 'bots_hide_online');
+        $this->collector->toggle($writes, $values, 'bots.hide_map', 'bots_hide_map');
+        $this->collector->toggle($writes, $values, 'bots.hide_leaderboards', 'bots_hide_leaderboards');
+        $this->collector->toggle($writes, $values, 'bots.hide_guild', 'bots_hide_guild');
+        $this->collector->toggle($writes, $values, 'bots.hide_armory', 'bots_hide_armory');
+        $this->collector->toggle($writes, $values, 'bots.hide_profile', 'bots_hide_profile');
     }
 
     /**

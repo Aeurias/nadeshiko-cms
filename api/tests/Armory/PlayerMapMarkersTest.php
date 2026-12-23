@@ -18,7 +18,7 @@ final class PlayerMapMarkersTest extends TestCase
     /**
      * @return array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: string, map_id: int, x: float, y: float, race_icon: null, class_icon: null}
      */
-    private static function player(int $guid, string $name, string $faction, int $mapId = 0, float $x = -360.0, float $y = 10000.0): array
+    private static function player(int $guid, string $name, string $faction, int $mapId = 0, float $x = -360.0, float $y = 10000.0, bool $isBot = false): array
     {
         return [
             'guid' => $guid,
@@ -35,6 +35,7 @@ final class PlayerMapMarkersTest extends TestCase
             'y' => $y,
             'race_icon' => null,
             'class_icon' => null,
+            'is_bot' => $isBot,
         ];
     }
 
@@ -67,7 +68,21 @@ final class PlayerMapMarkersTest extends TestCase
         $built = (new PlayerMapMarkers())->build([self::player(7, 'Seven', 'horde', 33)]);
 
         self::assertSame([], $built['layers'][0]['markers']);
-        self::assertSame([['name' => 'Seven', 'zone' => 'Elwynn Forest', 'faction' => 'horde']], $built['instances']);
+        self::assertSame([['name' => 'Seven', 'zone' => 'Elwynn Forest', 'faction' => 'horde', 'is_bot' => false]], $built['instances']);
+    }
+
+    public function testCountsBotsSoBotOnlyMarkersCanRenderFainter(): void
+    {
+        $built = (new PlayerMapMarkers())->build([
+            self::player(1, 'BotOne', 'alliance', 0, -360.0, 10000.0, true),
+            self::player(2, 'BotTwo', 'alliance', 0, -360.0, 10010.0, true),
+            self::player(3, 'RealOne', 'horde', 0, 0.0, 0.0, true),
+            self::player(4, 'RealTwo', 'horde', 0, 0.0, 10.0),
+        ]);
+
+        $markers = $built['layers'][0]['markers'];
+        self::assertSame(2, $markers[0]['bots']);
+        self::assertSame(1, $markers[1]['bots']);
     }
 
     public function testHidesIdentityWhenArmoryIsGated(): void

@@ -114,7 +114,7 @@ final class CharacterDetailHandler
 
     private function isBotExcluded(CharacterRecord $character): bool
     {
-        return $this->bots !== null && $this->bots->isExcluded($character->accountId, $character->guid);
+        return $this->bots !== null && $this->bots->isExcludedFor('armory', $character->accountId, $character->guid);
     }
 
     /**
@@ -170,8 +170,8 @@ final class CharacterDetailHandler
             return $records;
         }
 
-        $excludedAccountIds = $this->bots->excludedAccountIdSet();
-        $excludedGuids = $this->bots->excludedCharacterGuidSet();
+        $excludedAccountIds = $this->bots->excludedAccountIdSetFor('guild');
+        $excludedGuids = $this->bots->excludedCharacterGuidSetFor('guild');
 
         return array_values(array_filter(
             $records,

@@ -39,7 +39,8 @@
              aria-label="{{ layer.name }} map with {{ layer.markers|length }} markers">
             {% for marker in layer.markers %}
                 {% set names = marker.names|join(', ') %}
-                {% set markerClass = 'cms-map__marker' ~ (marker.alliance > 0 and marker.horde > 0 ? ' cms-map__marker--mixed' : (marker.horde > 0 ? ' cms-map__marker--horde' : ' cms-map__marker--alliance')) %}
+                {% set botOnly = (marker.bots ?? 0) == marker.players|length and marker.players is not empty %}
+                {% set markerClass = 'cms-map__marker' ~ (marker.alliance > 0 and marker.horde > 0 ? ' cms-map__marker--mixed' : (marker.horde > 0 ? ' cms-map__marker--horde' : ' cms-map__marker--alliance')) ~ (botOnly ? ' cms-map__marker--bot' : '') %}
                 {% if link_characters %}
                     <a class="{{ markerClass }}"
                        href="/armory/character/{{ marker.players|first.guid }}"

@@ -203,7 +203,7 @@ final class ArmoryCharacterHandler
         if ($character === null) {
             return null;
         }
-        if ($this->bots !== null && isset($character['account']) && $this->bots->isExcluded((int) $character['account'], $guid)) {
+        if ($this->bots !== null && isset($character['account']) && $this->bots->isExcludedFor('armory', (int) $character['account'], $guid)) {
             return null;
         }
 

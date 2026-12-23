@@ -64,6 +64,7 @@ final class PlayerMapHandler
                 $rows = $this->players->collect(
                     fn (int $limit, int $offset): array => $this->characters->listOnline($limit, $offset),
                     self::ONLINE_LIMIT,
+                    'map',
                 );
                 $markers = $this->markers->build($rows, $data['link_characters']);
                 $data['layers'] = $markers['layers'];

@@ -79,7 +79,7 @@ final class GuildViewerHandler
         }
 
         $memberMaps = [];
-        foreach ($this->players->players($members) as $player) {
+        foreach ($this->players->players($members, 'guild') as $player) {
             $memberMaps[] = $player + ($details[$player['guid']] ?? ['online' => false, 'guild_rank' => null]);
         }
 
@@ -156,8 +156,8 @@ final class GuildViewerHandler
             return $records;
         }
 
-        $excludedAccountIds = $this->bots->excludedAccountIdSet();
-        $excludedGuids = $this->bots->excludedCharacterGuidSet();
+        $excludedAccountIds = $this->bots->excludedAccountIdSetFor('guild');
+        $excludedGuids = $this->bots->excludedCharacterGuidSetFor('guild');
 
         return array_values(array_filter(
             $records,

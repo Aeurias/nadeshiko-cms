@@ -12,6 +12,10 @@ namespace App\Tests\Characters;
 
 use App\Characters\BotExclusionRepositoryInterface;
 use App\Characters\BotExclusionService;
+use App\Settings\SettingsEncryption;
+use App\Settings\SiteSettingsService;
+use App\Tests\App\Support\AdminSettingsFakeSettingsRepository;
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 
 final class BotExclusionServiceTest extends TestCase
@@ -150,6 +154,62 @@ final class BotExclusionServiceTest extends TestCase
         $service = new BotExclusionService(new FakeBotExclusionRepository());
 
         self::assertSame([303, 101, 202], $service->filterGuids([303, 101, 202]));
+    }
+
+    public function testEverySurfaceHidesBotsByDefaultWhenNoSettingIsStored(): void
+    {
+        $service = $this->service([]);
+
+        foreach (['online', 'map', 'leaderboards', 'guild', 'armory', 'profile'] as $surface) {
+            self::assertTrue($service->hidesBotsOn($surface), $surface);
+        }
+        self::assertTrue($service->isExcludedFor('map', 10, 101));
+        self::assertSame([10 => true], $service->excludedAccountIdSetFor('guild'));
+    }
+
+    public function testTheMasterSwitchShowsBotsEverywhere(): void
+    {
+        $service = $this->service(['bots.enabled' => '0']);
+
+        foreach (['online', 'map', 'leaderboards', 'guild', 'armory', 'profile'] as $surface) {
+            self::assertFalse($service->hidesBotsOn($surface), $surface);
+            self::assertSame([], $service->excludedAccountIdSetFor($surface), $surface);
+            self::assertSame([], $service->excludedCharacterGuidSetFor($surface), $surface);
+        }
+        self::assertFalse($service->isExcludedFor('armory', 10, 101));
+        self::assertSame([101, 202], $service->filterGuidsFor('map', [101, 202]));
+        self::assertSame([10, 20], $service->filterAccountIdsFor('online', [10, 20]));
+    }
+
+    public function testASurfaceSwitchShowsBotsOnlyOnThatSurface(): void
+    {
+        $service = $this->service(['bots.hide_map' => '0']);
+
+        self::assertFalse($service->hidesBotsOn('map'));
+        self::assertTrue($service->hidesBotsOn('online'));
+        self::assertFalse($service->isExcludedFor('map', 10, 101));
+        self::assertTrue($service->isExcludedFor('online', 10, 101));
+        self::assertSame([101], $service->filterGuidsFor('map', [101]));
+        self::assertSame([], $service->filterGuidsFor('leaderboards', [101]));
+    }
+
+    /**
+     * @param array<string, string> $values
+     */
+    private function service(array $values): BotExclusionService
+    {
+        $repository = new AdminSettingsFakeSettingsRepository();
+        foreach ($values as $key => $value) {
+            $repository->put($key, $value, false, new DateTimeImmutable('2026-12-03 12:00:00'));
+        }
+
+        return new BotExclusionService(
+            new FakeBotExclusionRepository(excludedAccountIds: [10], excludedCharacterGuids: [101]),
+            new SiteSettingsService(
+                $repository,
+                new SettingsEncryption(static fn (): string => 'bot-settings-test-key-0123456789abcdef'),
+            ),
+        );
     }
 }
 

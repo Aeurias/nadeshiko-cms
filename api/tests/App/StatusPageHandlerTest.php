@@ -126,6 +126,7 @@ final class StatusPageHandlerTest extends TestCase
                 'y' => null,
                 'class_icon' => '/assets/img/wow/class/1.webp',
                 'race_icon' => '/assets/img/wow/race/1-0.webp',
+                'is_bot' => false,
             ]],
             $templates[0]['data']['online_players'],
         );
