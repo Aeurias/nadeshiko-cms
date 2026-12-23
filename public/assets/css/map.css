@@ -193,6 +193,27 @@
     background: linear-gradient(90deg, #5b9bff 50%, #ff5a4e 50%);
 }
 
+.cms-map__marker--bot {
+    border-color: rgba(0, 0, 0, 0.4);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+.cms-map__marker--bot.cms-map__marker--alliance {
+    background: rgba(91, 155, 255, 0.35);
+}
+
+.cms-map__marker--bot.cms-map__marker--horde {
+    background: rgba(255, 90, 78, 0.35);
+}
+
+.cms-map__marker--bot.cms-map__marker--mixed {
+    background: linear-gradient(90deg, rgba(91, 155, 255, 0.35) 50%, rgba(255, 90, 78, 0.35) 50%);
+}
+
+.cms-map__instance--bot {
+    opacity: 0.55;
+}
+
 .cms-map__marker:focus-visible {
     outline: 2px solid var(--nd-pink, #fbdfe1);
     outline-offset: 2px;

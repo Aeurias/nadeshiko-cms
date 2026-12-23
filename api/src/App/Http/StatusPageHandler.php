@@ -21,10 +21,12 @@ use Throwable;
  * Public realm status page at /status.
  *
  * Shows the realm status and the online character list when their
- * services are wired and online players are switched on in settings
- * (bots are already excluded by OnlinePlayerList). Both lookups are
- * fail-soft: a failure omits only its own data and the page still
- * renders. The JSON payload stays at /status.json.
+ * services are wired and online players are switched on in settings.
+ * The online list follows the online surface of the Player bots
+ * settings, while the embedded Live Map follows the map surface,
+ * because the two switches can differ. Both lookups are fail-soft: a
+ * failure omits only its own data and the page still renders. The
+ * JSON payload stays at /status.json.
  */
 final class StatusPageHandler
 {
@@ -60,9 +62,17 @@ final class StatusPageHandler
                 );
                 $data['online_summary'] = OnlinePlayerSummary::summarise($data['online_players']);
                 $data['online_limit'] = OnlinePlayerList::ONLINE_LIMIT;
-                if ($this->showStatusMap() && $data['online_players'] !== []) {
-                    $data['link_characters'] = $this->visibilityGate->armoryPublic();
-                    $data['map'] = $this->markers->build($data['online_players'], $data['link_characters']);
+                if ($this->showStatusMap()) {
+                    // The embedded map follows the map surface, which
+                    // can differ from the online list's switches.
+                    $mapPlayers = $this->players->collect(
+                        fn (int $limit, int $offset): array => $this->characters->listOnline($limit, $offset),
+                        surface: 'map',
+                    );
+                    if ($mapPlayers !== []) {
+                        $data['link_characters'] = $this->visibilityGate->armoryPublic();
+                        $data['map'] = $this->markers->build($mapPlayers, $data['link_characters']);
+                    }
                 }
             } catch (Throwable) {
             }

@@ -24,11 +24,11 @@ final class PlayerMapMarkers
     private const int CLUSTER_RADIUS = 3;
 
     /**
-     * @param list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string}> $players
+     * @param list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool}> $players
      *
      * @return array{
-     *     layers: list<array{index: int, name: string, markers: list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string}>, alliance: int, horde: int}>}>,
-     *     instances: list<array{name: string, zone: string, faction: string}>
+     *     layers: list<array{index: int, name: string, markers: list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool}>, alliance: int, horde: int, bots: int}>}>,
+     *     instances: list<array{name: string, zone: string, faction: string, is_bot: bool}>
      * }
      */
     public function build(array $players, bool $linkCharacters = true): array
@@ -46,6 +46,7 @@ final class PlayerMapMarkers
                         'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
                         'zone' => $player['zone_name'] ?? 'Unknown zone',
                         'faction' => $player['faction'],
+                        'is_bot' => $linkCharacters && ($player['is_bot'] ?? false),
                     ];
                 }
 
@@ -63,6 +64,9 @@ final class PlayerMapMarkers
                 'class' => $player['class_name'],
                 'zone' => $linkCharacters ? ($player['zone_name'] ?? 'Unknown zone') : '',
                 'faction' => $player['faction'],
+                // Bot membership is identity-adjacent: never expose
+                // it while names are hidden behind the armory gate.
+                'is_bot' => $linkCharacters && ($player['is_bot'] ?? false),
             ];
         }
 
@@ -84,9 +88,9 @@ final class PlayerMapMarkers
     }
 
     /**
-     * @param list<array{x: int, y: int, guid: int, name: string, level: int, race: string, class: string, zone: string, faction: string}> $points
+     * @param list<array{x: int, y: int, guid: int, name: string, level: int, race: string, class: string, zone: string, faction: string, is_bot: bool}> $points
      *
-     * @return list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string}>, alliance: int, horde: int}>
+     * @return list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool}>, alliance: int, horde: int, bots: int}>
      */
     private function cluster(array $points): array
     {
@@ -99,6 +103,7 @@ final class PlayerMapMarkers
                 'race' => $point['race'],
                 'class' => $point['class'],
                 'zone' => $point['zone'],
+                'is_bot' => $point['is_bot'],
             ];
             $joined = false;
             foreach ($clusters as $index => $cluster) {
@@ -108,6 +113,7 @@ final class PlayerMapMarkers
                     $clusters[$index]['players'][] = $player;
                     $clusters[$index]['alliance'] += $point['faction'] === 'alliance' ? 1 : 0;
                     $clusters[$index]['horde'] += $point['faction'] === 'horde' ? 1 : 0;
+                    $clusters[$index]['bots'] += $point['is_bot'] ? 1 : 0;
                     $joined = true;
                     break;
                 }
@@ -121,6 +127,7 @@ final class PlayerMapMarkers
                     'players' => [$player],
                     'alliance' => $point['faction'] === 'alliance' ? 1 : 0,
                     'horde' => $point['faction'] === 'horde' ? 1 : 0,
+                    'bots' => $point['is_bot'] ? 1 : 0,
                 ];
             }
         }

@@ -42,7 +42,7 @@
                 <h2 class="cms-map__instances-title" id="map-instances">In instances and other maps</h2>
                 <ul class="cms-map__instance-list">
                     {% for player in instances %}
-                        <li class="cms-map__instance">
+                        <li class="cms-map__instance{{ player.is_bot|default(false) ? ' cms-map__instance--bot' : '' }}">
                             <span class="cms-map__instance-name">{{ player.name }}</span>
                             <span class="cms-map__instance-zone">{{ player.zone }}</span>
                         </li>

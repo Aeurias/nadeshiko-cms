@@ -45,8 +45,8 @@ final readonly class LeaderboardExclusions
         ?Closure $warn,
     ): self {
         return new self(
-            $bots->excludedAccountIdSet() + self::staffAccountIdSet($staff, $warn),
-            $bots->excludedCharacterGuidSet(),
+            $bots->excludedAccountIdSetFor('leaderboards') + self::staffAccountIdSet($staff, $warn),
+            $bots->excludedCharacterGuidSetFor('leaderboards'),
         );
     }
 

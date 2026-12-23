@@ -114,7 +114,7 @@ final class CharacterDetailHandler
 
     private function isBotExcluded(CharacterRecord $character): bool
     {
-        return $this->bots !== null && $this->bots->isExcluded($character->accountId, $character->guid);
+        return $this->bots !== null && $this->bots->isExcludedFor('armory', $character->accountId, $character->guid);
     }
 
     /**
@@ -161,5 +161,4 @@ final class CharacterDetailHandler
             'member_count' => count($members),
         ];
     }
-
 }

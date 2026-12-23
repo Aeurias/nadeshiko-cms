@@ -16,13 +16,14 @@ use App\Characters\CharacterRecord;
 /**
  * Maps online characters to the rows the public pages render.
  *
- * Excluded bot accounts and characters are filtered out by
- * default, matching the online count, except when a caller passes
- * $filterBots: false (guild rosters list everyone). Each row
- * carries the character identity plus the bundled class and race
- * icon URLs, or null when the art is missing. The race icon
- * clamps unknown genders to the neutral art and falls back to it
- * when the gendered file is absent.
+ * Bot filtering follows the Player bots settings for the surface
+ * the caller names: the online list by default, or the map or a
+ * guild roster. is_bot is set from the operator lists whenever the
+ * feature is enabled, so the map can render shown bots fainter
+ * than real players. Each row also carries the character identity
+ * plus the bundled class and race icon URLs, or null when the art
+ * is missing. The race icon clamps unknown genders to the neutral
+ * art and falls back to it when the gendered file is absent.
  */
 final class OnlinePlayerList
 {
@@ -53,14 +54,21 @@ final class OnlinePlayerList
 
     /**
      * @param list<CharacterRecord> $records
-     * @param bool                  $filterBots false lists every row (guild rosters)
+     * @param string                $surface Which Player bots surface decides hiding (online, map, guild, ...)
      *
-     * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string}>
+     * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string, is_bot: bool}>
      */
-    public function players(array $records, bool $filterBots = true): array
+    public function players(array $records, string $surface = 'online'): array
     {
-        if ($filterBots) {
-            $records = $this->excludingBots($records);
+        $markBots = $this->bots !== null && $this->bots->enabled();
+        $botAccountIds = $markBots ? $this->bots->excludedAccountIdSet() : [];
+        $botGuids = $markBots ? $this->bots->excludedCharacterGuidSet() : [];
+        if ($markBots && $this->bots->hidesBotsOn($surface)) {
+            $records = array_values(array_filter(
+                $records,
+                static fn (CharacterRecord $record): bool => !isset($botAccountIds[$record->accountId])
+                    && !isset($botGuids[$record->guid]),
+            ));
         }
 
         $players = [];
@@ -82,6 +90,7 @@ final class OnlinePlayerList
                 'y' => $record->positionY,
                 'class_icon' => $this->classIcon($record->classId),
                 'race_icon' => $this->raceIcon($record->raceId, $record->gender),
+                'is_bot' => $markBots && (isset($botAccountIds[$record->accountId]) || isset($botGuids[$record->guid])),
             ];
         }
 
@@ -138,9 +147,9 @@ final class OnlinePlayerList
      *
      * @param callable(int, int): list<CharacterRecord> $fetchPage Receives (limit, offset)
      *
-     * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string}>
+     * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string, is_bot: bool}>
      */
-    public function collect(callable $fetchPage, int $limit = self::ONLINE_LIMIT): array
+    public function collect(callable $fetchPage, int $limit = self::ONLINE_LIMIT, string $surface = 'online'): array
     {
         $collected = [];
         $offset = 0;
@@ -150,7 +159,7 @@ final class OnlinePlayerList
                 break;
             }
 
-            $collected = array_merge($collected, $this->players($page));
+            $collected = array_merge($collected, $this->players($page, $surface));
             if (count($page) < self::PAGE_SIZE) {
                 break;
             }
@@ -159,32 +168,6 @@ final class OnlinePlayerList
         }
 
         return array_slice($collected, 0, $limit);
-    }
-
-    /**
-     * Drop records on an excluded bot account or guid.
-     *
-     * One snapshot fetch of both lists covers the whole input, so a
-     * list change mid-request never tears the rows apart.
-     *
-     * @param list<CharacterRecord> $records
-     *
-     * @return list<CharacterRecord>
-     */
-    private function excludingBots(array $records): array
-    {
-        if ($this->bots === null) {
-            return $records;
-        }
-
-        $excludedAccountIds = $this->bots->excludedAccountIdSet();
-        $excludedGuids = $this->bots->excludedCharacterGuidSet();
-
-        return array_values(array_filter(
-            $records,
-            static fn (CharacterRecord $record): bool => !isset($excludedAccountIds[$record->accountId])
-                && !isset($excludedGuids[$record->guid]),
-        ));
     }
 
     private function classIcon(int $classId): ?string

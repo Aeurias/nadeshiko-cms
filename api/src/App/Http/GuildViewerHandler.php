@@ -76,10 +76,7 @@ final class GuildViewerHandler
         }
 
         $memberMaps = [];
-        // Guild rosters pass filterBots: false because a guild is a
-        // social list, and bot lists have wrongly marked real
-        // members (including a guild leader) before.
-        foreach ($this->players->players($members, false) as $player) {
+        foreach ($this->players->players($members, 'guild') as $player) {
             $memberMaps[] = $player + ($details[$player['guid']] ?? ['online' => false, 'guild_rank' => null]);
         }
 

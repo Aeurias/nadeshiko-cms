@@ -74,11 +74,11 @@ final class ProfileCharactersHandler
             return $records;
         }
 
-        if ($this->bots->filterAccountIds([$accountId]) === []) {
+        if ($this->bots->filterAccountIdsFor('profile', [$accountId]) === []) {
             return [];
         }
 
-        $allowedGuids = array_flip($this->bots->filterGuids(array_map(
+        $allowedGuids = array_flip($this->bots->filterGuidsFor('profile', array_map(
             static fn (CharacterRecord $record): int => $record->guid,
             $records,
         )));

@@ -233,7 +233,7 @@ try {
         $statusHandler = StatusWiring::handler(
             new PdoOnlineCountReader(
                 $charactersPdo,
-                botExclusions: new BotExclusionService(new PdoBotExclusionRepository($cmsPdo)),
+                botExclusions: new BotExclusionService(new PdoBotExclusionRepository($cmsPdo), $siteSettings),
             ),
             $statusCache,
             $realmHost,
@@ -488,7 +488,7 @@ try {
     $armoryCharacterHandler = null;
     if ($charactersPdo !== null) {
         $characterRepository = new PdoCharacterRepository($charactersPdo);
-        $botExclusions = new BotExclusionService(new PdoBotExclusionRepository($cmsPdo));
+        $botExclusions = new BotExclusionService(new PdoBotExclusionRepository($cmsPdo), $siteSettings);
         $onlinePlayers = new OnlinePlayerList(null, $botExclusions);
         $profileCharacters = $profileWiring->characters($characterRepository, $botExclusions);
         $armoryWiring = new ArmoryHandlerWiring(

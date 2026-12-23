@@ -99,15 +99,17 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         self::assertStringContainsString('Accountbot', $body);
     }
 
-    public function testGuildRosterListsBotsEvenWithBotAwarePlayerList(): void
+    public function testGuildRosterHidesBotsWhenTheGuildSwitchIsOn(): void
     {
-        // Production wires the bot-aware list in; the roster must
-        // still list everyone.
+        $settings = $this->settingsService(null);
+        $settings->setPlain('bots.hide_guild', '1');
+        $botService = new BotExclusionService($this->botRepository, $settings);
         $handler = new GuildViewerHandler(
             $this->resolver,
             $this->characterRepository,
             $this->pages,
-            players: new OnlinePlayerList(null, new BotExclusionService($this->botRepository)),
+            $settings,
+            players: new OnlinePlayerList(null, $botService),
         );
 
         $current = $this->sessionService->create(42, 'password');
@@ -118,7 +120,35 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         self::assertSame(200, $response->getStatusCode());
         $members = $this->lastPageData['members'] ?? null;
         self::assertIsArray($members);
-        self::assertSame(['Arthas', 'Thrall', 'Jaina', 'Accountbot', 'Botty'], array_column($members, 'name'));
+        self::assertSame(['Arthas', 'Thrall', 'Jaina'], array_column($members, 'name'));
+    }
+
+    public function testGuildRosterListsBotsByDefaultWithBotAwareWiring(): void
+    {
+        // Production wiring: bot-aware handler and player list,
+        // both reading the same settings with no Player bots rows
+        // stored. The guild surface defaults to listing everyone.
+        $settings = $this->settingsService(null);
+        $botService = new BotExclusionService($this->botRepository, $settings);
+        $handler = new GuildViewerHandler(
+            $this->resolver,
+            $this->characterRepository,
+            $this->pages,
+            $settings,
+            players: new OnlinePlayerList(null, $botService),
+        );
+
+        $current = $this->sessionService->create(42, 'password');
+        $response = $handler->show($this->getRequest('/armory/guild/77', $this->sessionCookies($current)), $this->response(), 77);
+
+        self::assertSame(200, $response->getStatusCode());
+        $members = $this->lastPageData['members'] ?? null;
+        self::assertIsArray($members);
+        self::assertCount(5, $members);
+        $body = (string) $response->getBody();
+        self::assertStringContainsString('Botty', $body);
+        self::assertStringContainsString('Accountbot', $body);
+        self::assertStringContainsString('5 members', $body);
     }
 
     public function testGuildRosterVisibilityGatesAnonymousVisitors(): void
