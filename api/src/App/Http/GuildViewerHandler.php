@@ -10,8 +10,6 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
-use App\Characters\BotExclusionService;
-use App\Characters\CharacterRecord;
 use App\Characters\CharacterRepositoryInterface;
 use App\Leaderboard\LeaderboardBuilderService;
 use App\Leaderboard\LeaderboardEntryRecord;
@@ -78,7 +76,10 @@ final class GuildViewerHandler
         }
 
         $memberMaps = [];
-        foreach ($this->players->players($members) as $player) {
+        // Guild rosters pass filterBots: false because a guild is a
+        // social list, and bot lists have wrongly marked real
+        // members (including a guild leader) before.
+        foreach ($this->players->players($members, false) as $player) {
             $memberMaps[] = $player + ($details[$player['guid']] ?? ['online' => false, 'guild_rank' => null]);
         }
 

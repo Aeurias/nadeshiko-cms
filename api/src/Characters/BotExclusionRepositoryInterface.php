@@ -48,6 +48,15 @@ interface BotExclusionRepositoryInterface
     public function excludedAccountIds(): array;
 
     /**
+     * Excluded account ids that were seeded from one source,
+     * ordered by account id. Used to retire rows a source no
+     * longer contributes.
+     *
+     * @return list<int>
+     */
+    public function excludedAccountIdsBySource(string $source): array;
+
+    /**
      * Add one character to the bot exclusion list, or update its
      * source and added_by when it is already listed, so re-seeding
      * is idempotent.

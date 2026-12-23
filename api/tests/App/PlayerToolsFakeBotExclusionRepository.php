@@ -58,6 +58,14 @@ final class PlayerToolsFakeBotExclusionRepository implements BotExclusionReposit
         return $ids;
     }
 
+    /**
+     * @return list<int>
+     */
+    public function excludedAccountIdsBySource(string $source): array
+    {
+        return [];
+    }
+
     public function addCharacter(int $guid, string $source, ?string $addedBy = null): void
     {
         if (!in_array($guid, $this->excludedGuids, true)) {

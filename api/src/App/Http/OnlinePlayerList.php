@@ -56,9 +56,11 @@ final class OnlinePlayerList
      *
      * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string}>
      */
-    public function players(array $records): array
+    public function players(array $records, bool $filterBots = true): array
     {
-        $records = $this->excludingBots($records);
+        if ($filterBots) {
+            $records = $this->excludingBots($records);
+        }
 
         $players = [];
         foreach ($records as $record) {

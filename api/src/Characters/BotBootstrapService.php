@@ -22,11 +22,19 @@ use UnexpectedValueException;
  * operator playerbot list file. It never applies a name, playtime
  * or count heuristic: only these explicit sources create entries.
  *
+ * LLM identities are character-level only: they exclude the named
+ * characters, never the owning account. One mislabelled character
+ * must not hide every character on a real player's account, so
+ * account rows previously seeded from that source are removed on
+ * apply(). Account-level entries come only from the AH bot table
+ * and the operator playerbot file.
+ *
  * Staff accounts (rows in acore_auth.account_access) are never
- * excluded, even when a bot identity table names their characters:
- * a mislabelled identity must not hide the operator from boards,
- * the armory or the online count. That check needs the auth
- * connection, so it only runs when one is injected.
+ * excluded from any source, even when a bot identity table names
+ * their characters: a mislabelled identity must not hide the
+ * operator from boards, the armory or the online count. That
+ * check needs the auth connection, so it only runs when one is
+ * injected.
  *
  * preview() collects the ids and returns counts only, so an
  * operator can check a run before writing anything. apply()
@@ -107,56 +115,88 @@ final class BotBootstrapService
     }
 
     /**
-     * LLM identities with staff accounts and their characters removed.
+     * LLM identity characters with staff-owned characters removed.
      *
-     * @return array{characters: list<int>, accounts: list<int>}
+     * @return list<int>
      */
-    private function collectLlmExcludingStaff(): array
+    private function collectLlmCharactersExcludingStaff(): array
     {
-        return (new StaffAccountGuard($this->charactersPdo, $this->authPdo))
-            ->filter($this->collectFromLlmIdentities());
+        $llm = $this->collectFromLlmIdentities();
+
+        return $this->staffGuard()->filter([
+            'characters' => $llm['characters'],
+            'accounts' => [],
+        ])['characters'];
+    }
+
+    /**
+     * Account ids with staff accounts removed.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return list<int>
+     */
+    private function excludingStaffAccounts(array $accountIds): array
+    {
+        return $this->staffGuard()->filter([
+            'characters' => [],
+            'accounts' => $accountIds,
+        ])['accounts'];
+    }
+
+    private function staffGuard(): StaffAccountGuard
+    {
+        return new StaffAccountGuard($this->charactersPdo, $this->authPdo);
     }
 
     /**
      * Counts only, so a dry run reveals nothing about the ids.
+     * `removed_llm_accounts` is how many account rows seeded from
+     * LLM identities an apply() would remove.
      *
-     * @return array{llm_characters: int, llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
+     * @return array{llm_characters: int, removed_llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
      */
     public function preview(?string $playerbotsCsvPath = null): array
     {
-        $llm = $this->collectLlmExcludingStaff();
-        $ahbotAccounts = $this->collectFromAhbotAccounts();
+        $llmCharacters = $this->collectLlmCharactersExcludingStaff();
+        $ahbotAccounts = $this->excludingStaffAccounts($this->collectFromAhbotAccounts());
         $operatorPlayerbots = $playerbotsCsvPath === null
             ? []
-            : $this->collectPlayerbotIdsFromFile($playerbotsCsvPath);
+            : $this->excludingStaffAccounts($this->collectPlayerbotIdsFromFile($playerbotsCsvPath));
+        $removedLlmAccounts = count($this->exclusions->excludedAccountIdsBySource(self::SOURCE_LLM_IDENTITIES));
 
-        return self::countsFor($llm['characters'], $llm['accounts'], $ahbotAccounts, $operatorPlayerbots);
+        return self::countsFor($llmCharacters, $removedLlmAccounts, $ahbotAccounts, $operatorPlayerbots);
     }
 
     /**
-     * Write every collected id to the exclusion lists.
+     * Write every collected id to the exclusion lists. Account rows
+     * previously seeded from LLM identities are removed first, so
+     * a re-run untags accounts that source wrongly tagged; an
+     * account still listed by an account-level source is written
+     * back below. Repository adds are idempotent, so a repeat run
+     * updates the source and added_by columns instead of
+     * duplicating rows.
      *
-     * Repository adds are idempotent, so a repeat run updates the
-     * source and added_by columns instead of duplicating rows.
-     *
-     * @return array{llm_characters: int, llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
+     * @return array{llm_characters: int, removed_llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
      */
     public function apply(?string $playerbotsCsvPath, ?string $addedBy): array
     {
         $addedBy = self::normaliseAddedBy($addedBy);
 
-        $llm = $this->collectLlmExcludingStaff();
-        $ahbotAccounts = $this->collectFromAhbotAccounts();
+        $llmCharacters = $this->collectLlmCharactersExcludingStaff();
+        $ahbotAccounts = $this->excludingStaffAccounts($this->collectFromAhbotAccounts());
         $operatorPlayerbots = $playerbotsCsvPath === null
             ? []
-            : $this->collectPlayerbotIdsFromFile($playerbotsCsvPath);
+            : $this->excludingStaffAccounts($this->collectPlayerbotIdsFromFile($playerbotsCsvPath));
 
-        foreach ($llm['characters'] as $guid) {
+        foreach ($llmCharacters as $guid) {
             $this->exclusions->addCharacter($guid, self::SOURCE_LLM_IDENTITIES, $addedBy);
         }
 
-        foreach ($llm['accounts'] as $accountId) {
-            $this->exclusions->addAccount($accountId, self::SOURCE_LLM_IDENTITIES, $addedBy);
+        $removedLlmAccounts = 0;
+        foreach ($this->exclusions->excludedAccountIdsBySource(self::SOURCE_LLM_IDENTITIES) as $accountId) {
+            $this->exclusions->removeAccount($accountId);
+            $removedLlmAccounts++;
         }
 
         foreach ($ahbotAccounts as $accountId) {
@@ -167,31 +207,25 @@ final class BotBootstrapService
             $this->exclusions->addAccount($accountId, self::SOURCE_OPERATOR_PLAYERBOTS, $addedBy);
         }
 
-        return self::countsFor(
-            $llm['characters'],
-            $llm['accounts'],
-            $ahbotAccounts,
-            $operatorPlayerbots,
-        );
+        return self::countsFor($llmCharacters, $removedLlmAccounts, $ahbotAccounts, $operatorPlayerbots);
     }
 
     /**
      * @param list<int> $llmCharacters
-     * @param list<int> $llmAccounts
      * @param list<int> $ahbotAccounts
      * @param list<int> $operatorPlayerbots
      *
-     * @return array{llm_characters: int, llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
+     * @return array{llm_characters: int, removed_llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
      */
     private static function countsFor(
         array $llmCharacters,
-        array $llmAccounts,
+        int $removedLlmAccounts,
         array $ahbotAccounts,
         array $operatorPlayerbots,
     ): array {
         return [
             'llm_characters' => count($llmCharacters),
-            'llm_accounts' => count($llmAccounts),
+            'removed_llm_accounts' => $removedLlmAccounts,
             'ahbot_accounts' => count($ahbotAccounts),
             'operator_playerbots' => count($operatorPlayerbots),
         ];

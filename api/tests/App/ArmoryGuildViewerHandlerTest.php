@@ -15,6 +15,7 @@ use App\App\Http\AuthPageRenderer;
 use App\App\Http\CharacterDetailHandler;
 use App\App\Http\GuildViewerHandler;
 use App\App\Http\HttpSupport;
+use App\App\Http\OnlinePlayerList;
 use App\App\Http\ProfileSessionResolver;
 use App\Auth\TokenService;
 use App\Auth\TurnstileVerificationResult;
@@ -46,7 +47,7 @@ use App\Tests\App\Support\ArmoryFakeTurnstile;
 
 final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
 {
-    public function testGuildViewerShowsFilteredRosterWithMappedNames(): void
+    public function testGuildViewerShowsFullRosterWithMappedNames(): void
     {
         $current = $this->sessionService->create(42, 'password');
 
@@ -98,6 +99,28 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         self::assertStringContainsString('Accountbot', $body);
     }
 
+    public function testGuildRosterListsBotsEvenWithBotAwarePlayerList(): void
+    {
+        // Production wires the bot-aware list in; the roster must
+        // still list everyone.
+        $handler = new GuildViewerHandler(
+            $this->resolver,
+            $this->characterRepository,
+            $this->pages,
+            players: new OnlinePlayerList(null, new BotExclusionService($this->botRepository)),
+        );
+
+        $current = $this->sessionService->create(42, 'password');
+        $cookies = $this->sessionCookies($current);
+
+        $response = $handler->show($this->getRequest('/armory/guild/77', $cookies), $this->response(), 77);
+
+        self::assertSame(200, $response->getStatusCode());
+        $members = $this->lastPageData['members'] ?? null;
+        self::assertIsArray($members);
+        self::assertSame(['Arthas', 'Thrall', 'Jaina', 'Accountbot', 'Botty'], array_column($members, 'name'));
+    }
+
     public function testGuildRosterVisibilityGatesAnonymousVisitors(): void
     {
         $settings = $this->settingsService('public');
@@ -117,7 +140,7 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         self::assertSame(200, $signedIn->getStatusCode());
     }
 
-    public function testGuildViewerUnknownAndBotOnlyGuildsAnswer404(): void
+    public function testGuildViewerUnknownGuild404AndBotOnlyGuildListsItsMember(): void
     {
         $current = $this->sessionService->create(42, 'password');
         $cookies = $this->sessionCookies($current);
@@ -138,5 +161,8 @@ final class ArmoryGuildViewerHandlerTest extends ArmoryHandlersTestCase
         // A guild whose members are all bots still exists and is listed.
         self::assertSame(200, $botOnly->getStatusCode());
         self::assertSame('armory/guild.twig', $this->lastTemplate);
+        $members = $this->lastPageData['members'] ?? null;
+        self::assertIsArray($members);
+        self::assertSame(['Ghostbot'], array_column($members, 'name'));
     }
 }
