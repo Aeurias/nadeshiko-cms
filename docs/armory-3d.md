@@ -40,23 +40,27 @@ npx --yes --package @roboto_/wotlk-viewer-server wotlk-viewer-server
 
 The server reads `WOW_CLIENT_DIR` and `PORT`, and resolves client paths case-insensitively, so the extracted tree's mixed-case folder names just work. Run `--help` on the extract command for its flags.
 
-## 2a. Generate the armory icons (once per machine)
+## 2a. Generate the armory data (once per machine)
 
-The armory shows item, talent and achievement icons from its own origin. The icon files are converted from your client at setup time and are never committed (the folder is gitignored): they are Blizzard artwork, the same as the model data above.
+The armory needs two kinds of data that come from your client and are never committed (both folders are gitignored): the DBC table exports and the item, talent and achievement icons. They are Blizzard data, the same as the model data above.
 
-From `frontend/wotlk-armory` (Node 22 or newer), decode every icon BLP to raw RGBA:
+One command does everything - extraction reuse, DBC export, icon decode and WebP conversion:
 
 ```powershell
-node scripts/dump-icons.mjs "$env:TEMP\wow-client\enUS\Interface\ICONS" "$env:TEMP\icon-dump"
+.\scripts\setup-armory-data.ps1 -Client "C:\World of Warcraft"
 ```
 
-Then keep only the icons the shipped DBC exports reference and write WebP files:
+It needs Node.js 22 or newer and Python with Pillow, and takes `-ExtractedDir` (default `$env:TEMP\wow-client`) plus `-Force` to re-extract. The individual steps, if you want them separately:
 
 ```powershell
+node frontend/wotlk-armory/scripts/export-dbc.mjs "$env:TEMP\wow-client"
+node frontend/wotlk-armory/scripts/dump-icons.mjs "$env:TEMP\wow-client\enUS\Interface\ICONS" "$env:TEMP\icon-dump"
 python scripts/convert-armory-icons.py "$env:TEMP\icon-dump"
 ```
 
-This writes about 5,780 WebP files (roughly 12 MB) to `public/assets/armory/icons`. A few dozen referenced texture names (test textures and unused entries) exist in no client build; those slots fall back to the question-mark icon at runtime. In production, run the same two commands on the deployment server from its extracted client and mount or copy the result into the app image's `public/assets/armory/icons` - do not commit the output.
+The DBC export writes nine CSV tables to `api/resources/armory/dbc`. The icon conversion keeps only the icons those tables reference and writes about 5,780 WebP files (roughly 12 MB) to `public/assets/armory/icons`. A few dozen referenced texture names (test textures and unused entries) exist in no client build; those slots fall back to the question-mark icon at runtime. In production, run the same commands on the deployment server from its extracted client and mount or copy the results into the app image - do not commit the output.
+
+The DBC exporter has unit tests: `npm test` inside `frontend/wotlk-armory`.
 
 ## 3. Point the CMS at it
 
@@ -122,4 +126,6 @@ Without world data the armory still renders, but item icons and tooltips are emp
 
 ## DBC exports
 
-`api/resources/armory/dbc` holds only the DBC tables the armory reads, exported from the client as CSV. `Spell_armory.csv` is the Spell table trimmed to the ten columns the armory uses (id, name, description, icon and the first three effect values): the full 234-column export made every talent page scan 26 MB per lookup. Re-export it with the same columns if a future feature needs more spell fields.
+`api/resources/armory/dbc` holds only the DBC tables the armory reads, exported from the client as CSV by `frontend/wotlk-armory/scripts/export-dbc.mjs` (step 2a). The folder is gitignored: the data is Blizzard's and never ships with the repository.
+
+`Spell_armory.csv` is the Spell table trimmed to the ten columns the armory uses (id, name, description, icon and the first three effect values and die sides), so a talent page never streams the full 234-column table. Column indices in the exporter were verified against the build 12340 binaries by matching every exported value row by row against a reference export.

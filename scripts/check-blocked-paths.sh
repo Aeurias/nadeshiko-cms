@@ -40,19 +40,6 @@ for path in "${files[@]}"; do
     esac
     if [ -z "$reason" ]; then
         case "$path" in
-            # The armory's DBC exports are large plain-text game tables
-            # that ship with the engine on purpose (see docs/armory-3d.md).
-            # Only the known exports are exempt; any other file under that
-            # directory still has to pass the size cap.
-            api/resources/armory/dbc/Achievement_3.3.5_12340.csv | \
-                api/resources/armory/dbc/AchievementCategory_3.3.5_12340.csv | \
-                api/resources/armory/dbc/GlyphProperties_3.3.5_12340.csv | \
-                api/resources/armory/dbc/ItemDisplayInfo_3.3.5_12340.csv | \
-                api/resources/armory/dbc/Item_3.3.5_12340.csv | \
-                api/resources/armory/dbc/SpellIcon_3.3.5_12340.csv | \
-                api/resources/armory/dbc/Spell_armory.csv | \
-                api/resources/armory/dbc/TalentTab_3.3.5_12340.csv | \
-                api/resources/armory/dbc/Talent_3.3.5_12340.csv) ;;
             *)
                 size=$(wc -c < "$path")
                 if [ "$size" -gt "$max_bytes" ]; then
