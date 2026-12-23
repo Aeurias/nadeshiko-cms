@@ -35,6 +35,7 @@
     letter-spacing: -0.02em;
     color: #ffffff;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    font-size: 44px;
 }
 
 .cms-home__tagline {
@@ -43,6 +44,9 @@
     color: rgba(255, 255, 255, 0.9);
     font-size: 16px;
     text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55);
+    font-family: var(--nd-font-body);
+    font-size: 19px;
+    font-style: italic;
 }
 
 .cms-home__actions {
@@ -62,24 +66,28 @@
     max-width: 1100px;
     margin: 0 auto;
     font-family: var(--nd-font-ui);
+    font-family: var(--nd-font-body);
+    font-size: 17px;
+    position: relative;
+    isolation: isolate;
+    max-width: none;
 }
 
 .cms-home__section {
+    padding: 56px 24px;
     padding: 56px 24px;
 }
 
 .cms-home__section--wash {
     background: var(--surface-raised);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
 }
 
 /* Film grain on the How to connect section: the inline SVG noise
    filter in home.twig is painted by an empty overlay element that
    spans the full section and sits behind the content. */
-.cms-home__section--wash {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-}
 
 .cms-noise-defs {
     position: absolute;
@@ -121,6 +129,7 @@
     line-height: 1.2;
     letter-spacing: 0.02em;
     text-transform: uppercase;
+    font-weight: 600;
 }
 
 .cms-home__section-title::after {
@@ -429,10 +438,6 @@
 
 /* Realm typography: Cinzel for headings, Crimson Pro for body copy,
    matching the WoW realm-site look while Inter keeps the UI chrome. */
-.cms-home {
-    font-family: var(--nd-font-body);
-    font-size: 17px;
-}
 
 .cms-home__title,
 .cms-home__section-title,
@@ -442,19 +447,8 @@
     letter-spacing: 0.04em;
 }
 
-.cms-home__title {
-    font-size: 44px;
-}
 
-.cms-home__section-title {
-    font-weight: 600;
-}
 
-.cms-home__tagline {
-    font-family: var(--nd-font-body);
-    font-size: 19px;
-    font-style: italic;
-}
 
 .cms-home__step-text,
 .cms-home__muted,
@@ -473,10 +467,6 @@
    template material (see public/assets/img/wow/README.md). Both
    themes hold the panorama at the same opacity; the sections that
    stay dark in light mode show it over the night surface. */
-.cms-home {
-    position: relative;
-    isolation: isolate;
-}
 
 .cms-home::before {
     content: "";
@@ -513,13 +503,7 @@
 
 /* Full-bleed sections: the backgrounds and washes span the viewport,
    and only the content is constrained to the reading column. */
-.cms-home {
-    max-width: none;
-}
 
-.cms-home__section {
-    padding: 56px 24px;
-}
 
 .cms-home__section--separated {
     position: relative;
