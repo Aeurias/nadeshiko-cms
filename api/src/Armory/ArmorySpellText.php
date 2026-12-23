@@ -28,82 +28,146 @@ final class ArmorySpellText
     public static function formatSpellDescription(array $spell, array $spells = []): string
     {
         $text = str_replace('$$', "\x01", (string) ($spell['descriptionLang0'] ?? ''));
-        $values = self::effectValues($spell);
         $last = null;
+
+        $text = self::substitute($text, self::effectValues($spell), $spells, $last);
+        $text = preg_replace('/\$[a-zA-Z0-9<>]*/', '', $text) ?? $text;
+        $text = self::tidy(str_replace("\x01", '$', $text));
+
+        return $text !== '' && preg_match('/[.!?]$/', $text) !== 1 ? $text . '.' : $text;
+    }
+
+    /**
+     * Runs every placeholder pass in order. $last carries the most
+     * recent numeric value between passes ($l, ${...} and $+N use it).
+     *
+     * @param array<int, array{0: float, 1: float}> $values
+     * @param array<int, array<string, mixed>> $spells
+     */
+    private static function substitute(string $text, array $values, array $spells, ?float &$last): string
+    {
         $text = preg_replace_callback('/\$g([^;]*);/', static fn (array $m): string => explode(':', $m[1])[0], $text) ?? $text;
-        $text = preg_replace_callback('/\$([\/*])(-?\d+(?:\.\d+)?);(\d*[a-zA-Z]\d*)/', static function (array $m) use ($values): string {
-            if (preg_match('/^([sSmM])(\d+)$/', $m[3], $own) !== 1) {
-                return '';
-            }
-            $pair = $values[(int) $own[2] - 1] ?? null;
-            $operand = $pair === null ? null : $pair[strtolower($own[1]) === 'm' ? 1 : 0];
-            $factor = (float) $m[2];
-            if ($operand === null || ($m[1] === '/' && $factor === 0.0)) {
-                return '';
-            }
-            return self::formatNumber($m[1] === '/' ? $operand / $factor : $operand * $factor);
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$(\d+)([sSmMdDoOtTxX])(\d*)/', static function (array $m) use ($spells): string {
-            $referenced = $spells[(int) $m[1]] ?? null;
-            $kind = strtolower($m[2]);
-            if ($referenced === null) {
-                return $kind === 's' || $kind === 'm' ? 'some' : '';
-            }
-            if ($kind === 'd') {
-                return '';
-            }
-            $pair = self::effectValues($referenced)[(int) ($m[3] !== '' ? $m[3] : 1) - 1] ?? null;
-            $value = $pair === null ? null : $pair[$kind === 'm' ? 1 : 0];
-            return $value === null ? 'some' : self::formatNumber($value);
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$([sSmM])(\d+)/', static function (array $m) use ($values, &$last): string {
-            $pair = $values[(int) $m[2] - 1] ?? null;
-            if ($pair === null) {
-                return '';
-            }
-            $value = $pair[strtolower($m[1]) === 'm' ? 1 : 0];
+        $text = preg_replace_callback(
+            '/\$([\/*])(-?\d+(?:\.\d+)?);(\d*[a-zA-Z]\d*)/',
+            static fn (array $m): string => self::scaleOwnValue($m, $values),
+            $text,
+        ) ?? $text;
+        $text = preg_replace_callback(
+            '/\$(\d+)([sSmMdDoOtTxX])(\d*)/',
+            static fn (array $m): string => self::referencedValue($m, $spells),
+            $text,
+        ) ?? $text;
+        $text = preg_replace_callback(
+            '/\$([sSmM])(\d+)/',
+            static function (array $m) use ($values, &$last): string {
+                $pair = $values[(int) $m[2] - 1] ?? null;
 
-            return self::formatNumber($last = $value);
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$l([^;]*);/', static function (array $m) use (&$last): string {
-            $parts = explode(':', $m[1]);
-            $index = $last !== null && abs($last - 1.0) < 0.000001 ? 0 : min(1, count($parts) - 1);
+                return $pair === null ? '' : self::formatNumber($last = $pair[strtolower($m[1]) === 'm' ? 1 : 0]);
+            },
+            $text,
+        ) ?? $text;
+        $text = preg_replace_callback(
+            '/\$l([^;]*);/',
+            static fn (array $m): string => self::pluralForm($m[1], $last),
+            $text,
+        ) ?? $text;
+        $text = preg_replace_callback(
+            '/\$\{([^{}]*)\}/',
+            static function (array $m) use (&$last): string {
+                return self::bracedExpression($m[1], $last);
+            },
+            $text,
+        ) ?? $text;
 
-            return $parts[$index];
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$\{([^{}]*)\}/', static function (array $m) use (&$last): string {
-            $expression = $m[1];
-            if (str_contains($expression, '$')) {
-                return '';
-            }
-            if (preg_match('/^[+\-*\/]/', $expression) === 1) {
-                if ($last === null) {
-                    return '';
-                }
-                $expression = self::formatNumber($last) . $expression;
-            }
-            $result = self::evaluateArithmetic($expression);
-            if ($result === null) {
-                return '';
-            }
-            return self::formatNumber($last = $result);
-        }, $text) ?? $text;
-        $text = preg_replace_callback('/\$([+\-*\/])(\d+(?:\.\d+)?)/', static function (array $m) use (&$last): string {
+        return preg_replace_callback(
+            '/\$([+\-*\/])(\d+(?:\.\d+)?)/',
+            static function (array $m) use (&$last): string {
+                return self::adjustLast($m, $last);
+            },
+            $text,
+        ) ?? $text;
+    }
+
+    /**
+     * @param array<int, string> $m
+     * @param array<int, array{0: float, 1: float}> $values
+     */
+    private static function scaleOwnValue(array $m, array $values): string
+    {
+        if (preg_match('/^([sSmM])(\d+)$/', $m[3], $own) !== 1) {
+            return '';
+        }
+        $pair = $values[(int) $own[2] - 1] ?? null;
+        $operand = $pair === null ? null : $pair[strtolower($own[1]) === 'm' ? 1 : 0];
+        $factor = (float) $m[2];
+        if ($operand === null || ($m[1] === '/' && $factor === 0.0)) {
+            return '';
+        }
+
+        return self::formatNumber($m[1] === '/' ? $operand / $factor : $operand * $factor);
+    }
+
+    /**
+     * @param array<int, string> $m
+     * @param array<int, array<string, mixed>> $spells
+     */
+    private static function referencedValue(array $m, array $spells): string
+    {
+        $referenced = $spells[(int) $m[1]] ?? null;
+        $kind = strtolower($m[2]);
+        if ($referenced === null) {
+            return $kind === 's' || $kind === 'm' ? 'some' : '';
+        }
+        if ($kind === 'd') {
+            return '';
+        }
+        $pair = self::effectValues($referenced)[(int) ($m[3] !== '' ? $m[3] : 1) - 1] ?? null;
+        $value = $pair === null ? null : $pair[$kind === 'm' ? 1 : 0];
+
+        return $value === null ? 'some' : self::formatNumber($value);
+    }
+
+    private static function pluralForm(string $choices, ?float $last): string
+    {
+        $parts = explode(':', $choices);
+        $index = $last !== null && abs($last - 1.0) < 0.000001 ? 0 : min(1, count($parts) - 1);
+
+        return $parts[$index];
+    }
+
+    private static function bracedExpression(string $expression, ?float &$last): string
+    {
+        if (str_contains($expression, '$')) {
+            return '';
+        }
+        if (preg_match('/^[+\-*\/]/', $expression) === 1) {
             if ($last === null) {
                 return '';
             }
-            $operand = (float) $m[2];
-            $last = match ($m[1]) {
-                '+' => $last + $operand,
-                '-' => $last - $operand,
-                '*' => $last * $operand,
-                default => $operand === 0.0 ? $last : $last / $operand,
-            };
-            return self::formatNumber($last);
-        }, $text) ?? $text;
-        $text = preg_replace('/\$[a-zA-Z0-9<>]*/', '', $text) ?? $text;
-        $text = self::tidy(str_replace("\x01", '$', $text));
-        return $text !== '' && preg_match('/[.!?]$/', $text) !== 1 ? $text . '.' : $text;
+            $expression = self::formatNumber($last) . $expression;
+        }
+        $result = self::evaluateArithmetic($expression);
+
+        return $result === null ? '' : self::formatNumber($last = $result);
+    }
+
+    /**
+     * @param array<int, string> $m
+     */
+    private static function adjustLast(array $m, ?float &$last): string
+    {
+        if ($last === null) {
+            return '';
+        }
+        $operand = (float) $m[2];
+        $last = match ($m[1]) {
+            '+' => $last + $operand,
+            '-' => $last - $operand,
+            '*' => $last * $operand,
+            default => $operand === 0.0 ? $last : $last / $operand,
+        };
+
+        return self::formatNumber($last);
     }
 
     /**
@@ -128,6 +192,34 @@ final class ArmorySpellText
 
     private static function evaluateArithmetic(string $expression): ?float
     {
+        $tokens = self::arithmeticTokens($expression);
+        if ($tokens === null) {
+            return null;
+        }
+        foreach (['*', '/'] as $operator) {
+            $tokens = self::fold($tokens, $operator);
+            if ($tokens === null) {
+                return null;
+            }
+        }
+        while (count($tokens) > 1) {
+            $tokens[0] = self::formatNumber(
+                $tokens[1] === '+' ? (float) $tokens[0] + (float) $tokens[2] : (float) $tokens[0] - (float) $tokens[2],
+            );
+            array_splice($tokens, 1, 2);
+        }
+
+        return is_numeric($tokens[0]) ? (float) $tokens[0] : null;
+    }
+
+    /**
+     * Normalises the expression and validates it. A valid token list
+     * alternates numbers and operators, so its length is odd.
+     *
+     * @return list<string>|null
+     */
+    private static function arithmeticTokens(string $expression): ?array
+    {
         $expression = str_replace(['+-', '--'], ['-', '+'], preg_replace('/\s+/', '', $expression) ?? $expression);
         if (str_starts_with($expression, '-')) {
             $expression = '0' . $expression;
@@ -137,44 +229,44 @@ final class ArmorySpellText
         if (preg_match('/[^0-9.+\-*\/]/', $expression) === 1) {
             return null;
         }
-
         $tokens = preg_split('/([+\-*\/])/', $expression, -1, PREG_SPLIT_DELIM_CAPTURE);
         if ($tokens === false || $tokens === [] || count($tokens) % 2 === 0) {
             return null;
         }
         foreach ($tokens as $index => $token) {
-            if ($index % 2 === 0 && !is_numeric($token)) {
-                return null;
-            }
-            if ($index % 2 === 1 && !in_array($token, ['+', '-', '*', '/'], true)) {
+            $valid = $index % 2 === 0 ? is_numeric($token) : in_array($token, ['+', '-', '*', '/'], true);
+            if (!$valid) {
                 return null;
             }
         }
 
-        foreach (['*', '/'] as $operator) {
-            for ($i = 1; $i < count($tokens); $i += 2) {
-                if ($tokens[$i] !== $operator) {
-                    continue;
-                }
-                $left = (float) $tokens[$i - 1];
-                $right = (float) $tokens[$i + 1];
-                if ($operator === '/' && $right === 0.0) {
-                    return null;
-                }
-                $tokens[$i - 1] = self::formatNumber($operator === '*' ? $left * $right : $left / $right);
-                array_splice($tokens, $i, 2);
-                $i -= 2;
+        return $tokens;
+    }
+
+    /**
+     * Resolves one operator precedence level; null on division by zero.
+     *
+     * @param list<string> $tokens
+     *
+     * @return list<string>|null
+     */
+    private static function fold(array $tokens, string $operator): ?array
+    {
+        for ($i = 1; $i < count($tokens); $i += 2) {
+            if ($tokens[$i] !== $operator) {
+                continue;
             }
-        }
-        while (count($tokens) > 1) {
-            $operator = $tokens[1];
-            $left = (float) $tokens[0];
-            $right = (float) $tokens[2];
-            $tokens[0] = self::formatNumber($operator === '+' ? $left + $right : $left - $right);
-            array_splice($tokens, 1, 2);
+            $left = (float) $tokens[$i - 1];
+            $right = (float) $tokens[$i + 1];
+            if ($operator === '/' && $right === 0.0) {
+                return null;
+            }
+            $tokens[$i - 1] = self::formatNumber($operator === '*' ? $left * $right : $left / $right);
+            array_splice($tokens, $i, 2);
+            $i -= 2;
         }
 
-        return is_numeric($tokens[0]) ? (float) $tokens[0] : null;
+        return $tokens;
     }
 
     private static function formatNumber(float $value): string

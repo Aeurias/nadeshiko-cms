@@ -64,7 +64,28 @@ final class ArmoryItemTooltip
      */
     public static function build(array $item, array $spells = []): array
     {
-        $quality = (int) ($item['Quality'] ?? 1);
+        return [
+            'name' => (string) ($item['name'] ?? 'Unknown item'),
+            'quality' => (int) ($item['Quality'] ?? 1),
+            'lines' => [
+                ...self::headerLines($item),
+                ...self::combatLines($item),
+                ...self::statLines($item),
+                ...self::spellLines($item, $spells),
+                ...self::footerLines($item),
+            ],
+        ];
+    }
+
+    /**
+     * Item level, binding and uniqueness.
+     *
+     * @param array<string, mixed> $item
+     *
+     * @return list<array{text: string, kind: string}>
+     */
+    private static function headerLines(array $item): array
+    {
         $lines = [];
         if ((int) ($item['ItemLevel'] ?? 0) > 0) {
             $lines[] = ['text' => 'Item Level ' . (int) $item['ItemLevel'], 'kind' => 'muted'];
@@ -79,6 +100,20 @@ final class ArmoryItemTooltip
                 'kind' => 'plain',
             ];
         }
+
+        return $lines;
+    }
+
+    /**
+     * Slot and subclass, armour or weapon damage.
+     *
+     * @param array<string, mixed> $item
+     *
+     * @return list<array{text: string, kind: string, right?: string}>
+     */
+    private static function combatLines(array $item): array
+    {
+        $lines = [];
         $type = self::typeParts($item);
         if ($type['text'] !== '' || $type['right'] !== '') {
             $lines[] = ['text' => $type['text'], 'kind' => 'type', 'right' => $type['right']];
@@ -94,6 +129,18 @@ final class ArmoryItemTooltip
             $lines[] = ['text' => 'Speed ' . number_format($speed, 2), 'kind' => 'plain'];
             $lines[] = ['text' => '(' . number_format($dps, 1) . ' damage per second)', 'kind' => 'muted'];
         }
+
+        return $lines;
+    }
+
+    /**
+     * @param array<string, mixed> $item
+     *
+     * @return list<array{text: string, kind: string}>
+     */
+    private static function statLines(array $item): array
+    {
+        $lines = [];
         for ($i = 1; $i <= 10; ++$i) {
             $type = (int) ($item['stat_type' . $i] ?? 0);
             $value = (int) ($item['stat_value' . $i] ?? 0);
@@ -103,21 +150,49 @@ final class ArmoryItemTooltip
             $name = self::STAT_NAMES[$type] ?? ('Stat ' . $type);
             $lines[] = ['text' => ($value > 0 ? '+' : '') . $value . ' ' . $name, 'kind' => 'stat'];
         }
+
+        return $lines;
+    }
+
+    /**
+     * Equip, use and teach lines from the item's spells.
+     *
+     * @param array<string, mixed> $item
+     * @param array<int, array<string, mixed>> $spells
+     *
+     * @return list<array{text: string, kind: string}>
+     */
+    private static function spellLines(array $item, array $spells): array
+    {
+        $lines = [];
         for ($i = 1; $i <= 5; ++$i) {
             $spellId = (int) ($item['spellid_' . $i] ?? 0);
-            $prefix = self::TRIGGER_PREFIXES[(int) ($item['spelltrigger_' . $i] ?? -1)] ?? null;
+            $trigger = (int) ($item['spelltrigger_' . $i] ?? -1);
+            $prefix = self::TRIGGER_PREFIXES[$trigger] ?? null;
             if ($spellId <= 0 || $prefix === null || !isset($spells[$spellId])) {
                 continue;
             }
             $text = ArmorySpellText::formatSpellDescription($spells[$spellId], $spells);
-            if ($text !== '') {
-                $line = $prefix . $text;
-                if ((int) ($item['spelltrigger_' . $i] ?? -1) === 6 && str_starts_with($text, 'Teaches you')) {
-                    $line = $text;
-                }
-                $lines[] = ['text' => $line, 'kind' => 'equip'];
+            if ($text === '') {
+                continue;
             }
+            $line = $trigger === 6 && str_starts_with($text, 'Teaches you') ? $text : $prefix . $text;
+            $lines[] = ['text' => $line, 'kind' => 'equip'];
         }
+
+        return $lines;
+    }
+
+    /**
+     * Durability, required level, class and race limits, sell price.
+     *
+     * @param array<string, mixed> $item
+     *
+     * @return list<array{text: string, kind: string}>
+     */
+    private static function footerLines(array $item): array
+    {
+        $lines = [];
         if ((int) ($item['MaxDurability'] ?? 0) > 0) {
             $durability = (int) $item['MaxDurability'];
             $lines[] = ['text' => 'Durability ' . $durability . ' / ' . $durability, 'kind' => 'muted'];
@@ -135,14 +210,23 @@ final class ArmoryItemTooltip
         }
         $price = (int) ($item['SellPrice'] ?? 0);
         if ($price > 0) {
-            $gold = intdiv($price, 10000);
-            $silver = intdiv($price % 10000, 100);
-            $copper = $price % 100;
-            $money = trim(($gold > 0 ? $gold . 'g ' : '') . ($silver > 0 ? $silver . 's ' : '') . ($copper > 0 || ($gold === 0 && $silver === 0) ? $copper . 'c' : ''));
-            $lines[] = ['text' => 'Sell Price: ' . $money, 'kind' => 'muted'];
+            $lines[] = ['text' => 'Sell Price: ' . self::money($price), 'kind' => 'muted'];
         }
 
-        return ['name' => (string) ($item['name'] ?? 'Unknown item'), 'quality' => $quality, 'lines' => $lines];
+        return $lines;
+    }
+
+    private static function money(int $copper): string
+    {
+        $gold = intdiv($copper, 10000);
+        $silver = intdiv($copper % 10000, 100);
+        $rest = $copper % 100;
+
+        return trim(
+            ($gold > 0 ? $gold . 'g ' : '')
+            . ($silver > 0 ? $silver . 's ' : '')
+            . ($rest > 0 || ($gold === 0 && $silver === 0) ? $rest . 'c' : ''),
+        );
     }
 
     /**
