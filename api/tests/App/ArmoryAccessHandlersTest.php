@@ -76,7 +76,7 @@ final class ArmoryAccessHandlersTest extends ArmoryHandlersTestCase
         $settings = $this->settingsService('public');
         $botService = new BotExclusionService($this->botRepository);
         $detailHandler = new CharacterDetailHandler($this->resolver, $this->characterRepository, $botService, $this->pages, $settings);
-        $guildHandler = new GuildViewerHandler($this->resolver, $this->characterRepository, $botService, $this->pages, $settings);
+        $guildHandler = new GuildViewerHandler($this->resolver, $this->characterRepository, $this->pages, $settings);
         $searchHandler = new ArmorySearchHandler($this->resolver, $this->characterRepository, $botService, $this->pages, $settings);
 
         $detail = $detailHandler->show($this->getRequest('/armory/character/501'), $this->response(), 501);
@@ -90,7 +90,8 @@ final class ArmoryAccessHandlersTest extends ArmoryHandlersTestCase
         $guild = $guildHandler->show($this->getRequest('/armory/guild/77'), $this->response(), 77);
         self::assertSame(200, $guild->getStatusCode());
         self::assertStringContainsString('Jaina', (string) $guild->getBody());
-        self::assertStringNotContainsString('Botty', (string) $guild->getBody());
+        // Bots are listed on a guild page: it is a social list, not an online count.
+        self::assertStringContainsString('Botty', (string) $guild->getBody());
 
         $searchForm = $searchHandler->show($this->getRequest('/armory/search'), $this->response());
         self::assertSame(200, $searchForm->getStatusCode());
@@ -117,7 +118,7 @@ final class ArmoryAccessHandlersTest extends ArmoryHandlersTestCase
             $settings = $this->settingsService($visibility);
             $botService = new BotExclusionService($this->botRepository);
             $detailHandler = new CharacterDetailHandler($this->resolver, $this->characterRepository, $botService, $this->pages, $settings);
-            $guildHandler = new GuildViewerHandler($this->resolver, $this->characterRepository, $botService, $this->pages, $settings);
+            $guildHandler = new GuildViewerHandler($this->resolver, $this->characterRepository, $this->pages, $settings);
             $searchHandler = new ArmorySearchHandler($this->resolver, $this->characterRepository, $botService, $this->pages, $settings);
 
             $detail = $detailHandler->show($this->getRequest('/armory/character/501'), $this->response(), 501);

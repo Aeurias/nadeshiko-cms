@@ -152,7 +152,9 @@ final class CharacterDetailHandler
             return null;
         }
 
-        $members = $this->excludingBots($this->characters->guildRoster($guildId));
+        // Guild membership is not bot-filtered: the count matches
+        // the roster page, which lists everyone.
+        $members = $this->characters->guildRoster($guildId);
 
         return [
             'id' => $guildId,
@@ -160,23 +162,4 @@ final class CharacterDetailHandler
         ];
     }
 
-    /**
-     * @param list<CharacterRecord> $records
-     * @return list<CharacterRecord>
-     */
-    private function excludingBots(array $records): array
-    {
-        if ($this->bots === null) {
-            return $records;
-        }
-
-        $excludedAccountIds = $this->bots->excludedAccountIdSet();
-        $excludedGuids = $this->bots->excludedCharacterGuidSet();
-
-        return array_values(array_filter(
-            $records,
-            static fn (CharacterRecord $record): bool => !isset($excludedAccountIds[$record->accountId])
-                && !isset($excludedGuids[$record->guid]),
-        ));
-    }
 }

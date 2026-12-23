@@ -46,7 +46,7 @@ use App\Tests\App\Support\ArmoryFakeTurnstile;
 
 final class ArmoryCharacterDetailHandlerTest extends ArmoryHandlersTestCase
 {
-    public function testCharacterDetailShowsMappedFieldsAndFilteredGuildCount(): void
+    public function testCharacterDetailShowsMappedFieldsAndFullGuildCount(): void
     {
         $current = $this->sessionService->create(42, 'password');
 
@@ -72,7 +72,9 @@ final class ArmoryCharacterDetailHandlerTest extends ArmoryHandlersTestCase
         self::assertTrue($character['online'] ?? null);
         self::assertSame(2, $character['total_time_hours'] ?? null);
 
-        self::assertSame(['id' => 77, 'member_count' => 3], $this->lastPageData['guild'] ?? null);
+        // Every guild member counts, bots included: the count
+        // matches the roster page.
+        self::assertSame(['id' => 77, 'member_count' => 5], $this->lastPageData['guild'] ?? null);
 
         self::assertSame(501, $this->characterRepository->lastAchievementsGuid);
         self::assertSame(50, $this->characterRepository->lastAchievementsLimit);
@@ -91,7 +93,7 @@ final class ArmoryCharacterDetailHandlerTest extends ArmoryHandlersTestCase
         self::assertStringContainsString('2 hours', $body);
         self::assertStringContainsString('/armory/guild/77', $body);
         self::assertStringContainsString('Guild #77', $body);
-        self::assertStringContainsString('3 members', $body);
+        self::assertStringContainsString('5 members', $body);
         self::assertStringNotContainsString('Botty', $body);
         self::assertStringNotContainsString('Accountbot', $body);
     }
