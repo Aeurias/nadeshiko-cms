@@ -43,18 +43,12 @@ final class BotBootstrapServiceTest extends TestCase
         parent::tearDown();
     }
 
-    public function testCollectFromLlmIdentitiesReturnsDedupedSortedCharactersAndAccounts(): void
+    public function testCollectFromLlmIdentitiesReturnsDedupedSortedCharacters(): void
     {
         $repository = new RecordingBotExclusionRepository();
         $service = $this->createService($repository);
 
-        self::assertSame(
-            [
-                'characters' => [10, 20, 30, 999],
-                'accounts' => [100, 300],
-            ],
-            $service->collectFromLlmIdentities(),
-        );
+        self::assertSame([10, 20, 30, 999], $service->collectFromLlmIdentities());
     }
 
     public function testCollectFromAhbotAccountsReturnsDedupedSortedIds(): void
@@ -74,7 +68,8 @@ final class BotBootstrapServiceTest extends TestCase
         self::assertSame(
             [
                 'llm_characters' => 4,
-                'llm_accounts' => 2,
+                'removed_llm_accounts' => 0,
+                'removed_staff_rows' => 0,
                 'ahbot_accounts' => 3,
                 'operator_playerbots' => 2,
             ],
@@ -83,7 +78,8 @@ final class BotBootstrapServiceTest extends TestCase
         self::assertSame(
             [
                 'llm_characters' => 4,
-                'llm_accounts' => 2,
+                'removed_llm_accounts' => 0,
+                'removed_staff_rows' => 0,
                 'ahbot_accounts' => 3,
                 'operator_playerbots' => 0,
             ],
@@ -104,7 +100,8 @@ final class BotBootstrapServiceTest extends TestCase
         self::assertSame(
             [
                 'llm_characters' => 4,
-                'llm_accounts' => 2,
+                'removed_llm_accounts' => 0,
+                'removed_staff_rows' => 0,
                 'ahbot_accounts' => 3,
                 'operator_playerbots' => 2,
             ],
@@ -121,8 +118,6 @@ final class BotBootstrapServiceTest extends TestCase
         );
         self::assertSame(
             [
-                ['id' => 100, 'source' => 'llm_bot_identities', 'addedBy' => 'bootstrap-operator'],
-                ['id' => 300, 'source' => 'llm_bot_identities', 'addedBy' => 'bootstrap-operator'],
                 ['id' => 100, 'source' => '_ahbot_accts', 'addedBy' => 'bootstrap-operator'],
                 ['id' => 300, 'source' => '_ahbot_accts', 'addedBy' => 'bootstrap-operator'],
                 ['id' => 500, 'source' => '_ahbot_accts', 'addedBy' => 'bootstrap-operator'],
@@ -208,12 +203,84 @@ final class BotBootstrapServiceTest extends TestCase
         self::assertSame(
             [
                 'llm_characters' => 2,
-                'llm_accounts' => 1,
-                'ahbot_accounts' => 3,
+                'removed_llm_accounts' => 0,
+                'removed_staff_rows' => 0,
+                'ahbot_accounts' => 2,
                 'operator_playerbots' => 0,
             ],
             $service->preview(),
         );
+    }
+
+    public function testStaffAccountsAreFilteredFromAhbotAndOperatorSourcesToo(): void
+    {
+        $repository = new RecordingBotExclusionRepository();
+        $authPdo = $this->sqlitePdo();
+        $authPdo->exec('CREATE TABLE account_access (id INTEGER NOT NULL, gmlevel INTEGER NOT NULL, RealmID INTEGER NOT NULL)');
+        // Account 100 is staff and appears in every source fixture.
+        $authPdo->exec('INSERT INTO account_access (id, gmlevel, RealmID) VALUES (100, 3, -1)');
+        $service = $this->createService($repository, $authPdo);
+        $playerbotsPath = $this->writePlayerbotFile("100\n700\n");
+
+        $counts = $service->apply($playerbotsPath, 'bootstrap-operator');
+
+        self::assertSame(2, $counts['ahbot_accounts']);
+        self::assertSame(1, $counts['operator_playerbots']);
+        self::assertNotContains(100, $repository->excludedAccountIds());
+        self::assertContains(700, $repository->excludedAccountIds());
+    }
+
+    public function testApplyRemovesAccountRowsPreviouslySeededFromLlmIdentities(): void
+    {
+        $repository = new RecordingBotExclusionRepository();
+        $repository->addAccount(777, 'llm_bot_identities', 'earlier-run');
+        $repository->addAccount(888, '_ahbot_accts', 'earlier-run');
+        $service = $this->createService($repository);
+
+        $counts = $service->apply(null, 'bootstrap-operator');
+
+        self::assertSame(1, $counts['removed_llm_accounts']);
+        self::assertNotContains(777, $repository->excludedAccountIds());
+        self::assertContains(888, $repository->excludedAccountIds());
+        // LLM identities still exclude their characters.
+        self::assertContains(10, $repository->excludedCharacterGuids());
+    }
+
+    public function testApplyRemovesThenReaddsAccountListedByAnAccountLevelSource(): void
+    {
+        $repository = new RecordingBotExclusionRepository();
+        // Account 100 is in the fixture AH bot list too.
+        $repository->addAccount(100, 'llm_bot_identities', 'earlier-run');
+        $service = $this->createService($repository);
+
+        self::assertSame(1, $service->preview()['removed_llm_accounts']);
+
+        $counts = $service->apply(null, 'bootstrap-operator');
+
+        self::assertSame(1, $counts['removed_llm_accounts']);
+        self::assertSame([], $repository->excludedAccountIdsBySource('llm_bot_identities'));
+        self::assertContains(100, $repository->excludedAccountIdsBySource('_ahbot_accts'));
+    }
+
+    public function testApplyRetiresStaffRowsFromEverySource(): void
+    {
+        $repository = new RecordingBotExclusionRepository();
+        $repository->addAccount(100, '_ahbot_accts', 'earlier-run');
+        $repository->addAccount(100, 'operator_playerbots', 'earlier-run');
+        // Guid 10 belongs to staff account 100 in the fixture.
+        $repository->addCharacter(10, 'llm_bot_identities', 'earlier-run');
+        $authPdo = $this->sqlitePdo();
+        $authPdo->exec('CREATE TABLE account_access (id INTEGER NOT NULL, gmlevel INTEGER NOT NULL, RealmID INTEGER NOT NULL)');
+        $authPdo->exec('INSERT INTO account_access (id, gmlevel, RealmID) VALUES (100, 3, -1)');
+        $service = $this->createService($repository, $authPdo);
+
+        self::assertSame(2, $service->preview()['removed_staff_rows']);
+
+        $counts = $service->apply(null, 'bootstrap-operator');
+
+        self::assertSame(2, $counts['removed_staff_rows']);
+        self::assertNotContains(100, $repository->excludedAccountIds());
+        self::assertNotContains(10, $repository->excludedCharacterGuids());
     }
 
     private function createService(RecordingBotExclusionRepository $repository, ?PDO $authPdo = null): BotBootstrapService
@@ -320,6 +387,23 @@ final class RecordingBotExclusionRepository implements BotExclusionRepositoryInt
             $ids[$entry['id']] = true;
         }
 
+        $result = array_keys($ids);
+        sort($result, SORT_NUMERIC);
+
+        return $result;
+    }
+
+    /**
+     * @return list<int>
+     */
+    public function excludedAccountIdsBySource(string $source): array
+    {
+        $ids = [];
+        foreach ($this->addedAccounts as $entry) {
+            if ($entry['source'] === $source) {
+                $ids[$entry['id']] = true;
+            }
+        }
         $result = array_keys($ids);
         sort($result, SORT_NUMERIC);
 

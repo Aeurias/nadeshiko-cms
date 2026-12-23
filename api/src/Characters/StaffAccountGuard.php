@@ -31,24 +31,45 @@ final class StaffAccountGuard
     }
 
     /**
-     * @param array{characters: list<int>, accounts: list<int>} $llm
+     * @param array{characters: list<int>, accounts: list<int>} $lists
      *
      * @return array{characters: list<int>, accounts: list<int>}
      */
-    public function filter(array $llm): array
+    public function filter(array $lists): array
     {
         $staffAccounts = $this->staffAccountIdSet();
         if ($staffAccounts === []) {
-            return $llm;
+            return $lists;
         }
 
         return [
-            'characters' => $this->charactersOutsideAccounts($llm['characters'], $staffAccounts),
+            'characters' => $this->charactersOutsideAccounts($lists['characters'], $staffAccounts),
             'accounts' => array_values(array_filter(
-                $llm['accounts'],
+                $lists['accounts'],
                 static fn (int $accountId): bool => !isset($staffAccounts[$accountId]),
             )),
         ];
+    }
+
+    /**
+     * Staff account ids, for retiring rows a bot source already
+     * seeded before the guard existed.
+     *
+     * @return list<int>
+     */
+    public function staffAccountIds(): array
+    {
+        return array_keys($this->staffAccountIdSet());
+    }
+
+    /**
+     * Every character guid owned by a staff account.
+     *
+     * @return list<int>
+     */
+    public function staffCharacterGuids(): array
+    {
+        return array_keys($this->staffCharacterGuidSet($this->staffAccountIdSet()));
     }
 
     /**
@@ -91,6 +112,22 @@ final class StaffAccountGuard
             return [];
         }
 
+        $staffGuids = $this->staffCharacterGuidSet($staffAccounts);
+
+        return array_values(array_filter($guids, static fn (int $guid): bool => !isset($staffGuids[$guid])));
+    }
+
+    /**
+     * @param array<int, true> $staffAccounts
+     *
+     * @return array<int, true>
+     */
+    private function staffCharacterGuidSet(array $staffAccounts): array
+    {
+        if ($staffAccounts === []) {
+            return [];
+        }
+
         $statement = $this->charactersPdo->prepare(
             'SELECT guid FROM characters WHERE account IN ('
             . implode(',', array_fill(0, count($staffAccounts), '?'))
@@ -106,6 +143,6 @@ final class StaffAccountGuard
             }
         }
 
-        return array_values(array_filter($guids, static fn (int $guid): bool => !isset($staffGuids[$guid])));
+        return $staffGuids;
     }
 }
