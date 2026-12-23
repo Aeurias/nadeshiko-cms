@@ -51,8 +51,8 @@ Hosted mail APIs such as Mailgun or Postmark are not implemented. Point SMTP at 
 
 ## Realm status and boards
 
-- `/status.json` probes the auth and world ports (default `3724` and `8085`), counts online characters minus bot exclusions, caches the result for 60 seconds and never exposes hosts or failure details.
-- When the online player count is on, the home and status pages list up to 48 bot-excluded online player names.
+- `/status.json` probes the auth and world ports (default `3724` and `8085`), counts online characters (minus bot exclusions while the Player bots tab hides them online), caches the result for 60 seconds and never exposes hosts or failure details.
+- When the online player count is on, the home and status pages list up to 48 online player names, bot-excluded while the Player bots tab hides them online.
 - `/boards` reads `wow_cms.leaderboard_snapshots` only. Rebuild boards with `php bin/build-leaderboards.php`.
 
 ## OpenAPI

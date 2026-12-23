@@ -88,7 +88,8 @@ final class ArmorySearchHandler
         }
 
         // Fetch both exclusion sets once: checking each guild would
-        // run the same two lookups per result.
+        // run the same two lookups per result. Guild leaders follow
+        // the armory surface here, because search is an armory page.
         $excludedAccounts = $this->bots === null ? [] : $this->bots->excludedAccountIdSetFor('armory');
         $excludedCharacters = $this->bots === null ? [] : $this->bots->excludedCharacterGuidSetFor('armory');
 

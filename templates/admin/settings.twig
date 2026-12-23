@@ -282,7 +282,7 @@
                             <h2 class="cms-admin-section__title" id="settings-bots-heading">Player bots</h2>
                         </header>
                         <div class="cms-admin-section__body">
-                            <p class="cms-admin-hint">Bot accounts come from the operator exclusion lists. Turn player bots off on a server that runs none, and bot filtering stops everywhere. On the Live Map, bots that are shown render as fainter markers.</p>
+                            <p class="cms-admin-hint">Bot accounts come from the operator exclusion lists. Turn player bots off on a server that runs none, and bot filtering stops everywhere. On the Live Map, markers made up only of bots render fainter, and bot players are marked in tooltips. Guild rosters list everyone by default, because the bot lists have wrongly marked real players before.</p>
 
                             <label class="cms-admin-switch" for="bots_enabled">
                                 <span class="cms-admin-switch__text">
@@ -305,7 +305,7 @@
                                     <span class="cms-admin-switch__text">
                                         <span class="cms-admin-switch__label">{{ botGate.name }}</span>
                                     </span>
-                                    <input class="cms-admin-switch__input" id="bots_hide_{{ botGate.key }}" name="bots_hide_{{ botGate.key }}" type="checkbox" value="1"{% if botGate.field ?? true %} checked{% endif %}>
+                                    <input class="cms-admin-switch__input" id="bots_hide_{{ botGate.key }}" name="bots_hide_{{ botGate.key }}" type="checkbox" value="1"{% if (botGate.key == 'guild' ? (botGate.field ?? false) : (botGate.field ?? true)) %} checked{% endif %}>
                                     <span class="cms-admin-switch__track" aria-hidden="true"></span>
                                 </label>
                             {% endfor %}

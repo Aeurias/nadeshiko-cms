@@ -85,7 +85,7 @@ docker compose -f docker-compose.prod.yml exec app php bin/seed-bot-exclusions.p
 docker compose -f docker-compose.prod.yml exec app php bin/seed-bot-exclusions.php --confirm
 ```
 
-Review the preview before confirming. Bot exclusions feed the online count, online player names, armory search and leaderboard builders.
+Review the preview before confirming. Bot exclusions feed the online count, online player names, armory search and leaderboard builders. Which surfaces hide bots is set per surface in the Player bots settings tab; guild rosters list everyone by default.
 
 ## Secret rotation
 

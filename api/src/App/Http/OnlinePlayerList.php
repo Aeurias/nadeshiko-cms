@@ -62,6 +62,7 @@ final class OnlinePlayerList
         $botAccountIds = $this->bots?->excludedAccountIdSet() ?? [];
         $botGuids = $this->bots?->excludedCharacterGuidSet() ?? [];
         $hideBots = $this->bots !== null && $this->bots->hidesBotsOn($surface);
+        $markBots = $this->bots !== null && $this->bots->enabled();
         if ($hideBots) {
             $records = array_values(array_filter(
                 $records,
@@ -89,7 +90,7 @@ final class OnlinePlayerList
                 'y' => $record->positionY,
                 'class_icon' => $this->classIcon($record->classId),
                 'race_icon' => $this->raceIcon($record->raceId, $record->gender),
-                'is_bot' => isset($botAccountIds[$record->accountId]) || isset($botGuids[$record->guid]),
+                'is_bot' => $markBots && (isset($botAccountIds[$record->accountId]) || isset($botGuids[$record->guid])),
             ];
         }
 

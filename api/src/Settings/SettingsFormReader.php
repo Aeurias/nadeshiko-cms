@@ -72,7 +72,7 @@ final class SettingsFormReader
             'bots_hide_online' => $this->settings->getBool('bots.hide_online', true),
             'bots_hide_map' => $this->settings->getBool('bots.hide_map', true),
             'bots_hide_leaderboards' => $this->settings->getBool('bots.hide_leaderboards', true),
-            'bots_hide_guild' => $this->settings->getBool('bots.hide_guild', true),
+            'bots_hide_guild' => $this->settings->getBool('bots.hide_guild', false),
             'bots_hide_armory' => $this->settings->getBool('bots.hide_armory', true),
             'bots_hide_profile' => $this->settings->getBool('bots.hide_profile', true),
             'nav_connect_link' => $this->settings->getBool('nav.connect_link', true),

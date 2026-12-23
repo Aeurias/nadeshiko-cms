@@ -56,7 +56,7 @@
                             <span class="cms-map__tip-player">
                                 {% if link_characters %}
                                     <strong class="cms-map__tip-name">{{ player.name }}</strong>
-                                    <span class="cms-map__tip-meta">Level {{ player.level }} · {{ player.race }} {{ player.class }} · {{ player.zone }}</span>
+                                    <span class="cms-map__tip-meta">Level {{ player.level }} · {{ player.race }} {{ player.class }} · {{ player.zone }}{% if player.is_bot|default(false) %} · bot{% endif %}</span>
                                 {% else %}
                                     <span class="cms-map__tip-meta">{{ player.race }} {{ player.class }}</span>
                                 {% endif %}

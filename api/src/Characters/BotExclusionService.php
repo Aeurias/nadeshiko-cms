@@ -56,22 +56,37 @@ final class BotExclusionService
     /**
      * Whether bots are hidden on one surface: the master switch
      * and that surface's switch must both be on. An unknown surface
-     * follows the master switch alone, and an absent row means on,
-     * so an existing install keeps filtering until an admin changes
-     * it. With no settings service, always on.
+     * follows the master switch alone. An absent row means on for
+     * every surface except guild rosters, which list everyone by
+     * default because the bot lists have wrongly marked real
+     * players (including a guild leader) before. With no settings
+     * service, always on.
      */
     public function hidesBotsOn(string $surface): bool
     {
         if ($this->settings === null) {
             return true;
         }
-        if (!$this->settings->getBool('bots.enabled', true)) {
+        if (!$this->enabled()) {
             return false;
         }
 
         $key = self::SURFACE_SETTING_KEYS[$surface] ?? null;
+        if ($key === null) {
+            return true;
+        }
 
-        return $key === null || $this->settings->getBool($key, true);
+        return $this->settings->getBool($key, $surface !== 'guild');
+    }
+
+    /**
+     * The master Player bots switch. With no settings service the
+     * feature counts as enabled, matching the hidesBotsOn()
+     * defaults above.
+     */
+    public function enabled(): bool
+    {
+        return $this->settings === null || $this->settings->getBool('bots.enabled', true);
     }
 
     /**

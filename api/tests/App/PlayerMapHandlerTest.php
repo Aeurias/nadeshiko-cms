@@ -13,10 +13,12 @@ namespace App\Tests\App;
 use App\App\Http\AuthPageRenderer;
 use App\App\Http\OnlinePlayerList;
 use App\App\Http\PlayerMapHandler;
+use App\Characters\BotExclusionService;
 use App\Characters\CharacterRecord;
 use App\Settings\SettingsEncryption;
 use App\Settings\SiteSettingsService;
 use App\Tests\App\Support\AdminSettingsFakeSettingsRepository;
+use App\Tests\App\Support\ArmoryFakeBotExclusionRepository;
 use App\Session\CsrfService;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -94,6 +96,41 @@ final class PlayerMapHandlerTest extends TestCase
         $markers = $templates[0]['data']['layers'][0]['markers'];
         self::assertCount(1, $markers);
         self::assertSame(['First', 'Second'], $markers[0]['names']);
+    }
+
+    public function testMapSurfaceHidesListedBotsUnlessShown(): void
+    {
+        $settings = $this->publicMapSettings();
+        $botRepository = new ArmoryFakeBotExclusionRepository();
+        $botRepository->excludedGuids = [2];
+        $characters = new HomeFakeCharacterRepository();
+        $characters->online = [
+            $this->character(1, 'Stormwind Hero', 0, -8913.2, 554.6, 1519),
+            $this->character(2, 'Dungeon Bot', 0, 1629.4, -4373.4, 1637, 2),
+        ];
+        $templates = [];
+        $handler = new PlayerMapHandler(
+            $this->renderer($templates),
+            $characters,
+            new OnlinePlayerList($this->assetsDir, new BotExclusionService($botRepository, $settings)),
+            settings: $settings,
+        );
+        $request = (new ServerRequestFactory())->createServerRequest('GET', '/map');
+
+        $handler->show($request, new Response());
+
+        $markers = $templates[0]['data']['layers'][0]['markers'];
+        self::assertSame([['Stormwind Hero']], array_column($markers, 'names'));
+
+        $settings->setPlain('bots.hide_map', '0');
+        $handler->show($request, new Response());
+
+        $markers = $templates[1]['data']['layers'][0]['markers'];
+        self::assertCount(2, $markers);
+        $botMarker = $markers[1];
+        self::assertSame(['Dungeon Bot'], $botMarker['names']);
+        self::assertSame(1, $botMarker['bots']);
+        self::assertTrue($botMarker['players'][0]['is_bot']);
     }
 
     public function testFailsSoftWhenTheLookupThrows(): void

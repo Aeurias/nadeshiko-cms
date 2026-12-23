@@ -156,15 +156,18 @@ final class BotExclusionServiceTest extends TestCase
         self::assertSame([303, 101, 202], $service->filterGuids([303, 101, 202]));
     }
 
-    public function testEverySurfaceHidesBotsByDefaultWhenNoSettingIsStored(): void
+    public function testEverySurfaceExceptGuildHidesBotsByDefaultWhenNoSettingIsStored(): void
     {
         $service = $this->service([]);
 
-        foreach (['online', 'map', 'leaderboards', 'guild', 'armory', 'profile'] as $surface) {
+        foreach (['online', 'map', 'leaderboards', 'armory', 'profile'] as $surface) {
             self::assertTrue($service->hidesBotsOn($surface), $surface);
         }
+        self::assertFalse($service->hidesBotsOn('guild'), 'guild rosters list everyone by default');
         self::assertTrue($service->isExcludedFor('map', 10, 101));
-        self::assertSame([10 => true], $service->excludedAccountIdSetFor('guild'));
+        self::assertFalse($service->isExcludedFor('guild', 10, 101));
+        self::assertSame([10 => true], $service->excludedAccountIdSetFor('online'));
+        self::assertSame([], $service->excludedAccountIdSetFor('guild'));
     }
 
     public function testTheMasterSwitchShowsBotsEverywhere(): void
@@ -191,6 +194,14 @@ final class BotExclusionServiceTest extends TestCase
         self::assertTrue($service->isExcludedFor('online', 10, 101));
         self::assertSame([101], $service->filterGuidsFor('map', [101]));
         self::assertSame([], $service->filterGuidsFor('leaderboards', [101]));
+    }
+
+    public function testEnabledReflectsTheMasterSwitch(): void
+    {
+        self::assertTrue($this->service([])->enabled());
+        self::assertTrue($this->service(['bots.enabled' => '1'])->enabled());
+        self::assertFalse($this->service(['bots.enabled' => '0'])->enabled());
+        self::assertTrue((new BotExclusionService(new FakeBotExclusionRepository()))->enabled());
     }
 
     /**

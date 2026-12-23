@@ -82,7 +82,7 @@ docker compose exec app php bin/seed-bot-exclusions.php --confirm
 
 Bot exclusions come from `wow_cms.bot_excluded_accounts` and `wow_cms.bot_excluded_characters`. There is no query-time heuristic. They exclude bots from the online count, online player names, armory search and leaderboard builders. Staff accounts (`account_access.gmlevel > 0`) are excluded from leaderboards but still counted online, and the exclusion seed skips staff accounts and their characters entirely. Review the initial playerbot list before seeding.
 
-The Player bots tab in site settings controls where the lists apply: one master switch for the whole feature (off on a server that runs no player bots), plus a switch per surface for the online count and player list, the Live Map, the leaderboards, guild rosters, armory pages and search, and a signed-in account's own character list. Every switch defaults to on. Bots that are shown on the Live Map render as fainter markers. Leaderboard changes apply at the next snapshot rebuild.
+The Player bots tab in site settings controls where the lists apply: one master switch for the whole feature (off on a server that runs no player bots), plus a switch per surface for the online count and player list, the Live Map, the leaderboards, guild rosters, armory pages and search, and a signed-in account's own character list. Every switch defaults to on except the guild roster, which lists everyone by default because the bot lists have wrongly marked real players before. On the Live Map, markers made up only of bots render fainter, and bot players are marked in tooltips. Leaderboard changes apply at the next snapshot rebuild.
 
 ## Data export and erasure
 

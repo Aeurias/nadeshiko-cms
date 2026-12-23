@@ -15,14 +15,15 @@ use App\Tests\App\Support\AdminSettingsHandlerTestCase;
 
 final class AdminSettingsPlayerBotsTest extends AdminSettingsHandlerTestCase
 {
-    public function testEverySwitchReadsAsOnByDefault(): void
+    public function testEverySwitchReadsAsOnByDefaultExceptTheGuildRoster(): void
     {
         $data = (new SettingsFormReader($this->settings))->formData('csrf-value');
 
         self::assertTrue($data['bots_enabled']);
-        foreach (['bots_hide_online', 'bots_hide_map', 'bots_hide_leaderboards', 'bots_hide_guild', 'bots_hide_armory', 'bots_hide_profile'] as $field) {
+        foreach (['bots_hide_online', 'bots_hide_map', 'bots_hide_leaderboards', 'bots_hide_armory', 'bots_hide_profile'] as $field) {
             self::assertTrue($data[$field], $field);
         }
+        self::assertFalse($data['bots_hide_guild'], 'guild rosters list everyone by default');
     }
 
     public function testSaveWritesTheMasterAndSurfaceSwitches(): void
