@@ -23,6 +23,7 @@ use App\Characters\BotExclusionService;
 use App\RateLimit\RateLimitScope;
 use App\Settings\SiteSettingsService;
 use PDOException;
+use RuntimeException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -74,7 +75,7 @@ final class ArmoryCharacterHandler
         $equipmentUnavailable = false;
         try {
             $equipmentRows = $this->queries->equipment($guid);
-        } catch (PDOException $error) {
+        } catch (PDOException|RuntimeException $error) {
             $equipmentUnavailable = true;
             error_log('nadeshiko-cms: armory equipment unavailable: ' . $error->getMessage());
         }

@@ -28,7 +28,10 @@ def icon_name(texture: str) -> str:
     name = name.strip(" .")
     name = re.sub(r"\.(tga|blp)$", "", name)
     name = name.replace(" ", "_")
-    return re.sub(r"_+", "_", name)
+    name = re.sub(r"_+", "_", name)
+    # Texture names come from client data, so never let them carry path
+    # separators or traversal into the output file names.
+    return re.sub(r"[^a-z0-9_-]", "", name)
 
 
 def referenced_icons() -> set[str]:

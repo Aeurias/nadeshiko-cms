@@ -19,12 +19,19 @@
     const modelHolder = document.createElement('div');
     modelHolder.hidden = true;
     document.body.append(modelHolder);
-    window.addEventListener('pagehide', () => window.__armoryViewerDispose?.());
+    window.addEventListener('pagehide', (event) => {
+        // A page entering the back/forward cache must keep its viewer,
+        // or Back restores a permanently frozen preview.
+        if (!event.persisted) {
+            window.__armoryViewerDispose?.();
+        }
+    });
 
     const fetchPage = (url) =>
         fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } }).then((response) => {
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+            if (!response.ok || new URL(response.url).origin !== window.location.origin
+                || !(response.headers.get('content-type') ?? '').includes('text/html')) {
+                throw new Error(`unusable response for ${url}`);
             }
             return response.text();
         });
@@ -36,10 +43,10 @@
                 throw error;
             });
             prefetched.set(url, promise);
+            // Warm the page's scripts, styles and icons too, so the swap
+            // does not have to fetch them.
+            promise.then(() => window.__armoryWarm?.(url)).catch(() => {});
         }
-        // Warm the page's scripts, styles and icons too, so the swap
-        // does not have to fetch them.
-        promise.then(() => window.__armoryWarm?.(url)).catch(() => {});
         return prefetched.get(url);
     };
 
@@ -51,6 +58,7 @@
     };
 
     const initPageScripts = (scriptSrcs) => {
+        const known = new Set(scriptSrcs.map((src) => src.split('?')[0]));
         for (const src of scriptSrcs) {
             loadScript(src);
         }
@@ -60,7 +68,7 @@
             '/assets/js/armory-stats.js',
             '/assets/js/armory-specs.js',
         ]) {
-            if (!scriptSrcs.includes(src)) {
+            if (!known.has(src)) {
                 loadScript(src);
             }
         }
@@ -84,10 +92,12 @@
         const keptModel = current.querySelector('#model') ?? modelHolder.querySelector('#model');
         if (keptModel !== null) {
             modelHolder.append(keptModel);
+            window.__armoryViewerPause?.();
         }
         const reuseViewer = targetModel !== null && keptModel !== null;
         if (reuseViewer) {
             targetModel.replaceWith(keptModel);
+            window.__armoryViewerResume?.();
         }
         current.replaceWith(next);
         document.title = doc.title;
@@ -96,6 +106,9 @@
         }
         window.scrollTo(0, 0);
         initPageScripts(reuseViewer ? scriptSrcs.filter((src) => !src.includes('wotlk-armory.js')) : scriptSrcs);
+        // The focused tab was inside the replaced subtree; put focus
+        // back on the active tab so keyboard users stay oriented.
+        next.querySelector('a.cms-armory__tab[aria-current="page"]')?.focus({ preventScroll: true });
     };
 
     const navigate = async (url, push) => {
@@ -110,6 +123,9 @@
     document.addEventListener('click', (event) => {
         const link = event.target.closest('a.cms-armory__tab');
         if (link === null || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
+            return;
+        }
+        if (link.getAttribute('aria-current') === 'page' || link.href === window.location.href) {
             return;
         }
         event.preventDefault();

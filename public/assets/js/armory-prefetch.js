@@ -37,15 +37,23 @@
         document.head.append(link);
     };
 
+    let imageBudget = 20;
+
     const warm = async (url) => {
         const response = await fetch(url, { credentials: 'same-origin' });
-        if (!response.ok) {
+        if (!response.ok || new URL(response.url).origin !== window.location.origin
+            || !(response.headers.get('content-type') ?? '').includes('text/html')) {
             return;
         }
         const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
         doc.querySelectorAll('script[src]').forEach((script) => prefetch(script.getAttribute('src'), 'script'));
         doc.querySelectorAll('link[rel=stylesheet]').forEach((style) => prefetch(style.getAttribute('href'), 'style'));
-        doc.querySelectorAll('img[src]').forEach((image) => prefetch(image.getAttribute('src'), 'image'));
+        doc.querySelectorAll('img[src]').forEach((image) => {
+            if (imageBudget > 0 && image.getAttribute('loading') !== 'lazy') {
+                imageBudget -= 1;
+                prefetch(image.getAttribute('src'), 'image');
+            }
+        });
     };
     window.__armoryWarm = warm;
 
@@ -54,12 +62,18 @@
         if (link === null || link === undefined) {
             return;
         }
+        const sameDocument = link.href.split('#')[0] === window.location.href.split('#')[0];
         if (link.dataset.noPrefetch !== undefined
+            || link.classList.contains('cms-armory__tab')
+            || sameDocument
             || link.target === '_blank'
             || link.hasAttribute('download')
             || link.origin !== window.location.origin
             || skipped.test(link.pathname)
             || seen.has(link.href)) {
+            return;
+        }
+        if (['/profile/data-export', '/auth/oauth/steam/start', '/auth/logout'].includes(link.pathname)) {
             return;
         }
         seen.add(link.href);

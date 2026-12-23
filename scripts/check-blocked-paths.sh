@@ -39,14 +39,10 @@ for path in "${files[@]}"; do
             ;;
     esac
     if [ -z "$reason" ]; then
-        case "$path" in
-            *)
-                size=$(wc -c < "$path")
-                if [ "$size" -gt "$max_bytes" ]; then
-                    reason="file larger than 2 MB ($size bytes)"
-                fi
-                ;;
-        esac
+        size=$(wc -c < "$path")
+        if [ "$size" -gt "$max_bytes" ]; then
+            reason="file larger than 2 MB ($size bytes)"
+        fi
     fi
     if [ -n "$reason" ]; then
         printf 'blocked: %s (%s)\n' "$path" "$reason" >&2

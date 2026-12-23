@@ -34,6 +34,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$Client = $Client.TrimEnd('\', '/')
+$ExtractedDir = $ExtractedDir.TrimEnd('\', '/')
 $root = Split-Path $PSScriptRoot -Parent
 $viewer = Join-Path $root 'frontend\wotlk-armory'
 $dbcOut = Join-Path $root 'api\resources\armory\dbc'

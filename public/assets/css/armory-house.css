@@ -386,6 +386,7 @@
 }
 
 .cms-armory__model {
+    position: relative;
     width: 100%;
     max-width: 45.33rem;
     aspect-ratio: 4 / 3;

@@ -25,6 +25,9 @@ final class ArmoryDbcCache
 
     private const string CACHE_DIRECTORY = 'nadeshiko-armory-cache';
 
+    /** Bump when the stored row shape changes; old entries then miss. */
+    private const int FORMAT_VERSION = 2;
+
     public function __construct(
         private readonly ?string $cacheDirectory = null,
     ) {
@@ -48,7 +51,7 @@ final class ArmoryDbcCache
         clearstatcache(true, $path);
         $stat = @stat($path);
 
-        return $stat === false ? null : $cacheDir . DIRECTORY_SEPARATOR . sha1($key . '|' . $path . '|' . $stat['mtime'] . '|' . $stat['size']) . '.ser';
+        return $stat === false ? null : $cacheDir . DIRECTORY_SEPARATOR . sha1(self::FORMAT_VERSION . '|' . $key . '|' . $path . '|' . $stat['mtime'] . '|' . $stat['size']) . '.ser';
     }
 
     /**
@@ -71,9 +74,10 @@ final class ArmoryDbcCache
      */
     public function write(string $cachePath, array $index): void
     {
-        $files = glob(dirname($cachePath) . DIRECTORY_SEPARATOR . '*.ser');
+        $entries = glob(dirname($cachePath) . DIRECTORY_SEPARATOR . '*.ser');
+        $temporary = glob(dirname($cachePath) . DIRECTORY_SEPARATOR . '*.tmp-*');
         $expiry = time() - self::CACHE_LIFETIME;
-        foreach ($files === false ? [] : $files as $file) {
+        foreach ([...(is_array($entries) ? $entries : []), ...(is_array($temporary) ? $temporary : [])] as $file) {
             $mtime = @filemtime($file);
             if ($mtime !== false && $mtime < $expiry) {
                 @unlink($file);

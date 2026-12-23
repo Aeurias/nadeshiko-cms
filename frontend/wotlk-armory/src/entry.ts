@@ -57,6 +57,12 @@ if (container) {
 	(window as Window & { __armoryViewerDispose?: () => void }).__armoryViewerDispose = () => {
 		viewer.dispose();
 	};
+	(window as Window & { __armoryViewerPause?: () => void; __armoryViewerResume?: () => void }).__armoryViewerPause = () => {
+		viewer.stop();
+	};
+	(window as Window & { __armoryViewerResume?: () => void }).__armoryViewerResume = () => {
+		viewer.start();
+	};
 	let sceneFov = 0;
 	let homeQuat = viewer.backdropCamera.quaternion.clone();
 	const applyFraming = (): void => {

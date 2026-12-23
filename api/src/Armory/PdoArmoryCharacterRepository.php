@@ -30,7 +30,7 @@ final class PdoArmoryCharacterRepository implements ArmoryCharacterRepositoryInt
     public function find(string|int $character): ?array
     {
         $where = is_string($character) ? 'LOWER(`characters`.`name`) = LOWER(?)' : '`characters`.`guid` = ?';
-        $staffAccounts = $this->staffAccountIds();
+        $staffAccounts = $this->armory->hideGameMasters ? $this->staffAccountIds() : [];
         $staffFilter = '';
         if ($this->armory->hideGameMasters && $staffAccounts !== []) {
             $staffFilter = ' AND `characters`.`account` NOT IN ('

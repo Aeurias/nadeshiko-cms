@@ -73,4 +73,5 @@
         }
     };
     window.addEventListener('resize', window.__armoryTooltipResize);
+    window.addEventListener('scroll', window.__armoryTooltipResize, { passive: true });
 })();

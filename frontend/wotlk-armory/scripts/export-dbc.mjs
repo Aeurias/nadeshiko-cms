@@ -134,7 +134,8 @@ export function parseDbc(buffer) {
     const fields = buffer.readUInt32LE(8);
     const recordSize = buffer.readUInt32LE(12);
     const stringSize = buffer.readUInt32LE(16);
-    if (recordSize !== fields * 4 || 20 + records * recordSize + stringSize !== buffer.length) {
+    if (fields === 0 || recordSize !== fields * 4 || records > (buffer.length - 20) / recordSize
+        || 20 + records * recordSize + stringSize !== buffer.length) {
         throw new Error("inconsistent WDBC header");
     }
 

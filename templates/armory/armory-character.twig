@@ -11,7 +11,7 @@
 {% block title %}{{ brand_name|default('Your Realm') }} - {{ name }}{% endblock %}
 
 {% block head_extra %}
-    <link rel="stylesheet" href="/assets/css/armory-house.css">
+    <link rel="stylesheet" href="/assets/css/armory-house.css?v={{ asset_version }}">
     <script src="/assets/js/armory-icons.js?v={{ asset_version }}" defer></script>
     <script src="/assets/js/armory-tooltips.js?v={{ asset_version }}" defer></script>
     <script src="/assets/js/armory-tabs.js?v={{ asset_version }}" defer></script>
