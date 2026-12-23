@@ -137,6 +137,7 @@ Settings that change live behaviour:
 - Appearance, design tokens and branding: theme, colours, wordmark text, alignment and uploaded files.
 - Armory: `armory.visibility` for the character pages, and `armory.guild_visibility` for the guild roster (it falls back to `armory.visibility` when unset). Each is `public` or `signed_in`. A legacy `allowlist` value is treated as `signed_in`.
 - Game master hiding: the armory character page hides accounts with `account_access.gmlevel > 0` for the realm in `ARMORY_REALM_ID` (plus realm `-1`). Guild rosters and online lists do not filter staff, by design: a staff account in a guild is still a playable account.
+- Player bots: `bots.enabled` is the master switch for bot filtering (off on a server that runs no player bots, so no bot filtering runs anywhere). `bots.hide_online`, `bots.hide_map`, `bots.hide_leaderboards`, `bots.hide_guild`, `bots.hide_armory` and `bots.hide_profile` each decide whether bots are hidden on that surface. Every switch defaults to on except the guild roster, which lists everyone by default because the bot lists have wrongly marked real players before. On the Live Map, markers made up only of bots render fainter, and bot players are marked in tooltips. Leaderboard changes apply at the next snapshot rebuild.
 
 Stored settings with no current consumer:
 

@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace App\Characters;
 
+use App\Settings\SiteSettingsService;
+
 /**
  * Bot exclusion enforcement for counts, search and boards.
  *
@@ -21,12 +23,70 @@ namespace App\Characters;
  * joins: the wow_cms lists are never joined to acore_auth or
  * acore_characters, and no heuristic from the spike is applied at
  * query time.
+ *
+ * Filtering is per surface: the admin Player bots settings decide
+ * whether bots are hidden on each surface (online, map,
+ * leaderboards, guild, armory, profile), behind one master switch
+ * for servers that run no player bots at all. The surface-aware
+ * methods below return the unfiltered input when hiding is off for
+ * that surface. With no settings service wired, every surface hides.
  */
 final class BotExclusionService
 {
+    /**
+     * The setting key that hides bots on each surface.
+     *
+     * @var array<string, string>
+     */
+    private const array SURFACE_SETTING_KEYS = [
+        'online' => 'bots.hide_online',
+        'map' => 'bots.hide_map',
+        'leaderboards' => 'bots.hide_leaderboards',
+        'guild' => 'bots.hide_guild',
+        'armory' => 'bots.hide_armory',
+        'profile' => 'bots.hide_profile',
+    ];
+
     public function __construct(
         private readonly BotExclusionRepositoryInterface $repository,
+        private readonly ?SiteSettingsService $settings = null,
     ) {
+    }
+
+    /**
+     * Whether bots are hidden on one surface: the master switch
+     * and that surface's switch must both be on. An unknown surface
+     * follows the master switch alone. An absent row means on for
+     * every surface except guild rosters, which list everyone by
+     * default because the bot lists have wrongly marked real
+     * players (including a guild leader) before. With no settings
+     * service, always on.
+     */
+    public function hidesBotsOn(string $surface): bool
+    {
+        if ($this->settings === null) {
+            return true;
+        }
+        if (!$this->enabled()) {
+            return false;
+        }
+
+        $key = self::SURFACE_SETTING_KEYS[$surface] ?? null;
+        if ($key === null) {
+            return true;
+        }
+
+        return $this->settings->getBool($key, $surface !== 'guild');
+    }
+
+    /**
+     * The master Player bots switch. With no settings service the
+     * feature counts as enabled, matching the hidesBotsOn()
+     * defaults above.
+     */
+    public function enabled(): bool
+    {
+        return $this->settings === null || $this->settings->getBool('bots.enabled', true);
     }
 
     /**
@@ -127,5 +187,46 @@ final class BotExclusionService
         }
 
         return $filtered;
+    }
+
+    /**
+     * @return array<int, true>
+     */
+    public function excludedAccountIdSetFor(string $surface): array
+    {
+        return $this->hidesBotsOn($surface) ? $this->excludedAccountIdSet() : [];
+    }
+
+    /**
+     * @return array<int, true>
+     */
+    public function excludedCharacterGuidSetFor(string $surface): array
+    {
+        return $this->hidesBotsOn($surface) ? $this->excludedCharacterGuidSet() : [];
+    }
+
+    public function isExcludedFor(string $surface, int $accountId, ?int $characterGuid = null): bool
+    {
+        return $this->hidesBotsOn($surface) && $this->isExcluded($accountId, $characterGuid);
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return list<int>
+     */
+    public function filterAccountIdsFor(string $surface, array $ids): array
+    {
+        return $this->hidesBotsOn($surface) ? $this->filterAccountIds($ids) : $ids;
+    }
+
+    /**
+     * @param list<int> $guids
+     *
+     * @return list<int>
+     */
+    public function filterGuidsFor(string $surface, array $guids): array
+    {
+        return $this->hidesBotsOn($surface) ? $this->filterGuids($guids) : $guids;
     }
 }

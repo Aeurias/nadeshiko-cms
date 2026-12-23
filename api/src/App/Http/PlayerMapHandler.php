@@ -20,8 +20,9 @@ use Throwable;
 /**
  * Public world map at /map.
  *
- * Reads the online characters once (bots already excluded by
- * OnlinePlayerList), projects them onto the map sheets and renders
+ * Reads the online characters once (bots hidden by
+ * OnlinePlayerList on the map surface while the Player bots tab
+ * hides them there), projects them onto the map sheets and renders
  * one layer per continent plus a list of instance players. The lookup
  * is fail-soft and the page waits for the same online-players setting
  * as / and /status.
@@ -64,6 +65,7 @@ final class PlayerMapHandler
                 $rows = $this->players->collect(
                     fn (int $limit, int $offset): array => $this->characters->listOnline($limit, $offset),
                     self::ONLINE_LIMIT,
+                    'map',
                 );
                 $markers = $this->markers->build($rows, $data['link_characters']);
                 $data['layers'] = $markers['layers'];

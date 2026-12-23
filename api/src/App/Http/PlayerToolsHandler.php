@@ -251,11 +251,12 @@ final class PlayerToolsHandler
             return $records;
         }
 
-        if ($this->bots->filterAccountIds([$accountId]) === []) {
+        if ($this->bots->filterAccountIdsFor('profile', [$accountId]) === []) {
             return [];
         }
 
-        $allowed = array_flip($this->bots->filterGuids(
+        $allowed = array_flip($this->bots->filterGuidsFor(
+            'profile',
             array_map(static fn (CharacterRecord $record): int => $record->guid, $records),
         ));
 

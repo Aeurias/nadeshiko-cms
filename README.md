@@ -15,74 +15,132 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 
 <img src="docs/screenshots/home.webp" alt="Home page">
 
-| Sign in page | Live Map page |
-| --- | --- |
-| <img width="640" src="docs/screenshots/login.webp" alt="Sign in page"> | <img width="640" src="docs/screenshots/live-map.png" alt="Live Map page"> |
-
-| Character page | Talents page |
-| --- | --- |
-| <img width="640" src="docs/screenshots/armory-character.png" alt="Character page"> | <img width="640" src="docs/screenshots/armory-talents.png" alt="Talents page"> |
+<table>
+  <tr>
+    <th>Sign in page</th>
+    <th>Live Map page</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/login.webp" alt="Sign in page"></td>
+    <td><img width="640" src="docs/screenshots/live-map.png" alt="Live Map page"></td>
+  </tr>
+  <tr>
+    <th>Character page</th>
+    <th>Talents page</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/armory-character.png" alt="Character page"></td>
+    <td><img width="640" src="docs/screenshots/armory-talents.png" alt="Talents page"></td>
+  </tr>
+</table>
 
 <details>
 <summary>More pages</summary>
 
-| Status page | Changelog page |
-| --- | --- |
-| <img width="640" src="docs/screenshots/status.webp" alt="Status page"> | <img width="640" src="docs/screenshots/changelog.webp" alt="Changelog page"> |
-
-| Connect page | Privacy notice |
-| --- | --- |
-| <img width="640" src="docs/screenshots/connect.webp" alt="Connect page"> | <img width="640" src="docs/screenshots/privacy.webp" alt="Privacy notice"> |
-
-| Achievements page | Guild roster |
-| --- | --- |
-| <img width="640" src="docs/screenshots/armory-achievements.png" alt="Achievements page"> | <img width="640" src="docs/screenshots/armory-guild.png" alt="Guild roster"> |
+<table>
+  <tr>
+    <th>Status page</th>
+    <th>Changelog page</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/status.webp" alt="Status page"></td>
+    <td><img width="640" src="docs/screenshots/changelog.webp" alt="Changelog page"></td>
+  </tr>
+  <tr>
+    <th>Connect page</th>
+    <th>Privacy notice</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/connect.webp" alt="Connect page"></td>
+    <td><img width="640" src="docs/screenshots/privacy.webp" alt="Privacy notice"></td>
+  </tr>
+  <tr>
+    <th>Achievements page</th>
+    <th>Guild roster</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/armory-achievements.png" alt="Achievements page"></td>
+    <td><img width="640" src="docs/screenshots/armory-guild.png" alt="Guild roster"></td>
+  </tr>
+</table>
 
 </details>
-
-| Live Map page | Admin settings |
-| --- | --- |
-| ![Live Map page](docs/screenshots/live-map.png) | ![Admin settings](docs/screenshots/admin-settings.webp) |
 
 <details>
 <summary>Player area</summary>
 
-| Profile page | Sign-in methods page |
-| --- | --- |
-| <img width="640" src="docs/screenshots/profile.webp" alt="Profile page"> | <img width="640" src="docs/screenshots/profile-sign-in-methods.webp" alt="Sign-in methods page"> |
-
-| Characters page | Player tools page |
-| --- | --- |
-| <img width="640" src="docs/screenshots/profile-characters.webp" alt="Characters page"> | <img width="640" src="docs/screenshots/tools.webp" alt="Player tools page"> |
-
-| Leaderboards page |
-| --- |
-| <img src="docs/screenshots/boards.webp" alt="Leaderboards page"> |
+<table>
+  <tr>
+    <th>Profile page</th>
+    <th>Sign-in methods page</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/profile.webp" alt="Profile page"></td>
+    <td><img width="640" src="docs/screenshots/profile-sign-in-methods.webp" alt="Sign-in methods page"></td>
+  </tr>
+  <tr>
+    <th>Characters page</th>
+    <th>Player tools page</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/profile-characters.webp" alt="Characters page"></td>
+    <td rowspan="3"><img width="640" src="docs/screenshots/tools.webp" alt="Player tools page"></td>
+  </tr>
+  <tr>
+    <th>Leaderboards page</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/boards.webp" alt="Leaderboards page"></td>
+  </tr>
+</table>
 
 </details>
 
 <details>
 <summary>Admin area</summary>
 
-| Site settings, General | Site settings, Pages |
-| --- | --- |
-| ![Site settings, General tab](docs/screenshots/admin-settings-general.webp) | ![Site settings, Pages tab](docs/screenshots/admin-settings-pages.webp) |
-
-| Site settings, Design | Site settings, Captcha |
-| --- | --- |
-| ![Site settings, Design tab](docs/screenshots/admin-settings-design.webp) | ![Site settings, Captcha tab](docs/screenshots/admin-settings-captcha.webp) |
-
-| Site settings, Mail | Site settings, OAuth |
-| --- | --- |
-| ![Site settings, Mail tab](docs/screenshots/admin-settings-mail.webp) | ![Site settings, OAuth tab](docs/screenshots/admin-settings-oauth.webp) |
-
-| Site settings, Misc | Site settings, Branding |
-| --- | --- |
-| ![Site settings, Misc tab](docs/screenshots/admin-settings-misc.webp) | ![Site settings, Branding tab](docs/screenshots/admin-settings-branding.webp) |
-
-| Patch notes |
-| --- |
-| ![Patch notes page](docs/screenshots/admin-announcements.webp) |
+<table>
+  <tr>
+    <th>Site settings, General</th>
+    <th>Site settings, Pages</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/admin-settings-general.webp" alt="Site settings, General tab"></td>
+    <td><img width="640" src="docs/screenshots/admin-settings-pages.webp" alt="Site settings, Pages tab"></td>
+  </tr>
+  <tr>
+    <th>Site settings, Player bots</th>
+    <th>Site settings, Design</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/admin-settings-bots.webp" alt="Site settings, Player bots tab"></td>
+    <td><img width="640" src="docs/screenshots/admin-settings-design.webp" alt="Site settings, Design tab"></td>
+  </tr>
+  <tr>
+    <th>Site settings, Captcha</th>
+    <th>Site settings, Mail</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/admin-settings-captcha.webp" alt="Site settings, Captcha tab"></td>
+    <td><img width="640" src="docs/screenshots/admin-settings-mail.webp" alt="Site settings, Mail tab"></td>
+  </tr>
+  <tr>
+    <th>Site settings, Branding</th>
+    <th>Site settings, Misc</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/admin-settings-branding.webp" alt="Site settings, Branding tab"></td>
+    <td><img width="640" src="docs/screenshots/admin-settings-misc.webp" alt="Site settings, Misc tab"></td>
+  </tr>
+  <tr>
+    <th>Site settings, OAuth</th>
+    <th>Patch notes</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/admin-settings-oauth.webp" alt="Site settings, OAuth tab"></td>
+    <td><img width="640" src="docs/screenshots/admin-announcements.webp" alt="Patch notes page"></td>
+  </tr>
+</table>
 
 </details>
 

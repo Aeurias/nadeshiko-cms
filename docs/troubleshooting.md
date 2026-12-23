@@ -33,7 +33,7 @@ Use the production command only on a production host. `/healthz` checks liveness
 | Armory pages fail for signed-out visitors. | `armory.visibility` is `signed_in` (default) or `allowlist`. | Sign in, or set `armory.visibility` to `public`. |
 | Boards are empty. | Snapshots have not been built or the characters database cannot be read. | Run `php bin/build-leaderboards.php` and check grants. |
 | Realm status shows down while players are online. | Wrong `REALM_HOST` or probe ports, or stale cache. | Set a reachable host, check probe ports in Admin settings and wait for the cache to expire. |
-| Online player names are missing. | The online count toggle is off, or characters are on the bot list. | Turn on the toggle and check the bot exclusion lists. |
+| Online player names are missing. | The online count toggle is off, the Player bots tab hides bots online, or characters are on the bot list. | Turn on the toggle, check the Player bots tab switches, and check the bot exclusion lists. |
 | Rate limits block a player. | Repeated failures keep the bucket active. | Wait for the window to expire. Admins can clear rate-limit buckets through admin actions. Do not disable rate limiting. |
 | Encrypted settings broke after a key change. | `APP_KEY` changed. | Restore the old key or re-enter secrets in Admin settings. Keep a copy of `APP_KEY` separate from backups. |
 | A settings field has no effect. | `realm.realmlist_host` has no consumer. | Use `REALMLIST_HOST` for the connection guide. See [Configuration](configuration.md#admin-settings). |

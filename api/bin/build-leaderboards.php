@@ -15,6 +15,9 @@ use App\Leaderboard\LeaderboardBuilderService;
 use App\Leaderboard\NullStaffAccountRepository;
 use App\Leaderboard\PdoLeaderboardRepository;
 use App\Leaderboard\PdoStaffAccountRepository;
+use App\Settings\PdoSiteSettingsRepository;
+use App\Settings\SettingsEncryption;
+use App\Settings\SiteSettingsService;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -44,7 +47,15 @@ if ($args !== []) {
 try {
     $charactersPdo = ConnectionFactory::createAcoreCharactersConnection();
     $cmsPdo = ConnectionFactory::createCmsConnection();
-    $bots = new BotExclusionService(new PdoBotExclusionRepository($cmsPdo));
+    $settings = new SiteSettingsService(
+        new PdoSiteSettingsRepository($cmsPdo),
+        new SettingsEncryption(static function (): string {
+            $key = getenv('APP_KEY');
+
+            return $key === false ? '' : $key;
+        }),
+    );
+    $bots = new BotExclusionService(new PdoBotExclusionRepository($cmsPdo), $settings);
     $staff = new NullStaffAccountRepository();
     try {
         $staff = new PdoStaffAccountRepository(ConnectionFactory::createAcoreAuthConnection());

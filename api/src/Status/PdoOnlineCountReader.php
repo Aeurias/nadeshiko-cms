@@ -84,8 +84,8 @@ final class PdoOnlineCountReader implements OnlineCountReaderInterface
 
     private function countOnlineExcludingBots(BotExclusionService $botExclusions): int
     {
-        $excludedAccountIds = $botExclusions->excludedAccountIdSet();
-        $excludedCharacterGuids = $botExclusions->excludedCharacterGuidSet();
+        $excludedAccountIds = $botExclusions->excludedAccountIdSetFor('online');
+        $excludedCharacterGuids = $botExclusions->excludedCharacterGuidSetFor('online');
 
         if ($excludedAccountIds === [] && $excludedCharacterGuids === []) {
             return $this->countOnlineLegacy();
