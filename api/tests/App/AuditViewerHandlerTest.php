@@ -122,7 +122,6 @@ final class AuditViewerHandlerTest extends TestCase
         $admin = $this->sessionService->create(self::ADMIN_ACCOUNT_ID, 'password');
 
         $queries = [
-            [],
             ['account_id' => ''],
             ['account_id' => '0'],
             ['account_id' => '-1'],
@@ -138,6 +137,18 @@ final class AuditViewerHandlerTest extends TestCase
             self::assertSame(400, $response->getStatusCode());
             self::assertStringContainsString('"error":"invalid_account"', (string) $response->getBody());
         }
+    }
+
+    public function testMissingAccountIdListsTheSignedInAdmin(): void
+    {
+        $admin = $this->sessionService->create(self::ADMIN_ACCOUNT_ID, 'password');
+
+        $response = $this->handler->show(
+            $this->getRequest([], $this->sessionCookies($admin)),
+            $this->response(),
+        );
+
+        self::assertSame(200, $response->getStatusCode());
     }
 
     public function testMergedTimelineIsNewestFirstWithDisplayStrings(): void
