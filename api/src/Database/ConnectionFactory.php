@@ -103,11 +103,19 @@ final class ConnectionFactory
             . ';dbname=' . $database
             . ';charset=utf8mb4';
 
-        return new PDO($dsn, $user, $password, [
+        $options = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_STRINGIFY_FETCHES => false,
-        ]);
+        ];
+        // Reusing the connection across requests saves the ~40 ms
+        // handshake on every page. Off unless asked for, because a
+        // persistent connection keeps whatever state a request leaves.
+        if (self::envValue(['DB_PERSISTENT']) === '1') {
+            $options[PDO::ATTR_PERSISTENT] = true;
+        }
+
+        return new PDO($dsn, $user, $password, $options);
     }
 
     private static function validatedPort(string $port, string $label): int

@@ -23,6 +23,8 @@ final class ArmoryDbcCache
 {
     private const int CACHE_LIFETIME = 604800;
 
+    private const int MAX_ENTRIES = 10000;
+
     private const string CACHE_DIRECTORY = 'nadeshiko-armory-cache';
 
     /** Bump when the stored row shape changes; old entries then miss. */
@@ -75,12 +77,22 @@ final class ArmoryDbcCache
     public function write(string $cachePath, array $index): void
     {
         $entries = glob(dirname($cachePath) . DIRECTORY_SEPARATOR . '*.ser');
+        $entries = is_array($entries) ? $entries : [];
         $temporary = glob(dirname($cachePath) . DIRECTORY_SEPARATOR . '*.tmp-*');
         $expiry = time() - self::CACHE_LIFETIME;
-        foreach ([...(is_array($entries) ? $entries : []), ...(is_array($temporary) ? $temporary : [])] as $file) {
+        $kept = [];
+        foreach ([...$entries, ...(is_array($temporary) ? $temporary : [])] as $file) {
             $mtime = @filemtime($file);
             if ($mtime !== false && $mtime < $expiry) {
                 @unlink($file);
+            } elseif (in_array($file, $entries, true)) {
+                $kept[$file] = $mtime === false ? 0 : $mtime;
+            }
+        }
+        if (count($kept) > self::MAX_ENTRIES) {
+            asort($kept);
+            foreach (array_slice(array_keys($kept), 0, count($kept) - self::MAX_ENTRIES, true) as $stale) {
+                @unlink($stale);
             }
         }
 
