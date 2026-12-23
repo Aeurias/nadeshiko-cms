@@ -178,6 +178,21 @@ final class ArmoryDbcTest extends TestCase
         $this->dbc()->rowsById('NoId.csv', ['name'], [1]);
     }
 
+    public function testRowsByIdFieldShapesDoNotShareCacheEntries(): void
+    {
+        $withoutId = $this->dbc()->rowsById('Sample_3.3.5_12340.csv', ['nameLang0'], [1]);
+        self::assertSame([1 => ['nameLang0' => 'Alpha']], $withoutId);
+
+        $withId = $this->dbc()->rowsById('Sample_3.3.5_12340.csv', ['id', 'nameLang0'], [1]);
+        self::assertSame([1 => ['id' => 1, 'nameLang0' => 'Alpha']], $withId);
+    }
+
+    public function testRowsByIdWithNoFieldsDoesNotPoisonTheIdCache(): void
+    {
+        self::assertSame([], $this->dbc()->rowsById('Sample_3.3.5_12340.csv', [], [1]));
+        self::assertSame([1 => ['id' => 1]], $this->dbc()->rowsById('Sample_3.3.5_12340.csv', ['id'], [1]));
+    }
+
     public function testRowsByIdReusesTheDiskCacheAcrossInstances(): void
     {
         $expected = $this->dbc()->rowsById('Sample_3.3.5_12340.csv', ['id', 'nameLang0'], [2]);

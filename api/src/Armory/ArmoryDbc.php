@@ -64,7 +64,10 @@ final class ArmoryDbc
 
         $requested = in_array($idField, $fields, true) ? $fields : [...$fields, $idField];
         $csvPath = $this->directory . DIRECTORY_SEPARATOR . $file;
-        $rowKey = 'row|' . implode(',', $requested) . '|' . $idField . '|';
+        // Key on the fields the caller asked for, not $requested: the
+        // stored row shape differs when the id column is stripped, so
+        // ['name'] and ['name', 'id'] must never share an entry.
+        $rowKey = 'row|' . implode(',', $fields) . '|' . $idField . '|';
 
         $index = [];
         $missing = [];
@@ -75,8 +78,13 @@ final class ArmoryDbc
                 $missing[] = $id;
                 continue;
             }
-            if ($stored !== []) {
-                $index[$id] = $stored[$id] ?? [];
+            if ($stored === []) {
+                continue;
+            }
+            if (isset($stored[$id])) {
+                $index[$id] = $stored[$id];
+            } else {
+                $missing[] = $id;
             }
         }
 
@@ -99,6 +107,7 @@ final class ArmoryDbc
                 $found[$id] = $row;
             }
 
+            $prune = true;
             foreach ($missing as $id) {
                 $row = $found[$id] ?? [];
                 if ($row !== []) {
@@ -106,7 +115,9 @@ final class ArmoryDbc
                 }
                 $cachePath = $this->diskCache->path($csvPath, $rowKey . $id);
                 if ($cachePath !== null) {
-                    $this->diskCache->write($cachePath, $row === [] ? [] : [$id => $row]);
+                    // Prune once per batch, not once per written row.
+                    $this->diskCache->write($cachePath, $row === [] ? [] : [$id => $row], $prune);
+                    $prune = false;
                 }
             }
         }

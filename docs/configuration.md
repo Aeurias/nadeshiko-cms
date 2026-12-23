@@ -30,6 +30,7 @@ Use a separate least-privilege user for each database in production.
 | Variable | Purpose |
 | --- | --- |
 | `DB_CMS_HOST`, `DB_CMS_PORT`, `DB_CMS_NAME`, `DB_CMS_USER`, `DB_CMS_PASS` | Connection for `wow_cms`. Production requires an explicit host and user; set the password for your database user. |
+| `DB_PERSISTENT` | Set to `1` to reuse database connections across requests instead of paying a handshake on every page. Off by default: a reused connection keeps request state, so a leftover transaction is rolled back when it is handed out again. Enable it only when your PHP-FPM workers are long-lived. |
 | `DB_ACORE_AUTH_HOST`, `DB_ACORE_AUTH_PORT`, `DB_ACORE_AUTH_NAME`, `DB_ACORE_AUTH_USER`, `DB_ACORE_AUTH_PASS` | Connection for `acore_auth`. Production requires explicit host, user and password. |
 | `DB_ACORE_CHARACTERS_HOST`, `DB_ACORE_CHARACTERS_PORT`, `DB_ACORE_CHARACTERS_NAME`, `DB_ACORE_CHARACTERS_USER`, `DB_ACORE_CHARACTERS_PASS` | Connection for `acore_characters`. Production requires explicit host, user and password. |
 | `DB_ACORE_WORLD_NAME` | World database name for the armory's item lookups. `DB_ACORE_WORLD_HOST`, `DB_ACORE_WORLD_PORT`, `DB_ACORE_WORLD_USER` and `DB_ACORE_WORLD_PASS` split it onto its own credentials; unset, they fall back to the characters connection values. |
