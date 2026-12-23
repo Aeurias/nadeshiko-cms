@@ -52,6 +52,11 @@ if (container) {
 		throw new Error("armory: WebGL unavailable");
 	}
 	viewer.start();
+	// The tab navigation re-runs this bundle after each swap; exposing
+	// the teardown lets it stop the loop and free the WebGL context.
+	(window as Window & { __armoryViewerDispose?: () => void }).__armoryViewerDispose = () => {
+		viewer.dispose();
+	};
 	let sceneFov = 0;
 	let homeQuat = viewer.backdropCamera.quaternion.clone();
 	const applyFraming = (): void => {
