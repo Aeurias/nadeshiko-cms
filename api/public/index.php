@@ -564,6 +564,12 @@ try {
         resolver: $profileResolver,
         gate: $armoryVisibilityGate,
     );
+    $playerMapHandler = new PlayerMapHandler(
+        $pageRenderer,
+        $characterRepository,
+        $onlinePlayers,
+        $siteSettings,
+    );
 
     $publicPages = new PublicPageHandlerWiring(
         $pageRenderer,

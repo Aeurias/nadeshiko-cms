@@ -40,6 +40,10 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
 
 </details>
 
+| Live Map page | Admin settings |
+| --- | --- |
+| ![Live Map page](docs/screenshots/live-map.png) | ![Admin settings](docs/screenshots/admin-settings.webp) |
+
 <details>
 <summary>Player area</summary>
 
