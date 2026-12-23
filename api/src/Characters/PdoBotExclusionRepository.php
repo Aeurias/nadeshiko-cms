@@ -86,6 +86,23 @@ final class PdoBotExclusionRepository implements BotExclusionRepositoryInterface
         return $ids;
     }
 
+    public function excludedAccountIdsBySource(string $source): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT account_id FROM bot_excluded_accounts WHERE source = ? ORDER BY account_id ASC LIMIT ?',
+        );
+        $statement->bindValue(1, $source, PDO::PARAM_STR);
+        $statement->bindValue(2, self::MAX_EXCLUDED_ROWS, PDO::PARAM_INT);
+        $statement->execute();
+
+        $ids = [];
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $ids[] = self::rowInt($row, 'account_id');
+        }
+
+        return $ids;
+    }
+
     public function addCharacter(int $guid, string $source, ?string $addedBy = null): void
     {
         $statement = $this->pdo->prepare(

@@ -85,7 +85,7 @@ docker compose -f docker-compose.prod.yml exec app php bin/seed-bot-exclusions.p
 docker compose -f docker-compose.prod.yml exec app php bin/seed-bot-exclusions.php --confirm
 ```
 
-Review the preview before confirming. Bot exclusions feed the online count, online player names, armory search and leaderboard builders.
+Review the preview before confirming. Bot exclusions feed the online count, online player names, armory search and leaderboard builders. The command prints counts as JSON (`llm_characters`, `removed_llm_accounts`, `removed_staff_rows`, `ahbot_accounts`, `operator_playerbots`). LLM identities exclude characters only; account rows previously seeded from that source, and any staff rows from any source, are removed on `--confirm`, so re-running the seed untags wrongly tagged accounts.
 
 ## Secret rotation
 

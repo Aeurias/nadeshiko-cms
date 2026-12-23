@@ -77,7 +77,6 @@ final readonly class ArmoryHandlerWiring
         return new GuildViewerHandler(
             $this->profileResolver,
             $this->characters,
-            $this->bots,
             $this->pages,
             $this->settings,
             $this->boards,
