@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace App\App\Http;
 
+use App\App\Http\Support\ArmoryVisibilityGate;
 use App\Characters\CharacterRepositoryInterface;
 use App\Settings\SiteSettingsService;
 use Psr\Http\Message\ResponseInterface;
@@ -34,8 +35,12 @@ final class StatusPageHandler
         private readonly OnlinePlayerList $players = new OnlinePlayerList(),
         private readonly ?SiteSettingsService $settings = null,
         private readonly PlayerMapMarkers $markers = new PlayerMapMarkers(),
+        ?ArmoryVisibilityGate $gate = null,
     ) {
+        $this->visibilityGate = $gate ?? new ArmoryVisibilityGate(null, $settings);
     }
+
+    private readonly ArmoryVisibilityGate $visibilityGate;
 
     public function show(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
@@ -56,7 +61,8 @@ final class StatusPageHandler
                 $data['online_summary'] = OnlinePlayerSummary::summarise($data['online_players']);
                 $data['online_limit'] = OnlinePlayerList::ONLINE_LIMIT;
                 if ($this->showStatusMap() && $data['online_players'] !== []) {
-                    $data['map'] = $this->markers->build($data['online_players']);
+                    $data['link_characters'] = $this->visibilityGate->armoryPublic();
+                    $data['map'] = $this->markers->build($data['online_players'], $data['link_characters']);
                 }
             } catch (Throwable) {
             }
@@ -72,7 +78,11 @@ final class StatusPageHandler
         }
 
         try {
-            return $this->settings->getBool('map.show_on_status', false);
+            // /status is public, so the embedded map only renders when
+            // the Live Map itself is open to everyone; a sign-in gated
+            // map stays on /map.
+            return $this->settings->getBool('map.show_on_status', false)
+                && $this->settings->getPlain('map.visibility', 'signed_in') === 'public';
         } catch (Throwable) {
             return false;
         }

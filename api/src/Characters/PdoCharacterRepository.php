@@ -12,6 +12,7 @@ namespace App\Characters;
 
 use InvalidArgumentException;
 use PDO;
+use PDOException;
 
 /**
  * PDO read access to acore_characters.characters and guild_member.
@@ -107,26 +108,47 @@ final class PdoCharacterRepository implements CharacterRepositoryInterface
 
     public function guildRoster(int $guildId): array
     {
+        try {
+            $rows = $this->guildRosterRows($guildId, true);
+        } catch (PDOException $error) {
+            // Older databases may not carry guild_rank; rank names then
+            // fall back to the numeric rank in the handler.
+            if ((int) ($error->errorInfo[1] ?? 0) !== 1146) {
+                throw $error;
+            }
+            $rows = $this->guildRosterRows($guildId, false);
+        }
+
+        $records = [];
+        foreach ($rows as $row) {
+            $records[] = self::recordFromRow($row);
+        }
+
+        return $records;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function guildRosterRows(int $guildId, bool $withRankNames): array
+    {
         $statement = $this->pdo->prepare(
             'SELECT c.guid AS guid, c.account AS account_id, c.name AS name,'
             . ' c.level AS level, c.class AS class_id, c.race AS race_id,'
             . ' c.gender AS gender, gm.guildid AS guild_id, c.online AS online,'
             . ' c.totaltime AS total_time_seconds, c.at_login AS at_login, gm.rank AS guild_rank'
+            . ($withRankNames ? ', gr.rname AS guild_rank_name' : '')
             . ' FROM guild_member gm'
             . ' JOIN characters c ON c.guid = gm.guid'
+            . ($withRankNames ? ' LEFT JOIN guild_rank gr ON gr.guildid = gm.guildid AND gr.rid = gm.rank' : '')
             . ' WHERE gm.guildid = ?'
-            . ' ORDER BY c.level DESC, c.name ASC LIMIT ?',
+            . ' ORDER BY gm.rank ASC, c.level DESC, c.name ASC LIMIT ?',
         );
         $statement->bindValue(1, $guildId, PDO::PARAM_INT);
         $statement->bindValue(2, self::GUILD_ROSTER_LIMIT, PDO::PARAM_INT);
         $statement->execute();
 
-        $records = [];
-        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $records[] = self::recordFromRow($row);
-        }
-
-        return $records;
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function searchGuildsByName(string $query, int $limit = 10): array

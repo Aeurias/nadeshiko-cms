@@ -126,6 +126,15 @@ CREATE TABLE IF NOT EXISTS acore_characters_test.guild_member (
     KEY guildid_rank_key (guildid, rank)
 ) ENGINE=InnoDB;
 
+-- Minimal guild_rank table, holding the per-guild rank names the
+-- roster page shows.
+CREATE TABLE IF NOT EXISTS acore_characters_test.guild_rank (
+    guildid int(10) unsigned NOT NULL,
+    rid tinyint(3) unsigned NOT NULL,
+    rname varchar(255) NOT NULL DEFAULT '',
+    PRIMARY KEY (guildid, rid)
+) ENGINE=InnoDB;
+
 -- SYNTHETIC FIXTURE account. The salt is the recognisable byte
 -- sequence 00 to 1f on purpose, so nobody mistakes it for copied
 -- production material. The verifier was computed with
@@ -227,3 +236,8 @@ INSERT IGNORE INTO acore_characters_test.guild_member (guildid, guid, rank)
 VALUES
     (900001, 900001, 0),
     (900001, 900002, 4);
+
+INSERT IGNORE INTO acore_characters_test.guild_rank (guildid, rid, rname)
+VALUES
+    (900001, 0, 'Guild Master'),
+    (900001, 4, 'Member');

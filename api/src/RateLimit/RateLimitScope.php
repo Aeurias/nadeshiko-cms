@@ -35,6 +35,7 @@ enum RateLimitScope: string
     case ToolRaceChange = 'tool_race_change';
     case ToolDeletedRestore = 'tool_deleted_restore';
     case ArmorySearch = 'armory_search';
+    case ArmoryView = 'armory_view';
     case PasskeyAuth = 'passkey_auth';
     case OauthIp = 'oauth_ip';
 }

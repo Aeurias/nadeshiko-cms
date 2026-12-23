@@ -82,6 +82,7 @@
                             {% set provider_name = provider_names[provider]|default(provider|capitalize) %}
                             <a class="cms-auth-oauth-button oauth-provider-link ui-button"
                                href="{{ provider == 'steam' ? '/auth/oauth/steam/start' : '/auth/oauth/' ~ provider }}"
+                               data-no-prefetch
                                aria-label="Continue with {{ provider_name }}">
                                 {{ include('auth/_provider-icon.twig', {provider: provider}) }}
                                 <span class="cms-auth-oauth__label" aria-hidden="true">{{ provider_name }}</span>

@@ -110,6 +110,9 @@ final class SettingsFormWriter
         $this->collector->toggle($writes, $values, 'pages.boards_enabled', 'pages_boards_enabled');
         $this->collector->toggle($writes, $values, 'pages.tools_enabled', 'pages_tools_enabled');
         $this->collector->toggle($writes, $values, 'pages.map_enabled', 'pages_map_enabled');
+        $this->visibility($writes, $values, 'armory_requires_login', 'armory.visibility', 'signed_in');
+        $this->visibility($writes, $values, 'guild_requires_login', 'armory.guild_visibility', 'signed_in', 'armory.visibility', 'armory_requires_login');
+        $this->visibility($writes, $values, 'map_requires_login', 'map.visibility', 'signed_in');
         $this->collector->toggle($writes, $values, 'nav.connect_link', 'nav_connect_link');
         $this->collector->toggle($writes, $values, 'nav.armory_link', 'nav_armory_link');
         $this->collector->toggle($writes, $values, 'nav.boards_link', 'nav_boards_link');
@@ -122,6 +125,33 @@ final class SettingsFormWriter
         );
         $this->collector->toggle($writes, $values, 'map.show_on_status', 'map_show_on_status');
         $this->collector->toggle($writes, $values, 'realm.show_online_count', 'realm_show_online_count');
+    }
+
+    /**
+     * Visibility is stored as 'public', 'signed_in' or 'allowlist'.
+     * Turning the switch on keeps an existing allowlist, otherwise it
+     * writes signed_in; turning it off always makes the page public.
+     *
+     * @param array<string, array{value: string, isSecret: bool}> $writes
+     * @param array<string, mixed> $values
+     */
+    private function visibility(array &$writes, array $values, string $postKey, string $settingKey, string $default, ?string $inheritKey = null, ?string $inheritPostKey = null): void
+    {
+        $required = SettingsFormValues::checkbox($values, $postKey);
+        $stored = $this->settings->getPlain($settingKey);
+        if ($inheritKey !== null && $inheritPostKey !== null && $stored === null
+            && $required === SettingsFormValues::checkbox($values, $inheritPostKey)) {
+            $writes[$settingKey] = $writes[$inheritKey] ?? ['value' => $required ? 'signed_in' : 'public', 'isSecret' => false];
+
+            return;
+        }
+
+        $current = $stored ?? $default;
+        $this->collector->plainValue(
+            $writes,
+            $settingKey,
+            $required ? ($current === 'allowlist' ? 'allowlist' : 'signed_in') : 'public',
+        );
     }
 
     /**

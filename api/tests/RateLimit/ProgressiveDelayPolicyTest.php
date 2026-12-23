@@ -154,6 +154,20 @@ final class ProgressiveDelayPolicyTest extends TestCase
         self::assertSame(0, $decision->attempts);
     }
 
+    public function testArmoryViewAllowsSixtyViewsThenDelays(): void
+    {
+        $insideWindow = $this->windowStart->modify('+30 seconds');
+
+        $free = $this->policy->decisionFor('armory_view', 60, $this->windowStart, $insideWindow);
+        self::assertTrue($free->allowed);
+        self::assertSame(0, $free->retryAfterSeconds);
+
+        $delayed = $this->policy->decisionFor('armory_view', 61, $this->windowStart, $insideWindow);
+        self::assertFalse($delayed->allowed);
+        self::assertSame(2, $delayed->retryAfterSeconds);
+        self::assertSame(60, $this->policy->windowSecondsForScope(RateLimitScope::ArmoryView->value));
+    }
+
     public function testDecisionInsideWindowUsesTheDelayTable(): void
     {
         $insideWindow = $this->windowStart->modify('+899 seconds');

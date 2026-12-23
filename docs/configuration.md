@@ -32,7 +32,10 @@ Use a separate least-privilege user for each database in production.
 | `DB_CMS_HOST`, `DB_CMS_PORT`, `DB_CMS_NAME`, `DB_CMS_USER`, `DB_CMS_PASS` | Connection for `wow_cms`. Production requires an explicit host and user; set the password for your database user. |
 | `DB_ACORE_AUTH_HOST`, `DB_ACORE_AUTH_PORT`, `DB_ACORE_AUTH_NAME`, `DB_ACORE_AUTH_USER`, `DB_ACORE_AUTH_PASS` | Connection for `acore_auth`. Production requires explicit host, user and password. |
 | `DB_ACORE_CHARACTERS_HOST`, `DB_ACORE_CHARACTERS_PORT`, `DB_ACORE_CHARACTERS_NAME`, `DB_ACORE_CHARACTERS_USER`, `DB_ACORE_CHARACTERS_PASS` | Connection for `acore_characters`. Production requires explicit host, user and password. |
-| `DB_ACORE_WORLD_NAME` | World database name used for optional item-name lookup on the characters connection. |
+| `DB_ACORE_WORLD_NAME` | World database name for the armory's item lookups. `DB_ACORE_WORLD_HOST`, `DB_ACORE_WORLD_PORT`, `DB_ACORE_WORLD_USER` and `DB_ACORE_WORLD_PASS` split it onto its own credentials; unset, they fall back to the characters connection values. |
+| `ARMORY_DBC_CACHE_DIR` | Directory for the armory DBC index cache. Defaults to a private folder under the system temp directory; point it at a persistent volume in production so deploys do not cold-start every index. |
+| `ARMORY_MODEL_BASE` | Origin of the armory 3D model data server. Defaults to `http://127.0.0.1:8090` in `local`/`dev` only; set it in production. It also feeds the content security policy. |
+| `ARMORY_REALM_NAME`, `ARMORY_REALM_ID` | Realm label and id shown on the armory pages. The id also selects which `account_access` rows hide game master characters, so it must match the realm's id. |
 | `DB_INDEXES_HOST`, `DB_INDEXES_PORT`, `DB_INDEXES_USER`, `DB_INDEXES_PASSWORD` | Shared fallback values for local development. Do not use shared credentials in production. |
 
 The `*_PASSWORD` names are accepted as fallbacks by `ConnectionFactory`.
@@ -124,14 +127,15 @@ Settings that change live behaviour:
 - Realm: `realm.name`, `realm.display_name`, `realm.game_version`, `home.tagline`, probe ports, status cache lifetime and `realm.show_online_count`.
 - Pages: `pages.connect_enabled`, `pages.announcements_enabled`, `pages.changelog_enabled`, `pages.armory_enabled`, `pages.boards_enabled`, `pages.tools_enabled` and `pages.map_enabled`.
 - Header links: `nav.connect_link`, `nav.armory_link`, `nav.boards_link`, `nav.changelog_link` and `nav.map_link`, plus `nav.order` for the link order (drag the rows in the admin form).
-- Map: `map.show_on_status` embeds the Live Map on the realm status page.
+- Map: `map.show_on_status` embeds the Live Map on the realm status page, and `map.visibility` (`signed_in` by default; set `public` to open it) decides who may open it.
 - Captcha: `turnstile.site_key`, `turnstile.secret_key` and `turnstile.expected_hostname`.
 - Mail: `mail.transport`, SMTP fields, sender fields and the test-mail action.
 - OAuth: `oauth.<provider>.*` for all eleven providers.
 - Sessions and retention: `session.idle_seconds`, `session.absolute_seconds` and `retention.security_event_days`.
 - Player tools: enable toggles and cooldowns in [Tools and SOAP](tools.md#cooldowns-and-toggles).
 - Appearance, design tokens and branding: theme, colours, wordmark text, alignment and uploaded files.
-- Armory: `armory.visibility` in the database.
+- Armory: `armory.visibility` for the character pages, and `armory.guild_visibility` for the guild roster (it falls back to `armory.visibility` when unset). Each is `public` or `signed_in`. A legacy `allowlist` value is treated as `signed_in`.
+- Game master hiding: the armory character page hides accounts with `account_access.gmlevel > 0` for the realm in `ARMORY_REALM_ID` (plus realm `-1`). Guild rosters and online lists do not filter staff, by design: a staff account in a guild is still a playable account.
 
 Stored settings with no current consumer:
 

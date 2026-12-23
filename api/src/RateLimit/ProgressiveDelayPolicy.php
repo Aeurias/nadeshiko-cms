@@ -54,12 +54,15 @@ final class ProgressiveDelayPolicy
     public const int TOOL_RACE_CHANGE_WINDOW_SECONDS = 2592000;
     public const int TOOL_DELETED_RESTORE_WINDOW_SECONDS = 86400;
     public const int ARMORY_SEARCH_WINDOW_SECONDS = 60;
+    public const int ARMORY_VIEW_WINDOW_SECONDS = 60;
     public const int PASSKEY_AUTH_WINDOW_SECONDS = 300;
     public const int OAUTH_IP_WINDOW_SECONDS = 60;
 
     public const int MAX_DELAY_SECONDS = 60;
 
     private const int AUTH_FREE_ATTEMPTS = 9;
+
+    private const int ARMORY_VIEW_FREE_ATTEMPTS = 60;
 
     /**
      * @var Closure(): DateTimeImmutable
@@ -120,6 +123,7 @@ final class ProgressiveDelayPolicy
             RateLimitScope::ToolRaceChange => self::TOOL_RACE_CHANGE_WINDOW_SECONDS,
             RateLimitScope::ToolDeletedRestore => self::TOOL_DELETED_RESTORE_WINDOW_SECONDS,
             RateLimitScope::ArmorySearch => self::ARMORY_SEARCH_WINDOW_SECONDS,
+            RateLimitScope::ArmoryView => self::ARMORY_VIEW_WINDOW_SECONDS,
             RateLimitScope::PasskeyAuth => self::PASSKEY_AUTH_WINDOW_SECONDS,
             RateLimitScope::OauthIp => self::OAUTH_IP_WINDOW_SECONDS,
         };
@@ -214,6 +218,7 @@ final class ProgressiveDelayPolicy
             RateLimitScope::LoginIp,
             RateLimitScope::LoginAccount,
             RateLimitScope::OauthIp => self::AUTH_FREE_ATTEMPTS,
+            RateLimitScope::ArmoryView => self::ARMORY_VIEW_FREE_ATTEMPTS,
             default => 2,
         };
     }

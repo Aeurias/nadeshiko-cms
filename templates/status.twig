@@ -103,7 +103,7 @@
                 <section class="cms-status__map" aria-labelledby="status-map-heading">
                     <h2 class="cms-status__map-title" id="status-map-heading">Live Map</h2>
                     <div class="cms-map__stage-area">
-                        {% include 'map/stage.twig' with { layers: map.layers } %}
+                        {% include 'map/stage.twig' with { layers: map.layers, link_characters: link_characters } %}
                     </div>
                 </section>
             {% endif %}

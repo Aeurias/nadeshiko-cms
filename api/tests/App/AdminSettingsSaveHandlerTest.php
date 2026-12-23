@@ -84,6 +84,24 @@ final class AdminSettingsSaveHandlerTest extends AdminSettingsHandlerTestCase
         self::assertSame('new-google-secret', $this->settings->getSecret('oauth.google.client_secret'));
     }
 
+    public function testSaveWritesThePageVisibilitySettings(): void
+    {
+        $this->settings->setPlain('armory.guild_visibility', 'allowlist');
+
+        $created = $this->sessionService->create(42, 'password');
+        $body = $this->validBody($created->rawCsrfToken, [
+            'armory_requires_login' => '1',
+            'guild_requires_login' => '1',
+        ]);
+
+        $response = $this->post('/admin/settings', $this->sessionCookies($created), $body);
+
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame('signed_in', $this->settings->getPlain('armory.visibility'));
+        self::assertSame('allowlist', $this->settings->getPlain('armory.guild_visibility'), 'an existing allowlist survives the switch');
+        self::assertSame('public', $this->settings->getPlain('map.visibility'), 'an unchecked switch makes the page public');
+    }
+
     public function testSaveWithBlankSecretsKeepsExistingSecrets(): void
     {
         $this->settings->setSecret('mail.smtp_password', 'keep-smtp-password');

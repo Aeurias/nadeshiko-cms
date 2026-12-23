@@ -54,6 +54,7 @@
 
                 <nav class="cms-admin-tabs" data-settings-tabs aria-label="Settings sections">
                     <a class="cms-admin-tab is-active" id="settings-tab-general" href="#settings-general">General</a>
+                    <a class="cms-admin-tab" id="settings-tab-pages" href="#settings-pages">Pages</a>
                     <a class="cms-admin-tab" id="settings-tab-design" href="#settings-design">Design</a>
                     <a class="cms-admin-tab" id="settings-tab-captcha" href="#settings-captcha">Captcha</a>
                     <a class="cms-admin-tab" id="settings-tab-mail" href="#settings-mail">Mail</a>
@@ -133,6 +134,44 @@
                             </div>
                         </div>
                     </section>
+                    <section class="cms-admin-section" aria-labelledby="settings-header-links-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-header-links-heading">Header links</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <p class="cms-admin-hint">Hide a link from the header without turning its page off. Drag a row to reorder the header links.</p>
+
+                            <input type="hidden" name="nav_order" value="{{ nav_order|default('connect,armory,boards,changelog,map') }}" data-nav-order-input>
+                            <div class="cms-nav-order" data-nav-order>
+                                {% set nav_link_rows = {
+                                    connect: { name: 'Connect', field: nav_connect_link },
+                                    armory: { name: 'Armory', field: nav_armory_link },
+                                    boards: { name: 'Leaderboards', field: nav_boards_link },
+                                    changelog: { name: 'Changelog', field: nav_changelog_link },
+                                    map: { name: 'Map', field: nav_map_link }
+                                } %}
+                                {% for key in (nav_order|default('connect,armory,boards,changelog,map'))|split(',') %}
+                                    {% set link = nav_link_rows[key] ?? null %}
+                                    {% if link %}
+                                        <label class="cms-admin-switch cms-admin-switch--draggable" for="nav_{{ key }}_link" draggable="true" data-nav-key="{{ key }}">
+                                            <span class="cms-admin-switch__grip" aria-hidden="true">⠿</span>
+                                            <span class="cms-admin-switch__text">
+                                                <span class="cms-admin-switch__label">{{ link.name }}</span>
+                                            </span>
+                                            <input class="cms-admin-switch__input" id="nav_{{ key }}_link" name="nav_{{ key }}_link" type="checkbox" value="1"{% if link.field ?? true %} checked{% endif %}>
+                                            <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                                        </label>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="cms-admin-panel" id="settings-pages" data-settings-panel>
 
                     <section class="cms-admin-section" aria-labelledby="settings-pages-heading">
                         <header class="cms-admin-section__header">
@@ -180,6 +219,32 @@
                         </div>
                     </section>
 
+                    <section class="cms-admin-section" aria-labelledby="settings-access-heading">
+                        <header class="cms-admin-section__header">
+                            <span class="cms-admin-section__icon" aria-hidden="true">
+                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9.5 12l2 2 3.5-4"/></svg>
+                            </span>
+                            <h2 class="cms-admin-section__title" id="settings-access-heading">Sign-in requirements</h2>
+                        </header>
+                        <div class="cms-admin-section__body">
+                            <p class="cms-admin-hint">A checked switch lets only signed-in visitors open that page.</p>
+
+                            {% for gate in [
+                                { key: 'armory', name: 'Armory requires sign-in', field: armory_requires_login },
+                                { key: 'guild', name: 'Guild roster requires sign-in', field: guild_requires_login },
+                                { key: 'map', name: 'Live Map requires sign-in', field: map_requires_login }
+                            ] %}
+                                <label class="cms-admin-switch" for="{{ gate.key }}_requires_login">
+                                    <span class="cms-admin-switch__text">
+                                        <span class="cms-admin-switch__label">{{ gate.name }}</span>
+                                    </span>
+                                    <input class="cms-admin-switch__input" id="{{ gate.key }}_requires_login" name="{{ gate.key }}_requires_login" type="checkbox" value="1"{% if gate.field ?? false %} checked{% endif %}>
+                                    <span class="cms-admin-switch__track" aria-hidden="true"></span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </section>
+
                     <section class="cms-admin-section" aria-labelledby="settings-home-changelog-heading">
                         <header class="cms-admin-section__header">
                             <span class="cms-admin-section__icon" aria-hidden="true">
@@ -202,42 +267,6 @@
                                     <input id="home_changelog_display_hidden" name="home_changelog_display" type="radio" value="hidden"{% if home_changelog_display|default('full') == 'hidden' %} checked{% endif %}>
                                     Hidden
                                 </label>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="cms-admin-section" aria-labelledby="settings-header-links-heading">
-                        <header class="cms-admin-section__header">
-                            <span class="cms-admin-section__icon" aria-hidden="true">
-                                <svg class="cms-admin-icon" viewBox="0 0 24 24" focusable="false"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-                            </span>
-                            <h2 class="cms-admin-section__title" id="settings-header-links-heading">Header links</h2>
-                        </header>
-                        <div class="cms-admin-section__body">
-                            <p class="cms-admin-hint">Hide a link from the header without turning its page off. Drag a row to reorder the header links.</p>
-
-                            <input type="hidden" name="nav_order" value="{{ nav_order|default('connect,armory,boards,changelog,map') }}" data-nav-order-input>
-                            <div class="cms-nav-order" data-nav-order>
-                                {% set nav_link_rows = {
-                                    connect: { name: 'Connect', field: nav_connect_link },
-                                    armory: { name: 'Armory', field: nav_armory_link },
-                                    boards: { name: 'Leaderboards', field: nav_boards_link },
-                                    changelog: { name: 'Changelog', field: nav_changelog_link },
-                                    map: { name: 'Map', field: nav_map_link }
-                                } %}
-                                {% for key in (nav_order|default('connect,armory,boards,changelog,map'))|split(',') %}
-                                    {% set link = nav_link_rows[key] ?? null %}
-                                    {% if link %}
-                                        <label class="cms-admin-switch cms-admin-switch--draggable" for="nav_{{ key }}_link" draggable="true" data-nav-key="{{ key }}">
-                                            <span class="cms-admin-switch__grip" aria-hidden="true">⠿</span>
-                                            <span class="cms-admin-switch__text">
-                                                <span class="cms-admin-switch__label">{{ link.name }}</span>
-                                            </span>
-                                            <input class="cms-admin-switch__input" id="nav_{{ key }}_link" name="nav_{{ key }}_link" type="checkbox" value="1"{% if link.field ?? true %} checked{% endif %}>
-                                            <span class="cms-admin-switch__track" aria-hidden="true"></span>
-                                        </label>
-                                    {% endif %}
-                                {% endfor %}
                             </div>
                         </div>
                     </section>

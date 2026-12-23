@@ -75,6 +75,7 @@ Pass a source path to scope a run, for example `vendor/bin/infection src/Auth/Pa
 - Keep OPcache enabled in production.
 - Use single aggregate queries for counts and checks.
 - The CMS owns `wow_cms`; never write to `acore_characters`.
+- The armory's 3D viewer needs world data in `acore_world_test`; see [Armory 3D viewer](armory-3d.md) for the import command.
 
 ## Documentation standards
 

@@ -1,0 +1,20 @@
+﻿{
+    "name": "nadeshiko-armory-viewer",
+    "private": true,
+    "description": "Bundles the armory 3D character viewer from @roboto_/wotlk-viewer-core into public/assets/js/wotlk-armory.js.",
+    "type": "module",
+    "scripts": {
+        "build": "node build.mjs",
+        "test": "node --test \"scripts/**/*.test.mjs\"",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@roboto_/wotlk-viewer-core": "1.1.2",
+        "three": "0.188.0"
+    },
+    "devDependencies": {
+        "@types/three": "0.183.1",
+        "esbuild": "0.28.2",
+        "typescript": "5.9.3"
+    }
+}

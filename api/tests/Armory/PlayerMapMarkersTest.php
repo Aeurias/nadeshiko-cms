@@ -1,0 +1,84 @@
+<?php
+
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ */
+
+declare(strict_types=1);
+
+namespace App\Tests\Armory;
+
+use App\App\Http\PlayerMapMarkers;
+use PHPUnit\Framework\TestCase;
+
+final class PlayerMapMarkersTest extends TestCase
+{
+    /**
+     * @return array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: string, map_id: int, x: float, y: float, race_icon: null, class_icon: null}
+     */
+    private static function player(int $guid, string $name, string $faction, int $mapId = 0, float $x = -360.0, float $y = 10000.0): array
+    {
+        return [
+            'guid' => $guid,
+            'name' => $name,
+            'level' => 80,
+            'class_id' => 1,
+            'class_name' => 'Warrior',
+            'race_id' => 1,
+            'race_name' => 'Human',
+            'faction' => $faction,
+            'zone_name' => 'Elwynn Forest',
+            'map_id' => $mapId,
+            'x' => $x,
+            'y' => $y,
+            'race_icon' => null,
+            'class_icon' => null,
+        ];
+    }
+
+    public function testCarriesTheGuidIntoEachMarkerPlayer(): void
+    {
+        $built = (new PlayerMapMarkers())->build([self::player(16973, 'Khair', 'alliance')]);
+
+        self::assertSame(16973, $built['layers'][0]['markers'][0]['players'][0]['guid']);
+        self::assertSame(['Khair'], $built['layers'][0]['markers'][0]['names']);
+    }
+
+    public function testClustersNearbyPlayersAndCountsBothFactions(): void
+    {
+        $built = (new PlayerMapMarkers())->build([
+            self::player(1, 'One', 'alliance', 0, -360.0, 10000.0),
+            self::player(2, 'Two', 'horde', 0, -360.0, 10050.0),
+            self::player(3, 'Three', 'alliance', 0, 0.0, 0.0),
+        ]);
+
+        $markers = $built['layers'][0]['markers'];
+        self::assertCount(2, $markers);
+        self::assertSame(['One', 'Two'], $markers[0]['names']);
+        self::assertSame(1, $markers[0]['alliance']);
+        self::assertSame(1, $markers[0]['horde']);
+        self::assertSame([1, 2], array_column($markers[0]['players'], 'guid'));
+    }
+
+    public function testListsPlayersOnInstancesSeparately(): void
+    {
+        $built = (new PlayerMapMarkers())->build([self::player(7, 'Seven', 'horde', 33)]);
+
+        self::assertSame([], $built['layers'][0]['markers']);
+        self::assertSame([['name' => 'Seven', 'zone' => 'Elwynn Forest', 'faction' => 'horde']], $built['instances']);
+    }
+
+    public function testHidesIdentityWhenArmoryIsGated(): void
+    {
+        $built = (new PlayerMapMarkers())->build([self::player(16973, 'Khair', 'alliance')], false);
+
+        $player = $built['layers'][0]['markers'][0]['players'][0];
+        self::assertSame(0, $player['guid']);
+        self::assertSame('Human Warrior', $player['name']);
+        self::assertSame(0, $player['level']);
+        self::assertSame('', $player['zone']);
+        self::assertSame(['Human Warrior'], $built['layers'][0]['markers'][0]['names']);
+    }
+}
