@@ -34,7 +34,9 @@ use UnexpectedValueException;
  * their characters: a mislabelled identity must not hide the
  * operator from boards, the armory or the online count. That
  * check needs the auth connection, so it only runs when one is
- * injected.
+ * injected. Rows a source already seeded for a staff account are
+ * removed on apply(), from every source, so promoting an account
+ * to staff untags it on the next run.
  *
  * preview() collects the ids and returns counts only, so an
  * operator can check a run before writing anything. apply()
@@ -59,30 +61,16 @@ final class BotBootstrapService
     }
 
     /**
-     * Bot character guids and their owning accounts.
+     * Bot character guids from the LLM identity table.
      *
-     * The join uses characters.guid, the primary key, so the
-     * database can resolve each bot character with a key lookup.
-     *
-     * @return array{characters: list<int>, accounts: list<int>}
+     * @return list<int>
      */
     public function collectFromLlmIdentities(): array
     {
-        $characters = $this->selectPositiveInts(
+        return $this->selectPositiveInts(
             'SELECT bot_guid AS bot_guid FROM llm_bot_identities',
             'bot_guid',
         );
-        $accounts = $this->selectPositiveInts(
-            'SELECT DISTINCT c.account AS account'
-            . ' FROM characters c'
-            . ' JOIN llm_bot_identities l ON l.bot_guid = c.guid',
-            'account',
-        );
-
-        return [
-            'characters' => $characters,
-            'accounts' => $accounts,
-        ];
     }
 
     /**
@@ -121,10 +109,8 @@ final class BotBootstrapService
      */
     private function collectLlmCharactersExcludingStaff(): array
     {
-        $llm = $this->collectFromLlmIdentities();
-
         return $this->staffGuard()->filter([
-            'characters' => $llm['characters'],
+            'characters' => $this->collectFromLlmIdentities(),
             'accounts' => [],
         ])['characters'];
     }
@@ -152,9 +138,10 @@ final class BotBootstrapService
     /**
      * Counts only, so a dry run reveals nothing about the ids.
      * `removed_llm_accounts` is how many account rows seeded from
-     * LLM identities an apply() would remove.
+     * LLM identities an apply() would remove, and
+     * `removed_staff_rows` the same for staff rows from any source.
      *
-     * @return array{llm_characters: int, removed_llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
+     * @return array{llm_characters: int, removed_llm_accounts: int, removed_staff_rows: int, ahbot_accounts: int, operator_playerbots: int}
      */
     public function preview(?string $playerbotsCsvPath = null): array
     {
@@ -164,20 +151,21 @@ final class BotBootstrapService
             ? []
             : $this->excludingStaffAccounts($this->collectPlayerbotIdsFromFile($playerbotsCsvPath));
         $removedLlmAccounts = count($this->exclusions->excludedAccountIdsBySource(self::SOURCE_LLM_IDENTITIES));
+        $removedStaffRows = $this->staffRowsInLists();
 
-        return self::countsFor($llmCharacters, $removedLlmAccounts, $ahbotAccounts, $operatorPlayerbots);
+        return self::countsFor($llmCharacters, $removedLlmAccounts, $removedStaffRows, $ahbotAccounts, $operatorPlayerbots);
     }
 
     /**
-     * Write every collected id to the exclusion lists. Account rows
-     * previously seeded from LLM identities are removed first, so
-     * a re-run untags accounts that source wrongly tagged; an
-     * account still listed by an account-level source is written
-     * back below. Repository adds are idempotent, so a repeat run
-     * updates the source and added_by columns instead of
-     * duplicating rows.
+     * Write every collected id to the exclusion lists. Staff rows
+     * are retired first, then account rows previously seeded from
+     * LLM identities, so a re-run untags accounts either source
+     * wrongly tagged; an account still listed by an account-level
+     * source is written back below. Repository adds are idempotent,
+     * so a repeat run updates the source and added_by columns
+     * instead of duplicating rows.
      *
-     * @return array{llm_characters: int, removed_llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
+     * @return array{llm_characters: int, removed_llm_accounts: int, removed_staff_rows: int, ahbot_accounts: int, operator_playerbots: int}
      */
     public function apply(?string $playerbotsCsvPath, ?string $addedBy): array
     {
@@ -188,6 +176,14 @@ final class BotBootstrapService
         $operatorPlayerbots = $playerbotsCsvPath === null
             ? []
             : $this->excludingStaffAccounts($this->collectPlayerbotIdsFromFile($playerbotsCsvPath));
+
+        $removedStaffRows = $this->staffRowsInLists();
+        foreach ($this->staffGuard()->staffAccountIds() as $accountId) {
+            $this->exclusions->removeAccount($accountId);
+        }
+        foreach ($this->staffGuard()->staffCharacterGuids() as $guid) {
+            $this->exclusions->removeCharacter($guid);
+        }
 
         foreach ($llmCharacters as $guid) {
             $this->exclusions->addCharacter($guid, self::SOURCE_LLM_IDENTITIES, $addedBy);
@@ -207,7 +203,19 @@ final class BotBootstrapService
             $this->exclusions->addAccount($accountId, self::SOURCE_OPERATOR_PLAYERBOTS, $addedBy);
         }
 
-        return self::countsFor($llmCharacters, $removedLlmAccounts, $ahbotAccounts, $operatorPlayerbots);
+        return self::countsFor($llmCharacters, $removedLlmAccounts, $removedStaffRows, $ahbotAccounts, $operatorPlayerbots);
+    }
+
+    /**
+     * Staff account and character rows currently on the exclusion
+     * lists, from any source.
+     */
+    private function staffRowsInLists(): int
+    {
+        $guard = $this->staffGuard();
+
+        return count(array_intersect($guard->staffAccountIds(), $this->exclusions->excludedAccountIds()))
+            + count(array_intersect($guard->staffCharacterGuids(), $this->exclusions->excludedCharacterGuids()));
     }
 
     /**
@@ -215,17 +223,19 @@ final class BotBootstrapService
      * @param list<int> $ahbotAccounts
      * @param list<int> $operatorPlayerbots
      *
-     * @return array{llm_characters: int, removed_llm_accounts: int, ahbot_accounts: int, operator_playerbots: int}
+     * @return array{llm_characters: int, removed_llm_accounts: int, removed_staff_rows: int, ahbot_accounts: int, operator_playerbots: int}
      */
     private static function countsFor(
         array $llmCharacters,
         int $removedLlmAccounts,
+        int $removedStaffRows,
         array $ahbotAccounts,
         array $operatorPlayerbots,
     ): array {
         return [
             'llm_characters' => count($llmCharacters),
             'removed_llm_accounts' => $removedLlmAccounts,
+            'removed_staff_rows' => $removedStaffRows,
             'ahbot_accounts' => count($ahbotAccounts),
             'operator_playerbots' => count($operatorPlayerbots),
         ];

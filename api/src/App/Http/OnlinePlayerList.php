@@ -16,13 +16,13 @@ use App\Characters\CharacterRecord;
 /**
  * Maps online characters to the rows the public pages render.
  *
- * Excluded bot accounts and characters never appear: the same
- * operator lists the online count respects, applied here so the
- * names list matches the count. Each row carries the character
- * identity plus the bundled class and race icon URLs, or null when
- * the art is missing. The race icon clamps unknown genders to the
- * neutral art and falls back to it when the gendered file is
- * absent.
+ * Excluded bot accounts and characters are filtered out by
+ * default, matching the online count, except when a caller passes
+ * $filterBots: false (guild rosters list everyone). Each row
+ * carries the character identity plus the bundled class and race
+ * icon URLs, or null when the art is missing. The race icon
+ * clamps unknown genders to the neutral art and falls back to it
+ * when the gendered file is absent.
  */
 final class OnlinePlayerList
 {
@@ -53,6 +53,7 @@ final class OnlinePlayerList
 
     /**
      * @param list<CharacterRecord> $records
+     * @param bool                  $filterBots false lists every row (guild rosters)
      *
      * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string}>
      */

@@ -14,10 +14,11 @@ namespace App\Characters;
  * Operator-maintained bot exclusion lists in wow_cms.
  *
  * Implementations must use prepared statements. The lists are
- * populated by operators (seeded later from llm_bot_identities,
- * _ahbot_accts and the operator-confirmed playerbot account list);
- * heuristic signals from the spike must never be encoded as runtime
- * rules in this interface. Enforcement reads these lists only.
+ * populated by operators (characters seeded from
+ * llm_bot_identities; accounts from _ahbot_accts and the
+ * operator-confirmed playerbot account list); heuristic signals
+ * from the spike must never be encoded as runtime rules in this
+ * interface. Enforcement reads these lists only.
  */
 interface BotExclusionRepositoryInterface
 {
@@ -49,8 +50,9 @@ interface BotExclusionRepositoryInterface
 
     /**
      * Excluded account ids that were seeded from one source,
-     * ordered by account id. Used to retire rows a source no
-     * longer contributes.
+     * ordered by account id, with the same hard row cap as the
+     * other list methods. Used to retire rows a source no longer
+     * contributes.
      *
      * @return list<int>
      */
