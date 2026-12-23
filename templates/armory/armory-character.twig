@@ -12,9 +12,9 @@
 
 {% block head_extra %}
     <link rel="stylesheet" href="/assets/css/armory-house.css">
-    <script src="/assets/js/armory-icons.js" defer></script>
-    <script src="/assets/js/armory-tooltips.js" defer></script>
-    <script src="/assets/js/armory-tabs.js" defer></script>
+    <script src="/assets/js/armory-icons.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/armory-tooltips.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/armory-tabs.js?v={{ asset_version }}" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -111,7 +111,7 @@
                 {% endfor %}
             </section>
         {% endif %}
-        <script src="/assets/js/armory-stats.js" defer></script>
+        <script src="/assets/js/armory-stats.js?v={{ asset_version }}" defer></script>
         {% if viewer %}
             <script src="{{ viewer.script }}" defer></script>
         {% endif %}

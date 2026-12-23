@@ -62,9 +62,15 @@
         });
     });
 
-    window.addEventListener('resize', () => {
+    // The page navigation re-runs this script after each swap; keep one
+    // resize listener instead of stacking them.
+    if (window.__armoryTooltipResize) {
+        window.removeEventListener('resize', window.__armoryTooltipResize);
+    }
+    window.__armoryTooltipResize = () => {
         if (active !== null) {
             place(active);
         }
-    });
+    };
+    window.addEventListener('resize', window.__armoryTooltipResize);
 })();

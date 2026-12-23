@@ -56,7 +56,7 @@ final class PlayerMapHandler
             'layers' => [],
             'instances' => [],
             'online_total' => 0,
-            'link_characters' => $this->visibilityGate->armoryPublic(),
+            'link_characters' => $this->visibilityGate->canViewArmory($request),
         ];
 
         if ($this->characters !== null && $this->showOnlinePlayers()) {

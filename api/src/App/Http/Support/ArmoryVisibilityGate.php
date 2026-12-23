@@ -70,6 +70,16 @@ final class ArmoryVisibilityGate
         return $this->setting('map.visibility') === 'public';
     }
 
+    /**
+     * The Cache-Control value for an armory page: briefly cacheable
+     * while public so a hover prefetch is reused; never stored when
+     * gated.
+     */
+    public function cacheControl(): string
+    {
+        return $this->armoryPublic() ? 'private, max-age=60' : 'private, no-store';
+    }
+
     private function signedIn(ServerRequestInterface $request): bool
     {
         return $this->resolver?->resolve($request) !== null;

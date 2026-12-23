@@ -61,7 +61,7 @@ final class ArmoryCharacterHandlerTest extends TestCase
         $this->characters->exec(
             'CREATE TABLE characters (guid INTEGER PRIMARY KEY, account INTEGER, name TEXT, race INTEGER, class INTEGER,'
             . ' gender INTEGER, level INTEGER, skin INTEGER, face INTEGER, hairStyle INTEGER, hairColor INTEGER,'
-            . ' facialStyle INTEGER, playerFlags INTEGER, online INTEGER, deleteInfos_Account INTEGER)',
+            . ' facialStyle INTEGER, playerFlags INTEGER, online INTEGER, totaltime INTEGER, deleteInfos_Account INTEGER)',
         );
         $this->characters->exec('CREATE TABLE guild_member (guid INTEGER, guildid INTEGER, rank INTEGER)');
         $this->characters->exec('CREATE TABLE guild (guildid INTEGER PRIMARY KEY, name TEXT)');
@@ -69,7 +69,7 @@ final class ArmoryCharacterHandlerTest extends TestCase
         $this->characters->exec('CREATE TABLE item_instance (guid INTEGER, itemEntry INTEGER, flags INTEGER, enchantments TEXT, randomPropertyId INTEGER)');
         $this->characters->exec('CREATE TABLE character_inventory (guid INTEGER, bag INTEGER, slot INTEGER, item INTEGER)');
         $this->characters->exec(
-            "INSERT INTO characters VALUES (2139, 7, 'Hjuluihags', 3, 4, 0, 80, 4, 1, 2, 3, 0, 0, 1, NULL)",
+            "INSERT INTO characters VALUES (2139, 7, 'Hjuluihags', 3, 4, 0, 80, 4, 1, 2, 3, 0, 0, 1, 90061, NULL)",
         );
         $this->characters->exec("INSERT INTO guild VALUES (21, 'Yuru Camp')");
         $this->characters->exec('INSERT INTO guild_member VALUES (2139, 21, 0)');
@@ -108,7 +108,7 @@ final class ArmoryCharacterHandlerTest extends TestCase
         $this->characters->exec('CREATE TABLE character_achievement (guid INTEGER, achievement INTEGER, date INTEGER)');
         $this->characters->exec('CREATE TABLE character_glyphs (guid INTEGER, talentGroup INTEGER, glyph1 INTEGER, glyph2 INTEGER, glyph3 INTEGER, glyph4 INTEGER, glyph5 INTEGER, glyph6 INTEGER)');
         $this->characters->exec(
-            "INSERT INTO characters VALUES (2140, 8, 'Deleted', 1, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 1700000000)",
+            "INSERT INTO characters VALUES (2140, 8, 'Deleted', 1, 1, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 1700000000)",
         );
         file_put_contents($this->dbcDir . '/SpellIcon_3.3.5_12340.csv', "ID,TextureFilename\n10,Interface\\Icons\\Ability_Rogue_SinisterStrike\n");
         file_put_contents($this->dbcDir . '/TalentTab_3.3.5_12340.csv', "ID,Name_lang[0],SpellIconID,ClassMask\n1,Assassination,10,8\n");

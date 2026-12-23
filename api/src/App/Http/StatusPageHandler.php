@@ -82,7 +82,7 @@ final class StatusPageHandler
             // the Live Map itself is open to everyone; a sign-in gated
             // map stays on /map.
             return $this->settings->getBool('map.show_on_status', false)
-                && $this->settings->getPlain('map.visibility', 'public') === 'public';
+                && $this->settings->getPlain('map.visibility', 'signed_in') === 'public';
         } catch (Throwable) {
             return false;
         }

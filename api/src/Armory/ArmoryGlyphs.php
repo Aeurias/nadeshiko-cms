@@ -52,7 +52,9 @@ final class ArmoryGlyphs
                 if ($spellId > 0) {
                     $needed[$spellId] = true;
                     $glyphs[$talentGroup][] = $spellId;
-                    $kinds[$spellId] = $glyph['slot'] < 3 ? 'Major' : 'Minor';
+                    // Slots 1, 4 and 6 (0-based 0, 3, 5) are the major
+                    // sockets in 3.3.5; the client unlocks them by level.
+                    $kinds[$spellId] = in_array($glyph['slot'], [0, 3, 5], true) ? 'Major' : 'Minor';
                 }
             }
         }

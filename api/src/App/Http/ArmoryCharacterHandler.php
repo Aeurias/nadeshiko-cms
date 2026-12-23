@@ -22,6 +22,7 @@ use App\Armory\ArmoryTalents;
 use App\Characters\BotExclusionService;
 use App\RateLimit\RateLimitScope;
 use App\Settings\SiteSettingsService;
+use PDOException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -53,7 +54,7 @@ final class ArmoryCharacterHandler
     public function character(ServerRequestInterface $request, ResponseInterface $response, int $guid): ResponseInterface
     {
         if (!$this->isVisible($request)) {
-            $response = $response->withHeader('Cache-Control', 'private, no-store');
+            $response = $response->withHeader('Cache-Control', $this->visibilityGate->cacheControl());
 
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
         }
@@ -67,15 +68,15 @@ final class ArmoryCharacterHandler
             return HttpSupport::jsonResponse($response, 404, ['error' => 'character_not_found']);
         }
 
-        $response = $response->withHeader('Cache-Control', 'private, no-store');
+        $response = $response->withHeader('Cache-Control', $this->visibilityGate->cacheControl());
 
         $equipmentRows = [];
         $equipmentUnavailable = false;
         try {
             $equipmentRows = $this->queries->equipment($guid);
-        } catch (\Throwable $error) {
+        } catch (PDOException $error) {
             $equipmentUnavailable = true;
-            error_log('nadeshiko-cms: armory equipment unavailable: ' . $error::class);
+            error_log('nadeshiko-cms: armory equipment unavailable: ' . $error->getMessage());
         }
         $icons = $this->iconMap(array_column($equipmentRows, 'displayInfoId'));
 
@@ -135,7 +136,7 @@ final class ArmoryCharacterHandler
 
     public function talents(ServerRequestInterface $request, ResponseInterface $response, int $guid): ResponseInterface
     {
-        $response = $response->withHeader('Cache-Control', 'private, no-store');
+        $response = $response->withHeader('Cache-Control', $this->visibilityGate->cacheControl());
         if (!$this->isVisible($request)) {
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
         }
@@ -165,7 +166,7 @@ final class ArmoryCharacterHandler
 
     public function achievements(ServerRequestInterface $request, ResponseInterface $response, int $guid): ResponseInterface
     {
-        $response = $response->withHeader('Cache-Control', 'private, no-store');
+        $response = $response->withHeader('Cache-Control', $this->visibilityGate->cacheControl());
         if (!$this->isVisible($request)) {
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
         }
@@ -229,12 +230,28 @@ final class ArmoryCharacterHandler
             'class' => RaceClassNames::className((int) $character['class']),
             'level' => (int) $character['level'],
             'online' => (int) $character['online'] === 1,
+            'timePlayed' => self::timePlayed((int) ($character['totaltime'] ?? 0)),
             'guildLinkable' => $this->visibilityGate->guildPublic(),
             'guild' => $character['guild'],
             'guildId' => isset($character['guildId']) ? (int) $character['guildId'] : null,
             'assetBase' => $this->armory->assetBase,
             'iconBase' => $this->armory->iconBase,
         ];
+    }
+
+    /**
+     * Seconds played as 'N days N hours' (or 'N hours N minutes'),
+     * matching how the old character page showed it.
+     */
+    private static function timePlayed(int $seconds): string
+    {
+        $days = intdiv($seconds, 86400);
+        $hours = intdiv($seconds % 86400, 3600);
+        if ($days > 0) {
+            return $days . ' days ' . $hours . ' hours';
+        }
+
+        return $hours . ' hours ' . intdiv($seconds % 3600, 60) . ' minutes';
     }
 
     /**

@@ -67,7 +67,7 @@ final class SettingsFormReader
             'pages_map_enabled' => $this->settings->getBool('pages.map_enabled', true),
             'armory_requires_login' => $this->settings->getPlain('armory.visibility', 'signed_in') !== 'public',
             'guild_requires_login' => $this->settings->armoryGuildVisibility() !== 'public',
-            'map_requires_login' => $this->settings->getPlain('map.visibility', 'public') !== 'public',
+            'map_requires_login' => $this->settings->getPlain('map.visibility', 'signed_in') !== 'public',
             'nav_connect_link' => $this->settings->getBool('nav.connect_link', true),
             'nav_armory_link' => $this->settings->getBool('nav.armory_link', true),
             'nav_boards_link' => $this->settings->getBool('nav.boards_link', true),

@@ -127,7 +127,7 @@ Settings that change live behaviour:
 - Realm: `realm.name`, `realm.display_name`, `realm.game_version`, `home.tagline`, probe ports, status cache lifetime and `realm.show_online_count`.
 - Pages: `pages.connect_enabled`, `pages.announcements_enabled`, `pages.changelog_enabled`, `pages.armory_enabled`, `pages.boards_enabled`, `pages.tools_enabled` and `pages.map_enabled`.
 - Header links: `nav.connect_link`, `nav.armory_link`, `nav.boards_link`, `nav.changelog_link` and `nav.map_link`, plus `nav.order` for the link order (drag the rows in the admin form).
-- Map: `map.show_on_status` embeds the Live Map on the realm status page, and `map.visibility` (`public` by default, or `signed_in`) decides who may open it.
+- Map: `map.show_on_status` embeds the Live Map on the realm status page, and `map.visibility` (`signed_in` by default; set `public` to open it) decides who may open it.
 - Captcha: `turnstile.site_key`, `turnstile.secret_key` and `turnstile.expected_hostname`.
 - Mail: `mail.transport`, SMTP fields, sender fields and the test-mail action.
 - OAuth: `oauth.<provider>.*` for all eleven providers.
@@ -135,6 +135,7 @@ Settings that change live behaviour:
 - Player tools: enable toggles and cooldowns in [Tools and SOAP](tools.md#cooldowns-and-toggles).
 - Appearance, design tokens and branding: theme, colours, wordmark text, alignment and uploaded files.
 - Armory: `armory.visibility` for the character pages, and `armory.guild_visibility` for the guild roster (it falls back to `armory.visibility` when unset). Each is `public` or `signed_in`. A legacy `allowlist` value is treated as `signed_in`.
+- Game master hiding: the armory character page hides accounts with `account_access.gmlevel > 0` for the realm in `ARMORY_REALM_ID` (plus realm `-1`). Guild rosters and online lists do not filter staff, by design: a staff account in a guild is still a playable account.
 
 Stored settings with no current consumer:
 

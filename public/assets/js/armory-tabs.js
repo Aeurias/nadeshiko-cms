@@ -9,7 +9,17 @@
  * back to a normal navigation.
  */
 (() => {
+    // The page scripts re-run after each swap; keep one instance.
+    if (window.__armoryTabsInit === true) {
+        return;
+    }
+    window.__armoryTabsInit = true;
     const prefetched = new Map();
+    // Parks the 3D viewer's container while another tab is shown.
+    const modelHolder = document.createElement('div');
+    modelHolder.hidden = true;
+    document.body.append(modelHolder);
+    window.addEventListener('pagehide', () => window.__armoryViewerDispose?.());
 
     const fetchPage = (url) =>
         fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } }).then((response) => {
@@ -27,6 +37,9 @@
             });
             prefetched.set(url, promise);
         }
+        // Warm the page's scripts, styles and icons too, so the swap
+        // does not have to fetch them.
+        promise.then(() => window.__armoryWarm?.(url)).catch(() => {});
         return prefetched.get(url);
     };
 
@@ -64,13 +77,25 @@
         // Capture before replaceWith moves the node out of the parsed
         // document; afterwards it can no longer be queried there.
         const scriptSrcs = [...next.querySelectorAll('script[src]')].map((script) => script.getAttribute('src'));
+        // Keep the live 3D viewer across swaps: park its container, put
+        // it back when the next page has one, and skip re-loading the
+        // viewer bundle then. One WebGL context, no reload, instant 3D.
+        const targetModel = next.querySelector('#model');
+        const keptModel = current.querySelector('#model') ?? modelHolder.querySelector('#model');
+        if (keptModel !== null) {
+            modelHolder.append(keptModel);
+        }
+        const reuseViewer = targetModel !== null && keptModel !== null;
+        if (reuseViewer) {
+            targetModel.replaceWith(keptModel);
+        }
         current.replaceWith(next);
         document.title = doc.title;
         if (push) {
             history.pushState({}, '', url);
         }
         window.scrollTo(0, 0);
-        initPageScripts(scriptSrcs);
+        initPageScripts(reuseViewer ? scriptSrcs.filter((src) => !src.includes('wotlk-armory.js')) : scriptSrcs);
     };
 
     const navigate = async (url, push) => {

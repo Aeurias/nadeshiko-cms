@@ -39,7 +39,7 @@ final class PdoArmoryCharacterRepository implements ArmoryCharacterRepositoryInt
 
         $statement = $this->armory->characters->prepare(
             'SELECT `characters`.`guid`, `characters`.`name`, `characters`.`account`, `race`, `class`, `gender`, `level`,'
-            . ' `skin`, `face`, `hairStyle`, `hairColor`, `facialStyle`, `playerFlags`, `online`, `guild`.`name` AS `guild`, `guild_member`.`guildid` AS `guildId`'
+            . ' `skin`, `face`, `hairStyle`, `hairColor`, `facialStyle`, `playerFlags`, `online`, `totaltime`, `guild`.`name` AS `guild`, `guild_member`.`guildid` AS `guildId`'
             . ' FROM `characters`'
             . ' LEFT JOIN `guild_member` ON `guild_member`.`guid` = `characters`.`guid`'
             . ' LEFT JOIN `guild` ON `guild`.`guildid` = `guild_member`.`guildid`'

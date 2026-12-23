@@ -228,11 +228,11 @@ final class ArmoryTalentsTest extends TestCase
         self::assertSame([
             [
                 ['id' => 500, 'name' => 'Glyph of Sinister Strike', 'icon' => 'ability_rogue_sinisterstrike', 'kind' => 'Major'],
-                ['id' => 501, 'name' => 'Glyph of Evasion', 'icon' => 'spell_shadow_shadowform', 'kind' => 'Major'],
+                ['id' => 501, 'name' => 'Glyph of Evasion', 'icon' => 'spell_shadow_shadowform', 'kind' => 'Minor'],
             ],
             [
                 ['id' => 502, 'name' => 'Spell #502', 'icon' => '', 'kind' => 'Major'],
-                ['id' => 503, 'name' => 'Glyph of Nothing', 'icon' => '', 'kind' => 'Major'],
+                ['id' => 503, 'name' => 'Glyph of Nothing', 'icon' => '', 'kind' => 'Minor'],
             ],
         ], $this->glyphs->glyphSpells(2139));
     }

@@ -57,6 +57,7 @@ COPY api/src /app/src
 COPY api/public /app/public
 COPY api/bin /app/bin
 COPY api/database /app/database
+COPY api/resources /app/resources
 COPY templates /app/templates
 COPY public/assets /app/public/assets
 COPY --from=vendor /app/vendor /app/vendor

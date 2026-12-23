@@ -7,6 +7,7 @@
     <title>{% block title %}{{ brand_name|default('Your Branding') }}{% endblock %}</title>
     {# Applies the saved appearance before first paint, so no flash. #}
     <script src="/assets/js/theme.js"></script>
+    <script src="/assets/js/armory-prefetch.js?v={{ asset_version }}" defer></script>
     {# Asset paths assume public/assets/ is served at /assets/. Owner to confirm the final URL prefix with the api routing. #}
     <link rel="preload" href="/assets/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/cinzel-400.woff2" as="font" type="font/woff2" crossorigin>

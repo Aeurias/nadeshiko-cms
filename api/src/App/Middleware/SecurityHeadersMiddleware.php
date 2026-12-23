@@ -25,7 +25,7 @@ final class SecurityHeadersMiddleware implements MiddlewareInterface
         $connectSrc = "connect-src 'self'";
         // The 3D viewer talks to the model data server: allow its
         // configured origin (see ArmoryViewerConfig).
-        $modelOrigin = ArmoryViewerConfig::base();
+        $modelOrigin = ArmoryViewerConfig::origin();
         if ($modelOrigin !== '') {
             $connectSrc .= ' ' . $modelOrigin;
         }

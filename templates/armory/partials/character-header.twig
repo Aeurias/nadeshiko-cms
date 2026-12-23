@@ -26,5 +26,8 @@
         <span class="cms-armory__level">Level {{ level }}</span>
         <span>{{ race }}</span>
         <span>{{ class }}</span>
+        {% if timePlayed is not empty %}
+            <span class="cms-armory__time-played">&middot; {{ timePlayed }} played</span>
+        {% endif %}
     </p>
 </div>
