@@ -53,10 +53,10 @@ final class ArmoryDbc
     public function rowsById(string $file, array $fields, array $ids, string $idField = 'id'): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 0)));
+        sort($ids);
         if ($ids === []) {
             return [];
         }
-        sort($ids);
         $key = $file . '|subset|' . implode(',', $fields) . '|' . $idField . '|' . implode(',', $ids);
         if (isset($this->indexes[$key])) {
             return $this->indexes[$key];
@@ -72,57 +72,98 @@ final class ArmoryDbc
         $index = [];
         $missing = [];
         foreach ($ids as $id) {
-            $cachePath = $this->diskCache->path($csvPath, $rowKey . $id);
-            $stored = $cachePath === null ? null : $this->diskCache->read($cachePath);
-            if ($stored === null) {
+            $cached = $this->cachedRow($csvPath, $rowKey, $id);
+            if ($cached['miss']) {
                 $missing[] = $id;
-                continue;
-            }
-            if ($stored === []) {
-                continue;
-            }
-            if (isset($stored[$id])) {
-                $index[$id] = $stored[$id];
-            } else {
-                $missing[] = $id;
+            } elseif ($cached['row'] !== null) {
+                $index[$id] = $cached['row'];
             }
         }
 
         if ($missing !== []) {
-            if (!in_array($idField, $this->header($file), true)) {
-                throw new RuntimeException(sprintf('Armory data file %s is missing the %s column.', $file, $idField));
-            }
-
-            $wanted = array_fill_keys($missing, true);
-            $found = [];
-            foreach ($this->findAll(
-                $file,
-                $requested,
-                static fn (array $row): bool => isset($wanted[(int) ($row[$idField] ?? 0)]),
-            ) as $row) {
-                $id = (int) $row[$idField];
-                if ($requested !== $fields) {
-                    unset($row[$idField]);
-                }
-                $found[$id] = $row;
-            }
-
-            $prune = true;
-            foreach ($missing as $id) {
-                $row = $found[$id] ?? [];
-                if ($row !== []) {
-                    $index[$id] = $row;
-                }
-                $cachePath = $this->diskCache->path($csvPath, $rowKey . $id);
-                if ($cachePath !== null) {
-                    // Prune once per batch, not once per written row.
-                    $this->diskCache->write($cachePath, $row === [] ? [] : [$id => $row], $prune);
-                    $prune = false;
-                }
-            }
+            $found = $this->scanMissingRows($file, $requested, $fields, $idField, $missing);
+            $index = $this->storeMissingRows($missing, $found, $index, $csvPath, $rowKey);
         }
 
         return $this->indexes[$key] = $index;
+    }
+
+    /**
+     * One cached row: a miss means the CSV must be scanned, a null
+     * row with miss=false is a cached negative (the id is absent).
+     * @return array{miss: bool, row: ?array<string, int|string>}
+     */
+    private function cachedRow(string $csvPath, string $rowKey, int $id): array
+    {
+        $cachePath = $this->diskCache->path($csvPath, $rowKey . $id);
+        $stored = $cachePath === null ? null : $this->diskCache->read($cachePath);
+        if ($stored === null) {
+            return ['miss' => true, 'row' => null];
+        }
+        if ($stored === []) {
+            return ['miss' => false, 'row' => null];
+        }
+
+        return isset($stored[$id])
+            ? ['miss' => false, 'row' => $stored[$id]]
+            : ['miss' => true, 'row' => null];
+    }
+
+    /**
+     * Scan the CSV once for every missing id, stripping the id
+     * column when the caller did not ask for it.
+     * @param list<string> $requested
+     * @param list<string> $fields
+     * @param list<int>    $missing
+     * @return array<int, array<string, int|string>>
+     */
+    private function scanMissingRows(string $file, array $requested, array $fields, string $idField, array $missing): array
+    {
+        if (!in_array($idField, $this->header($file), true)) {
+            throw new RuntimeException(sprintf('Armory data file %s is missing the %s column.', $file, $idField));
+        }
+
+        $wanted = array_fill_keys($missing, true);
+        $found = [];
+        foreach ($this->findAll(
+            $file,
+            $requested,
+            static fn (array $row): bool => isset($wanted[(int) ($row[$idField] ?? 0)]),
+        ) as $row) {
+            $id = (int) $row[$idField];
+            if ($requested !== $fields) {
+                unset($row[$idField]);
+            }
+            $found[$id] = $row;
+        }
+
+        return $found;
+    }
+
+    /**
+     * Cache every scanned row (absent ids as negative entries) and
+     * merge the found rows into the index. Pruning runs once.
+     * @param list<int>                               $missing
+     * @param array<int, array<string, int|string>> $found
+     * @param array<int, array<string, int|string>> $index
+     * @return array<int, array<string, int|string>>
+     */
+    private function storeMissingRows(array $missing, array $found, array $index, string $csvPath, string $rowKey): array
+    {
+        $prune = true;
+        foreach ($missing as $id) {
+            $row = $found[$id] ?? [];
+            if ($row !== []) {
+                $index[$id] = $row;
+            }
+            $cachePath = $this->diskCache->path($csvPath, $rowKey . $id);
+            if ($cachePath !== null) {
+                $this->diskCache->write($cachePath, $row === [] ? [] : [$id => $row], $prune);
+                $prune = false;
+            }
+        }
+
+        return $index;
     }
 
     /**
