@@ -23,6 +23,8 @@ final class ArmoryDbcCache
 {
     private const int CACHE_LIFETIME = 604800;
 
+    private const int MAX_ENTRIES = 10000;
+
     private const string CACHE_DIRECTORY = 'nadeshiko-armory-cache';
 
     /** Bump when the stored row shape changes; old entries then miss. */
@@ -30,6 +32,7 @@ final class ArmoryDbcCache
 
     public function __construct(
         private readonly ?string $cacheDirectory = null,
+        private readonly int $maxEntries = self::MAX_ENTRIES,
     ) {
     }
 
@@ -65,25 +68,22 @@ final class ArmoryDbcCache
 
         $contents = @file_get_contents($cachePath);
         $stored = $contents === false ? false : @unserialize($contents, ['allowed_classes' => false]);
+        if (!self::isRowIndex($stored)) {
+            return null;
+        }
 
-        return self::isRowIndex($stored) ? $stored : null;
+        // Refresh the modification time so eviction keeps recently
+        // used rows instead of the most recently written ones.
+        @touch($cachePath);
+
+        return $stored;
     }
 
     /**
      * @param array<int, array<string, int|string>> $index
      */
-    public function write(string $cachePath, array $index): void
+    public function write(string $cachePath, array $index, bool $prune = true): void
     {
-        $entries = glob(dirname($cachePath) . DIRECTORY_SEPARATOR . '*.ser');
-        $temporary = glob(dirname($cachePath) . DIRECTORY_SEPARATOR . '*.tmp-*');
-        $expiry = time() - self::CACHE_LIFETIME;
-        foreach ([...(is_array($entries) ? $entries : []), ...(is_array($temporary) ? $temporary : [])] as $file) {
-            $mtime = @filemtime($file);
-            if ($mtime !== false && $mtime < $expiry) {
-                @unlink($file);
-            }
-        }
-
         $temporary = $cachePath . '.tmp-' . getmypid() . '-' . bin2hex(random_bytes(8));
         if (@file_put_contents($temporary, serialize($index)) === false) {
             return;
@@ -94,6 +94,34 @@ final class ArmoryDbcCache
         }
         if (!@rename($temporary, $cachePath)) {
             @unlink($temporary);
+
+            return;
+        }
+
+        if ($prune) {
+            $this->pruneDirectory(dirname($cachePath));
+        }
+    }
+
+    private function pruneDirectory(string $directory): void
+    {
+        $entries = glob($directory . DIRECTORY_SEPARATOR . '*.ser');
+        $entrySet = array_fill_keys(is_array($entries) ? $entries : [], true);
+        $temporary = glob($directory . DIRECTORY_SEPARATOR . '*.tmp-*');
+        $expiry = time() - self::CACHE_LIFETIME;
+        $kept = [];
+        foreach ([...array_keys($entrySet), ...(is_array($temporary) ? $temporary : [])] as $file) {
+            $mtime = @filemtime($file);
+            if ($mtime !== false && $mtime < $expiry) {
+                @unlink($file);
+            } elseif (isset($entrySet[$file])) {
+                $kept[$file] = $mtime === false ? 0 : $mtime;
+            }
+        }
+        asort($kept);
+        $limit = max(1, $this->maxEntries);
+        foreach (array_slice(array_keys($kept), 0, max(0, count($kept) - $limit), true) as $stale) {
+            @unlink($stale);
         }
     }
 
