@@ -85,7 +85,9 @@ docker compose -f docker-compose.prod.yml exec app php bin/seed-bot-exclusions.p
 docker compose -f docker-compose.prod.yml exec app php bin/seed-bot-exclusions.php --confirm
 ```
 
-Review the preview before confirming. Bot exclusions feed the online count, online player names, armory search and leaderboard builders. Which surfaces hide bots is set per surface in the Player bots settings tab; guild rosters list everyone by default. The command prints counts as JSON (`llm_characters`, `removed_llm_accounts`, `removed_staff_rows`, `ahbot_accounts`, `operator_playerbots`). LLM identities exclude characters only; account rows previously seeded from that source, and any staff rows from any source, are removed on `--confirm`, so re-running the seed untags wrongly tagged accounts.
+Review the preview before confirming. Bot exclusions feed the online count, online player names, armory search and leaderboard builders. Which surfaces hide bots is set per surface in the Player bots settings tab; guild rosters list everyone by default.
+
+`llm_bot_identities` is a game-mod table that mixes real players with bots, so its characters are only excluded when their account has never signed in (playerbot accounts are logged in by the world server and keep a NULL `last_login`). Account-level rows seeded from it are always retired on each run, and `--no-llm-identities` skips the source entirely. The command prints counts as JSON (`llm_characters`, `removed_llm_accounts`, `removed_llm_characters`, `removed_staff_rows`, `ahbot_accounts`, `operator_playerbots`). Server staff accounts are never excluded from any source.
 
 ## Secret rotation
 

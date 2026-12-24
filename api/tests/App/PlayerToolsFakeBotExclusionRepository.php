@@ -97,4 +97,9 @@ final class PlayerToolsFakeBotExclusionRepository implements BotExclusionReposit
         return $guids;
     }
 
+    public function excludedCharacterGuidsBySource(string $source): array
+    {
+        return [];
+    }
+
 }

@@ -54,7 +54,7 @@ GRANT ALL PRIVILEGES ON wow_cms.* TO '<cms-db-user>'@'<db-client-host>';
 
 CREATE USER '<auth-db-user>'@'<db-client-host>'
   IDENTIFIED BY '<strong-unique-password>';
-GRANT SELECT (id, username, salt, verifier, email, reg_mail)
+GRANT SELECT (id, username, salt, verifier, email, reg_mail, last_login)
   ON acore_auth.account TO '<auth-db-user>'@'<db-client-host>';
 GRANT INSERT (username, salt, verifier)
   ON acore_auth.account TO '<auth-db-user>'@'<db-client-host>';
@@ -90,7 +90,7 @@ GRANT SELECT (id, gmlevel, RealmID) ON acore_auth.account_access
 
 Pin `<db-client-host>` to the container source address where your database server allows it. Never expose the database port to the internet.
 
-The CMS has no `DELETE` grant on `acore_auth` and no write grant on `acore_characters`. The optional bot bootstrap reads `llm_bot_identities` and `_ahbot_accts` from `acore_characters` when those tables exist. Adjust the optional `acore_world.item_template` grant to your schema.
+The CMS has no `DELETE` grant on `acore_auth` and no write grant on `acore_characters`. The optional bot bootstrap reads `llm_bot_identities` and `_ahbot_accts` from `acore_characters`, plus `account.last_login` from `acore_auth` to avoid excluding characters on accounts people have signed in to. Adjust the optional `acore_world.item_template` grant to your schema.
 
 ## First deploy
 

@@ -96,4 +96,9 @@ final class FakeBotExclusionRepository implements BotExclusionRepositoryInterfac
 
         return $guids;
     }
+
+    public function excludedCharacterGuidsBySource(string $source): array
+    {
+        return [];
+    }
 }

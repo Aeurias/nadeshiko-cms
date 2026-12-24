@@ -83,4 +83,13 @@ interface BotExclusionRepositoryInterface
      * @return list<int>
      */
     public function excludedCharacterGuids(): array;
+
+    /**
+     * Excluded character guids that were seeded from one source,
+     * ordered by guid, with the same hard row cap as the other list
+     * methods. Used to retire rows a source no longer contributes.
+     *
+     * @return list<int>
+     */
+    public function excludedCharacterGuidsBySource(string $source): array;
 }

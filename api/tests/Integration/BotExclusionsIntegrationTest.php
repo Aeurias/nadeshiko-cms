@@ -116,6 +116,23 @@ final class BotExclusionsIntegrationTest extends TestCase
             self::assertCount($charactersBefore + 2, $repository->excludedCharacterGuids());
             $this->assertAccountSource($cmsPdo, $excludedAccountId);
 
+            self::assertContains(
+                $excludedAccountId,
+                $repository->excludedAccountIdsBySource('integration-test-reseed'),
+            );
+            self::assertNotContains(
+                $excludedAccountId,
+                $repository->excludedAccountIdsBySource('integration-test-seed'),
+            );
+            self::assertContains(
+                $excludedGuid,
+                $repository->excludedCharacterGuidsBySource('integration-test-reseed'),
+            );
+            self::assertNotContains(
+                $excludedGuid,
+                $repository->excludedCharacterGuidsBySource('integration-test-seed'),
+            );
+
             self::assertSame(
                 [$secondKeptAccountId, $keptAccountId],
                 $service->filterAccountIds([

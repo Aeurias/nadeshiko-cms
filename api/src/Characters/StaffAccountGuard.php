@@ -63,6 +63,30 @@ final class StaffAccountGuard
     }
 
     /**
+     * Character guids with any staff-owned character removed.
+     *
+     * @param list<int> $guids
+     *
+     * @return list<int>
+     */
+    public function charactersOutsideStaff(array $guids): array
+    {
+        return $this->filter(['characters' => $guids, 'accounts' => []])['characters'];
+    }
+
+    /**
+     * Account ids with any staff account removed.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return list<int>
+     */
+    public function accountsOutsideStaff(array $accountIds): array
+    {
+        return $this->filter(['characters' => [], 'accounts' => $accountIds])['accounts'];
+    }
+
+    /**
      * Every character guid owned by a staff account.
      *
      * @return list<int>
