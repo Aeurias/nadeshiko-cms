@@ -8,9 +8,8 @@
 -- foreign key, because that table lives in a separate database.
 --
 -- verified_email is a generated stored column that mirrors email
--- only once email_verified_at is set. Its unique key therefore
--- reserves verified addresses only: MariaDB permits many NULLs,
--- so unverified rows sharing an address never block each other.
+-- only once email_verified_at is set. Several accounts may verify
+-- the same address, so the column is indexed, not unique.
 -- claimed_at stays null until a verified email is promoted.
 
 CREATE TABLE IF NOT EXISTS cms_accounts (
@@ -28,5 +27,5 @@ CREATE TABLE IF NOT EXISTS cms_accounts (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_cms_accounts_account_id (account_id),
-    UNIQUE KEY uq_cms_accounts_verified_email (verified_email)
+    KEY idx_cms_accounts_verified_email (verified_email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

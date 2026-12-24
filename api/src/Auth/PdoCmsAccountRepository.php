@@ -13,7 +13,6 @@ namespace App\Auth;
 use App\Database\PdoValueMapping;
 use DateTimeImmutable;
 use PDO;
-use PDOException;
 use RuntimeException;
 use Throwable;
 
@@ -21,8 +20,8 @@ use Throwable;
  * PDO persistence for cms_accounts in wow_cms.
  *
  * Prepared statements only, one query per method except
- * promoteVerifiedEmail(), which runs its check and update in one
- * transaction. Datetimes are stored as UTC 'Y-m-d H:i:s' strings,
+ * promoteVerifiedEmail(), which locks and updates one account row in
+ * one transaction. Datetimes are stored as UTC 'Y-m-d H:i:s' strings,
  * matching the DATETIME columns in database/004_cms_accounts.sql;
  * updated_at is left to the TIMESTAMP default.
  */
@@ -79,7 +78,8 @@ final class PdoCmsAccountRepository implements CmsAccountRepositoryInterface
             'SELECT id, account_id, source, email, pending_email,'
             . ' email_verified_at, verified_email, created_at, claimed_at,'
             . ' last_login_at, updated_at'
-            . ' FROM cms_accounts WHERE verified_email = ?',
+            . ' FROM cms_accounts WHERE verified_email = ?'
+            . ' ORDER BY id LIMIT 1',
         );
         $statement->bindValue(1, $email, PDO::PARAM_STR);
         $statement->execute();
@@ -112,22 +112,6 @@ final class PdoCmsAccountRepository implements CmsAccountRepositoryInterface
         $this->pdo->beginTransaction();
 
         try {
-            $holderStatement = $this->pdo->prepare(
-                'SELECT account_id FROM cms_accounts'
-                . ' WHERE verified_email = ? FOR UPDATE',
-            );
-            $holderStatement->bindValue(1, $email, PDO::PARAM_STR);
-            $holderStatement->execute();
-            $holderRow = $holderStatement->fetch(PDO::FETCH_ASSOC);
-            if (
-                $holderRow !== false
-                && self::rowInt($holderRow, 'account_id') !== $accountId
-            ) {
-                $this->pdo->rollBack();
-
-                return false;
-            }
-
             $accountStatement = $this->pdo->prepare(
                 'SELECT account_id FROM cms_accounts'
                 . ' WHERE account_id = ? FOR UPDATE',
@@ -158,13 +142,6 @@ final class PdoCmsAccountRepository implements CmsAccountRepositoryInterface
         } catch (Throwable $exception) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
-            }
-
-            // A concurrent promotion of the same verified address can
-            // win the unique generated column between our check and
-            // update. That is the duplicate outcome, not an error.
-            if ($exception instanceof PDOException && (string) $exception->getCode() === '23000') {
-                return false;
             }
 
             throw $exception;

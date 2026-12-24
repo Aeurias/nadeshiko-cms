@@ -53,7 +53,7 @@ final class AuthPageRenderer
         );
         $token = $existing ?? $this->csrf->issuePreAuthToken();
         if (($data['csrf_token'] ?? '') === '') {
-            $data['csrf_token'] = $token;
+            $data['csrf_token'] = $this->csrf->preAuthCookieValue($token);
         }
         if (!array_key_exists('turnstile_site_key', $data)) {
             if ($this->turnstileSiteKeyProvider !== null) {

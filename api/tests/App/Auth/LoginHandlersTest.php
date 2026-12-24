@@ -203,7 +203,7 @@ final class LoginHandlersTest extends HandlerTestCase
         self::assertStringContainsString('__Host-wow-csrf=', $cookie);
         self::assertStringContainsString('Path=/', $cookie);
         self::assertStringContainsString('Secure', $cookie);
-        self::assertStringContainsString('HttpOnly', $cookie);
+        self::assertStringNotContainsString('HttpOnly', $cookie);
         self::assertStringContainsString('SameSite=Lax', $cookie);
         $firstPart = explode(';', $cookie)[0];
         $cookieValue = substr($firstPart, strlen('__Host-wow-csrf='));

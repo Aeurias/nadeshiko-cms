@@ -46,12 +46,13 @@ final class AuthRoutesTest extends TestCase
         self::assertStringContainsString('<form', $body);
         self::assertStringContainsString('name="_csrf"', $body);
         self::assertStringContainsString('name="username"', $body);
+        self::assertStringContainsString('/assets/js/pre-auth-csrf.js', $body);
 
         $cookie = $response->getHeaderLine('Set-Cookie');
         self::assertStringContainsString('__Host-wow-csrf=', $cookie);
         self::assertStringContainsString('Path=/', $cookie);
         self::assertStringContainsString('Secure', $cookie);
-        self::assertStringContainsString('HttpOnly', $cookie);
+        self::assertStringNotContainsString('HttpOnly', $cookie);
         self::assertStringContainsString('SameSite=Lax', $cookie);
     }
 

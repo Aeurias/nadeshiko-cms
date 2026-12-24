@@ -135,18 +135,22 @@ final class CmsAccountsIntegrationTest extends TestCase
             self::assertSame($firstA->id, $byVerifiedEmail->id);
             self::assertSame(self::ACCOUNT_ID_A, $byVerifiedEmail->accountId);
 
-            self::assertFalse(
+            self::assertTrue(
                 $repository->promoteVerifiedEmail(self::ACCOUNT_ID_B, self::EMAIL, $promotedAt),
-                'A second verified promotion of the same address must be refused.',
+                'A second account may verify the same address.',
             );
 
-            $unchangedB = $repository->findByAccountId(self::ACCOUNT_ID_B);
-            self::assertNotNull($unchangedB);
-            self::assertNull($unchangedB->email);
-            self::assertSame(self::EMAIL, $unchangedB->pendingEmail);
-            self::assertNull($unchangedB->emailVerifiedAt);
-            self::assertNull($unchangedB->verifiedEmail);
-            self::assertNull($unchangedB->claimedAt);
+            $verifiedB = $repository->findByAccountId(self::ACCOUNT_ID_B);
+            self::assertNotNull($verifiedB);
+            self::assertSame(self::EMAIL, $verifiedB->email);
+            self::assertNull($verifiedB->pendingEmail);
+            self::assertSame(self::EMAIL, $verifiedB->verifiedEmail);
+            self::assertNotNull($verifiedB->emailVerifiedAt);
+            self::assertNotNull($verifiedB->claimedAt);
+
+            $firstHolder = $repository->findByVerifiedEmail(self::EMAIL);
+            self::assertNotNull($firstHolder);
+            self::assertSame($firstA->id, $firstHolder->id);
 
             $repository->touchLogin(self::ACCOUNT_ID_A, $loginAt);
             $touchedA = $repository->findByAccountId(self::ACCOUNT_ID_A);
@@ -207,6 +211,21 @@ final class CmsAccountsIntegrationTest extends TestCase
 
         $executed = $cmsPdo->exec($schema);
         self::assertNotFalse($executed, 'Applying database/004_cms_accounts.sql failed.');
+
+        $migrationPath = dirname(__DIR__, 2) . '/database/021_cms_accounts_shared_email.sql';
+        $migration = file_get_contents($migrationPath);
+        if ($migration === false) {
+            self::fail('Could not read the migration at ' . $migrationPath . '.');
+        }
+
+        self::assertNotFalse(
+            $cmsPdo->exec($migration),
+            'Applying database/021_cms_accounts_shared_email.sql failed.',
+        );
+        self::assertNotFalse(
+            $cmsPdo->exec($migration),
+            'Re-running database/021_cms_accounts_shared_email.sql failed.',
+        );
     }
 
     private function cleanupRows(): void

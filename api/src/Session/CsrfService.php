@@ -17,13 +17,17 @@ use LogicException;
  * CSRF tokens for pre-auth pages and for live sessions.
  *
  * Before sign-in there is no session yet, so the login, register,
- * forgot and reset pages issue a random pre-auth token: the raw
- * token goes in the form field and the same token plus an HMAC
- * with the app key goes in the __Host-wow-csrf cookie. A forged
- * cross-site post cannot read either value, so it cannot pair a
- * valid field with a valid cookie. After sign-in the session
- * record holds the SHA-256 hash of its CSRF token, and posts
- * carrying the session cookie must present that raw token.
+ * forgot and reset pages issue a random pre-auth token: the signed
+ * token goes in the form field and in the __Host-wow-csrf cookie. A
+ * forged cross-site post cannot read either value, so it cannot
+ * pair a valid field with a valid cookie. The signed field value
+ * must match the signed cookie value, or the raw token inside the
+ * cookie. The browser sync script mirrors the latest cookie into
+ * open forms, so a pair minted by a concurrent first load still
+ * works after the other response's cookie wins.
+ * After sign-in the session record holds the SHA-256 hash of its
+ * CSRF token, and posts carrying the session cookie must present
+ * that raw token.
  */
 final class CsrfService
 {
@@ -94,9 +98,15 @@ final class CsrfService
         }
 
         [$token, $providedMac] = $pair;
+        if (!$this->preAuthMacMatches($token, $providedMac)) {
+            return false;
+        }
 
-        return $this->preAuthMacMatches($token, $providedMac)
-            && self::presentedTokenMatches($token, $fieldValue);
+        if (self::presentedTokenMatches($token, $fieldValue)) {
+            return true;
+        }
+
+        return $cookieValue !== null && hash_equals($cookieValue, $fieldValue);
     }
 
     /**
