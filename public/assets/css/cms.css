@@ -602,6 +602,10 @@
         padding: 24px 16px 0;
     }
 
+    .cms-admin-page .cms-admin-card--audit {
+        padding-bottom: 32px;
+    }
+
     .cms-admin-grid {
         grid-template-columns: minmax(0, 1fr);
     }

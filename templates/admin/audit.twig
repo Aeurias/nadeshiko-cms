@@ -29,8 +29,10 @@
 
     Handler contract, for the route wiring outside this task:
     - GET /admin/audit?account_id=<id> renders this page for
-      an admin session. A missing or invalid account_id
-      answers with a JSON 400 instead of this page.
+      an admin session. Without account_id the signed-in
+      administrator's own entries are shown; an explicitly
+      supplied invalid account_id answers with a JSON 400
+      instead of this page.
 #}
 {% extends "layout/base.twig" %}
 
