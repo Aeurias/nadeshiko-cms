@@ -38,6 +38,7 @@
             tab.setAttribute('tabindex', active ? '0' : '-1');
             panels[tabIndex].hidden = !active;
         });
+        window.__cmsResponsiveRefresh?.();
         if (updateHash && window.history && window.history.replaceState) {
             window.history.replaceState(null, '', '#' + panels[index].id);
         }

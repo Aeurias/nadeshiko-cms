@@ -105,6 +105,7 @@
             history.pushState({}, '', url);
         }
         window.scrollTo(0, 0);
+        window.__cmsResponsiveRefresh?.();
         initPageScripts(reuseViewer ? scriptSrcs.filter((src) => !src.includes('wotlk-armory.js')) : scriptSrcs);
         // The focused tab was inside the replaced subtree; put focus
         // back on the active tab so keyboard users stay oriented.
