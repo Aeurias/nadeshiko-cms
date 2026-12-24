@@ -3,25 +3,11 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Small-screen layout and touch rules. Every rule here sits inside a
- * max-width query (or is a desktop no-op), so the large-screen layout
- * stays as designed.
+ * Small-screen layout and touch rules. The layout template gates
+ * this sheet behind a max-width media attribute, and every rule sits
+ * inside a max-width query (plus the print reset at the end), so the
+ * large-screen layout stays as designed.
  */
-
-.cms-header__menu {
-    display: contents;
-}
-
-.cms-header__menu-button {
-    display: none;
-}
-
-.cms-home__table-wrap {
-    margin: 0;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-}
 
 @media (max-width: 1024px) {
     .ui-button,
@@ -265,7 +251,7 @@
         border-top: 1px solid var(--border);
     }
 
-    .js .cms-header:not(.is-open) .cms-header__menu {
+    .responsive-ready .cms-header:not(.is-open) .cms-header__menu {
         display: none;
     }
 
@@ -311,9 +297,14 @@
 
 @media (max-width: 899px) {
     .cms-table-wrap,
-    .cms-status__table-wrap {
+    .cms-status__table-wrap,
+    .cms-home__table-wrap {
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-x: contain;
+    }
+
+    .cms-home__table-wrap {
+        overflow-x: auto;
     }
 
     .cms-sessions-table,
@@ -439,7 +430,7 @@
     }
 }
 
-@media (max-width: 719px) {
+@media (max-width: 720px) {
     .cms-armory {
         padding: 1.25rem 0.75rem 2rem;
     }
@@ -607,8 +598,8 @@
 
     .cms-status__table-wrap .cms-status__table th,
     .cms-status__table-wrap .cms-status__table td,
-    .cms-table-wrap .cms-home__online-table th,
-    .cms-table-wrap .cms-home__online-table td {
+    .cms-home__table-wrap .cms-home__online-table th,
+    .cms-home__table-wrap .cms-home__online-table td {
         padding: 6px 4px;
     }
 
@@ -631,6 +622,7 @@
 
     .cms-admin-dialog {
         width: calc(100vw - 24px);
+        max-height: calc(100vh - 24px);
         max-height: calc(100dvh - 24px);
         overflow-y: auto;
     }
@@ -699,5 +691,85 @@
 
     .cms-armory__slots {
         grid-template-columns: 44px;
+    }
+}
+
+/* Paged media matches the max-width queries above, so restore the
+   desktop table layout and headings for print. */
+@media print {
+    .cms-header__menu-button {
+        display: none;
+    }
+
+    .cms-header__menu {
+        display: flex;
+    }
+
+    .cms-table-wrap,
+    .cms-status__table-wrap,
+    .cms-home__table-wrap {
+        overflow: visible;
+    }
+
+    .cms-sessions-table,
+    .cms-characters-table,
+    .cms-passkeys-table,
+    .cms-security-events-table,
+    .cms-armory-search-table,
+    .cms-armory-achievements-table,
+    .cms-armory-character-table,
+    .cms-status__table,
+    .cms-home__online-table {
+        min-width: 0;
+    }
+
+    .cms-table--stack {
+        display: table;
+        width: auto;
+    }
+
+    .cms-table--stack caption {
+        display: table-caption;
+    }
+
+    .cms-table--stack thead {
+        position: static;
+        width: auto;
+        height: auto;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+    }
+
+    .cms-table--stack tbody {
+        display: table-row-group;
+    }
+
+    .cms-table--stack tbody tr {
+        display: table-row;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .cms-table--stack tbody th,
+    .cms-table--stack tbody td {
+        display: table-cell;
+        width: auto;
+        margin-top: 0;
+        overflow-wrap: normal;
+    }
+
+    .cms-table--stack tbody th {
+        padding-bottom: 0;
+    }
+
+    .cms-table--stack tbody td::before {
+        content: none;
+    }
+
+    .cms-table--stack tbody td:empty,
+    .cms-table--stack tbody td.is-empty {
+        display: table-cell;
     }
 }

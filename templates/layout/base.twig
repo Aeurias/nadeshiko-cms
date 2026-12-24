@@ -21,6 +21,12 @@
     <link rel="stylesheet" href="/assets/css/pages.css">
     <link rel="stylesheet" href="/assets/css/tables.css">
     <link rel="stylesheet" href="/assets/css/fonts.css">
+    {# Small-screen rules load before head_extra so deployment theme CSS
+       linked there still wins. The media gate keeps the sheet out of the
+       desktop render-blocking chain; the script is synchronous so the
+       responsive-ready class lands before the body is parsed. #}
+    <link rel="stylesheet" href="/assets/css/responsive.css?v={{ asset_version }}" media="(max-width: 1024px)">
+    <script src="/assets/js/responsive.js?v={{ asset_version }}"></script>
     <link rel="sitemap" type="application/xml" href="/sitemap.xml">
     {% include 'layout/_head_meta.twig' %}
     {# Admin-chosen colour overrides (validated hex values) sit after
@@ -43,8 +49,6 @@
         </style>
     {% endif %}
     {% block head_extra %}{% endblock %}
-    <link rel="stylesheet" href="/assets/css/responsive.css?v={{ asset_version }}">
-    <script src="/assets/js/responsive.js?v={{ asset_version }}" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -66,7 +70,7 @@
                     {% endif %}
                 </a>
             </p>
-            <button class="cms-header__menu-button ui-button" type="button" aria-expanded="false" aria-controls="cms-header-menu">Menu</button>
+            <button class="cms-header__menu-button ui-button" type="button" aria-expanded="false" aria-controls="cms-header-menu" hidden>Menu</button>
             <div class="cms-header__menu" id="cms-header-menu">
                 <nav class="cms-header-nav" aria-label="Main">
                     {% set nav_links = {

@@ -22,7 +22,7 @@ final class ResponsiveLayoutTemplateTest extends TestCase
         $body = $this->renderHome();
 
         self::assertStringContainsString(
-            '<button class="cms-header__menu-button ui-button" type="button" aria-expanded="false" aria-controls="cms-header-menu">Menu</button>',
+            '<button class="cms-header__menu-button ui-button" type="button" aria-expanded="false" aria-controls="cms-header-menu" hidden>Menu</button>',
             $body
         );
         self::assertMatchesRegularExpression(
@@ -36,11 +36,11 @@ final class ResponsiveLayoutTemplateTest extends TestCase
         $body = $this->renderHome();
 
         self::assertStringContainsString(
-            '<link rel="stylesheet" href="/assets/css/responsive.css?v=test-version">',
+            '<link rel="stylesheet" href="/assets/css/responsive.css?v=test-version" media="(max-width: 1024px)">',
             $body
         );
         self::assertStringContainsString(
-            '<script src="/assets/js/responsive.js?v=test-version" defer></script>',
+            '<script src="/assets/js/responsive.js?v=test-version"></script>',
             $body
         );
         self::assertLessThan(
@@ -65,7 +65,7 @@ final class ResponsiveLayoutTemplateTest extends TestCase
         ]);
 
         self::assertMatchesRegularExpression(
-            '#<div class="cms-table-wrap cms-home__table-wrap">\s*<table class="cms-home__online-table">.*?</table>\s*</div>#s',
+            '#<div class="cms-home__table-wrap">\s*<table class="cms-home__online-table">.*?</table>\s*</div>#s',
             $body
         );
     }

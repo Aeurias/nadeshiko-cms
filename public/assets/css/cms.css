@@ -1038,6 +1038,22 @@
     outline-offset: 3px;
 }
 
+/* The menu wrapper contributes no box on desktop, and its toggle
+   stays hidden until responsive.css shows it on small screens. This
+   sheet loads after ui.css, whose .ui-button display would otherwise
+   win at equal specificity and show the toggle on desktop. */
+.cms-header__menu {
+    display: contents;
+}
+
+.cms-header__menu-button {
+    display: none;
+}
+
+.cms-header__menu-button[hidden] {
+    display: none;
+}
+
 @media (max-width: 640px) {
     .cms-header-nav {
         display: none;
