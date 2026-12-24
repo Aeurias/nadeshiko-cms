@@ -103,7 +103,7 @@ final class HttpSupport
     {
         return CsrfService::COOKIE_NAME . '=' . $value
             . '; Path=' . CsrfService::COOKIE_PATH
-            . '; Secure; HttpOnly; SameSite=Lax';
+            . '; Secure; SameSite=Lax';
     }
 
     public static function expiredPreAuthCookieHeader(): string
