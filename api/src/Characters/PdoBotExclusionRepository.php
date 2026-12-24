@@ -151,6 +151,23 @@ final class PdoBotExclusionRepository implements BotExclusionRepositoryInterface
         return $guids;
     }
 
+    public function excludedCharacterGuidsBySource(string $source): array
+    {
+        $statement = $this->pdo->prepare(
+            'SELECT guid FROM bot_excluded_characters WHERE source = ? ORDER BY guid ASC LIMIT ?',
+        );
+        $statement->bindValue(1, $source, PDO::PARAM_STR);
+        $statement->bindValue(2, self::MAX_EXCLUDED_ROWS, PDO::PARAM_INT);
+        $statement->execute();
+
+        $guids = [];
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $guids[] = self::rowInt($row, 'guid');
+        }
+
+        return $guids;
+    }
+
     protected static function rowContext(): string
     {
         return 'bot exclusion column';
