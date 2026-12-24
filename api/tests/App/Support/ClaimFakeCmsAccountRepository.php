@@ -145,9 +145,8 @@ final class ClaimFakeCmsAccountRepository implements CmsAccountRepositoryInterfa
 
     public function promoteVerifiedEmail(int $accountId, string $email, DateTimeImmutable $now): bool
     {
-        $holder = $this->findByVerifiedEmail($email);
         $record = $this->byAccountId[$accountId] ?? null;
-        if ($record === null || ($holder !== null && $holder->accountId !== $accountId)) {
+        if ($record === null) {
             $this->promotions[] = ['accountId' => $accountId, 'email' => $email, 'promoted' => false];
 
             return false;

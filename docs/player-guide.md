@@ -5,7 +5,7 @@ This guide covers what a signed-in player can do on the site.
 ## Register, verify and claim
 
 - Create a game account at `/auth/register`. Usernames are 1 to 17 code points. New passwords are 12 to 16 code points with no `:` or control characters. Breached passwords are refused when screening is available.
-- Registration sends a verification link when mail is configured. A taken username gets the same response as a new account.
+- Registration sends a verification link when mail is configured. A taken username gets the same response as a new account. Several game accounts can verify the same email address.
 - Open the email link and confirm on the verification page. The link is valid for 24 hours.
 - Existing game accounts sign in first, then claim the account at `/auth/claim`. Claiming keeps the game salt and verifier and sets a verified email before profile pages and tools unlock.
 - Forgotten passwords start at `/auth/password/forgot`. Reset links are valid for 30 minutes and can be used once. A successful reset signs out all sessions.
