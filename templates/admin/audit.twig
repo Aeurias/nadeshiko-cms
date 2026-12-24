@@ -37,11 +37,11 @@
 {% block title %}{{ brand_name|default('Your Realm') }} - Audit log{% endblock %}
 
 {% block content %}
-    <div class="cms-auth-page">
-        <section class="cms-auth-card" aria-labelledby="audit-log-heading">
-            <h1 class="cms-auth-card__title" id="audit-log-heading">Audit log</h1>
+    <div class="cms-auth-page cms-admin-page">
+        <section class="cms-auth-card cms-admin-card cms-admin-card--audit" aria-labelledby="audit-log-heading">
+            <h1 class="cms-admin-card__title" id="audit-log-heading">Audit log</h1>
 
-            <p class="cms-auth-message">Security events and tool runs for one account, newest first. Use the box below to look up a different account.</p>
+            <p class="cms-admin-lead">Security events and tool runs for one account, newest first. Use the box below to look up a different account.</p>
 
             <form class="cms-auth-form" method="get" action="/admin/audit">
                 <div class="cms-auth-field">
