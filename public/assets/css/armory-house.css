@@ -846,8 +846,8 @@
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--border);
     border-radius: var(--radius, 4px);
-    background: #0c090a;
-    color: #f5f1f1;
+    background: var(--surface-card, #0c090a);
+    color: var(--text, #f5f1f1);
     font-size: 0.8125rem;
 }
 

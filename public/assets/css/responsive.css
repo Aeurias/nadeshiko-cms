@@ -1,0 +1,703 @@
+/*
+ * Copyright (c) 2026 Nadeshiko
+ * Licensed under the EUPL.
+ * SPDX-License-Identifier: EUPL-1.2
+ *
+ * Small-screen layout and touch rules. Every rule here sits inside a
+ * max-width query (or is a desktop no-op), so the large-screen layout
+ * stays as designed.
+ */
+
+.cms-header__menu {
+    display: contents;
+}
+
+.cms-header__menu-button {
+    display: none;
+}
+
+.cms-home__table-wrap {
+    margin: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
+@media (max-width: 1024px) {
+    .ui-button,
+    .cms-auth-submit,
+    .cms-admin-save__button,
+    .cms-admin-tab,
+    .cms-board-tab,
+    .cms-map__tab,
+    .cms-armory__tab,
+    .cms-armory__spec,
+    .cms-ann-filter__item,
+    .cms-admin-radio,
+    .cms-home__board-button,
+    .cms-header__menu-button {
+        min-height: 44px;
+    }
+
+    .cms-auth-input,
+    .cms-admin-input,
+    .cms-armory-search-form input,
+    .cms-tools-page .cms-player-tools-form select,
+    .cms-tools-page .cms-player-tools-form input:not([type="hidden"]),
+    .cms-sessions-revoke-form .cms-auth-input,
+    .cms-sessions-revoke-others-form .cms-auth-input,
+    .cms-passkeys-rename-form input[type="text"],
+    .cms-auth-page--panel .cms-auth-input {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .cms-auth-page--panel .cms-auth-input {
+        height: 44px;
+    }
+
+    .cms-auth-page--panel .cms-auth-input-group {
+        height: 46px;
+    }
+
+    .cms-auth-page--panel .cms-auth-input-group .cms-auth-input {
+        height: 44px;
+        min-height: 44px;
+    }
+
+    .cms-auth-reveal {
+        width: 44px;
+        height: 44px;
+        margin: 0;
+    }
+
+    .cms-auth-page--panel .cms-auth-label-row {
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .cms-auth-page--panel .cms-auth-label-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .cms-auth-page--panel .cms-auth-oauth-button.ui-button,
+    .cms-auth-page--panel .cms-auth-passkey-button.ui-button,
+    .cms-auth-page--panel .cms-auth-submit.ui-button {
+        height: auto;
+        min-height: 44px;
+    }
+
+    .cms-admin-tabs .cms-admin-tab,
+    .cms-board-tabs .cms-board-tab {
+        min-height: 44px;
+    }
+
+    .cms-armory__slot-link {
+        position: absolute;
+        inset: -1px;
+        width: auto;
+        height: auto;
+    }
+
+    .cms-armory__glyph {
+        min-height: 44px;
+    }
+
+    .cms-armory__stats-tabs .cms-armory__spec {
+        min-height: 44px;
+    }
+
+    .cms-auth-checkbox label,
+    .cms-admin-check,
+    .cms-admin-radio {
+        min-height: 44px;
+    }
+
+    .cms-admin-switch {
+        min-height: 48px;
+        padding: 10px 14px;
+    }
+
+    .cms-admin-secret__toggle {
+        width: 44px;
+        height: 44px;
+    }
+
+    .cms-admin-token-row input[type="color"] {
+        width: 44px;
+        height: 44px;
+    }
+
+    .cms-admin-dialog__close {
+        min-width: 44px;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .cms-back {
+        min-height: 44px;
+    }
+
+    .cms-admin-setup-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .cms-footer__mark {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .cms-home__status-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .cms-footer__links a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 2px;
+    }
+
+    .cms-auth-card .cms-back {
+        margin-bottom: 8px;
+    }
+
+    .cms-ann-filter__item,
+    .cms-ann-filter__item--active {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 14px;
+    }
+
+    .cms-board-tab,
+    .cms-map__tab,
+    .cms-armory__spec {
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    .cms-home__board-button {
+        padding: 10px 14px;
+    }
+
+    .cms-sessions-revoke-button,
+    .cms-sessions-revoke-others-button,
+    .cms-passkeys-rename-button,
+    .cms-passkeys-revoke-button,
+    .cms-passkey-register-button {
+        min-height: 44px;
+    }
+
+    .cms-map__marker::after {
+        content: "";
+        position: absolute;
+        inset: -8.5px;
+    }
+
+    .cms-privacy-toc a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .cms-legal-details summary {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 959px) {
+    body > header.cms-header,
+    header.cms-header {
+        padding: 12px 16px;
+        min-height: 0;
+    }
+
+    .cms-header__inner {
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+    }
+
+    .cms-header__inner > p {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .cms-wordmark {
+        display: inline-block;
+        max-width: 100%;
+        padding: 12px 0;
+        margin: -12px 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    .cms-wordmark img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .cms-header__menu-button {
+        display: inline-flex;
+        flex: none;
+        order: 2;
+        padding: 0 14px;
+    }
+
+    .cms-header__menu {
+        order: 3;
+        flex: 1 0 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border);
+    }
+
+    .js .cms-header:not(.is-open) .cms-header__menu {
+        display: none;
+    }
+
+    .cms-header-nav {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        font-size: 16px;
+    }
+
+    .cms-header-nav a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 4px;
+    }
+
+    .cms-header-nav a + a {
+        border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    }
+
+    .cms-header-actions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+
+    .cms-header-actions form {
+        display: flex;
+        width: 100%;
+    }
+
+    .cms-header-actions .ui-button {
+        width: 100%;
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
+
+@media (max-width: 899px) {
+    .cms-table-wrap,
+    .cms-status__table-wrap {
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-x: contain;
+    }
+
+    .cms-sessions-table,
+    .cms-characters-table,
+    .cms-passkeys-table,
+    .cms-security-events-table,
+    .cms-armory-search-table,
+    .cms-armory-achievements-table {
+        min-width: 620px;
+    }
+
+    .cms-armory-character-table {
+        min-width: 560px;
+    }
+
+    .cms-table--stack {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .cms-table--stack caption {
+        display: block;
+        width: auto;
+    }
+
+    .cms-table--stack thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    .cms-table--stack tbody {
+        display: block;
+    }
+
+    .cms-table--stack tbody tr {
+        display: block;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .cms-table--stack tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .cms-table--stack tbody th,
+    .cms-table--stack tbody td {
+        display: block;
+        width: auto;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    .cms-table--stack tbody th {
+        padding-bottom: 4px;
+        font-size: 15px;
+        font-weight: 600;
+    }
+
+    .cms-table--stack tbody td {
+        margin-top: 8px;
+    }
+
+    .cms-table--stack tbody td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.4;
+    }
+
+    .cms-table--stack tbody td:empty,
+    .cms-table--stack tbody td.is-empty {
+        display: none;
+    }
+
+    .cms-table--stack .cms-table__number {
+        text-align: left;
+    }
+
+    .cms-table--stack .cms-sessions-revoke-form,
+    .cms-table--stack .cms-sessions-revoke-others-form,
+    .cms-table--stack .cms-passkeys-rename-form,
+    .cms-table--stack .cms-passkeys-revoke-form {
+        margin-top: 6px;
+    }
+
+    .cms-table--stack .cms-sessions-revoke-form .cms-auth-input,
+    .cms-table--stack .cms-sessions-revoke-others-form .cms-auth-input {
+        flex-basis: 100%;
+    }
+
+    .cms-table--stack .cms-sessions-revoke-button,
+    .cms-table--stack .cms-sessions-revoke-others-button,
+    .cms-table--stack .cms-passkeys-rename-button,
+    .cms-table--stack .cms-passkeys-revoke-button {
+        width: 100%;
+    }
+
+    .cms-admin-card--audit .cms-auth-form {
+        max-width: 100%;
+    }
+
+    .cms-admin-card--audit .cms-auth-input,
+    .cms-admin-card--audit .cms-auth-submit {
+        max-width: 100%;
+    }
+
+    .cms-status__table,
+    .cms-home__online-table {
+        min-width: 420px;
+    }
+}
+
+@media (max-width: 719px) {
+    .cms-armory {
+        padding: 1.25rem 0.75rem 2rem;
+    }
+
+    .cms-armory__head {
+        padding: 0;
+    }
+
+    .cms-armory__tabs {
+        gap: 0.375rem;
+    }
+
+    .cms-armory__tabs .ui-button {
+        padding-left: 0.625rem;
+        padding-right: 0.625rem;
+    }
+
+    .cms-armory__name {
+        font-size: 1.5rem;
+    }
+
+    .cms-armory__sheet,
+    .cms-armory__sheet--no-model {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 0.5rem;
+        max-width: 100%;
+        padding: 0.75rem 0.5rem;
+        align-items: center;
+    }
+
+    .cms-armory__sheet--no-model {
+        grid-template-columns: 44px 44px;
+        justify-content: center;
+        max-width: 10rem;
+    }
+
+    .cms-armory__slots,
+    .cms-armory__slots--left,
+    .cms-armory__slots--right {
+        grid-template-columns: repeat(2, 44px);
+    }
+
+    .cms-armory__slots--left {
+        justify-self: end;
+    }
+
+    .cms-armory__slots--right {
+        justify-self: start;
+    }
+
+    .cms-armory__slots--bottom {
+        grid-template-columns: repeat(3, 44px);
+        margin-top: 0.75rem;
+    }
+
+    .cms-armory__model {
+        width: 100%;
+        max-width: none;
+    }
+
+    .cms-armory__model-error {
+        inset: auto 0.5rem 0.5rem;
+        padding: 0.375rem 0.5rem;
+        font-size: 0.6875rem;
+    }
+
+    .cms-armory__stats {
+        margin-top: 1.25rem;
+        padding: 0.75rem;
+    }
+
+    .cms-armory__stats-tabs {
+        gap: 0.375rem;
+    }
+
+    .cms-armory__trees {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cms-armory__achievement {
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.75rem;
+    }
+
+    .cms-armory__progress {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .cms-page {
+        padding: 24px 16px;
+    }
+
+    .cms-page__title {
+        font-size: 26px;
+        line-height: 32px;
+    }
+
+    .cms-status {
+        padding: 32px 16px 48px;
+    }
+
+    .cms-status__title {
+        font-size: 24px;
+    }
+
+    .cms-status__back a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 4px;
+    }
+
+    .cms-admin-page .cms-admin-card__title {
+        font-size: 26px;
+        line-height: 32px;
+    }
+
+    .cms-ann-entry {
+        padding: 12px;
+    }
+
+    .cms-ann-preview__card {
+        padding: 12px 14px;
+    }
+
+    .cms-changelog__entry {
+        padding: 14px 16px;
+    }
+
+    .cms-changelog__entry-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+
+    .cms-board-panel .cms-table-wrap {
+        margin: 0;
+    }
+
+    .cms-board-panel .cms-armory-character-table {
+        min-width: 0;
+        width: 100%;
+        font-size: 12px;
+    }
+
+    .cms-board-panel .cms-armory-character-table th,
+    .cms-board-panel .cms-armory-character-table td {
+        padding: 6px 3px;
+        overflow-wrap: anywhere;
+    }
+
+    .cms-status__map-title {
+        font-size: 18px;
+    }
+
+    .cms-status__table,
+    .cms-home__online-table {
+        min-width: 0;
+        width: 100%;
+        font-size: 13px;
+    }
+
+    .cms-status__table-wrap .cms-status__table th,
+    .cms-status__table-wrap .cms-status__table td,
+    .cms-table-wrap .cms-home__online-table th,
+    .cms-table-wrap .cms-home__online-table td {
+        padding: 6px 4px;
+    }
+
+    .cms-status__table th:first-child,
+    .cms-status__table td:first-child,
+    .cms-home__online-table th:first-child,
+    .cms-home__online-table td:first-child {
+        white-space: nowrap;
+    }
+
+    .cms-tools-page h2 {
+        margin-top: 24px;
+        padding-top: 20px;
+        font-size: 17px;
+    }
+
+    .cms-tools-page .cms-player-tools-form {
+        padding: 12px;
+    }
+
+    .cms-admin-dialog {
+        width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+    }
+
+    .cms-admin-dialog__head {
+        padding: 14px 16px;
+    }
+
+    .cms-admin-dialog__title {
+        font-size: 16px;
+    }
+
+    .cms-admin-dialog__steps {
+        flex-direction: column;
+        margin: 16px;
+    }
+
+    .cms-admin-dialog__step {
+        padding: 10px 12px;
+    }
+
+    .cms-admin-dialog__step + .cms-admin-dialog__step {
+        border-top: 1px solid var(--border);
+        border-left: 0;
+    }
+
+    .cms-admin-dialog [data-oauth-step] {
+        padding: 0 16px 16px;
+    }
+
+    .cms-admin-dialog__callback {
+        flex-wrap: wrap;
+    }
+
+    .cms-admin-dialog__callback .cms-admin-input {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .cms-admin-dialog__actions {
+        flex-wrap: wrap;
+    }
+
+    .cms-admin-dialog__actions .ui-button {
+        flex: 1 1 auto;
+    }
+
+    .cms-confirm {
+        width: calc(100vw - 24px);
+        max-width: 420px;
+    }
+
+    .cms-confirm__actions {
+        flex-wrap: wrap;
+    }
+
+    .cms-confirm__actions .ui-button {
+        flex: 1 1 120px;
+    }
+}
+
+@media (max-width: 359px) {
+    .cms-armory__sheet {
+        grid-template-columns: 44px minmax(0, 1fr) 44px;
+    }
+
+    .cms-armory__slots {
+        grid-template-columns: 44px;
+    }
+}

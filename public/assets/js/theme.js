@@ -13,6 +13,9 @@
 
 (function () {
     var root = document.documentElement;
+    if (root.classList) {
+        root.classList.add('js');
+    }
     var preference = (root.getAttribute('data-theme-preference') || '').toLowerCase();
     if (!preference) {
         return;

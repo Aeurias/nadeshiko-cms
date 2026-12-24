@@ -43,6 +43,8 @@
         </style>
     {% endif %}
     {% block head_extra %}{% endblock %}
+    <link rel="stylesheet" href="/assets/css/responsive.css?v={{ asset_version }}">
+    <script src="/assets/js/responsive.js?v={{ asset_version }}" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -51,7 +53,7 @@
        no realm branding; downstream deployments overlay their name, logo, fonts and
        CSS custom properties at deploy time (same pattern as the Pelican panel theme). #}
     {% block site_header %}
-    <header class="cms-header">
+    <header class="cms-header" data-cms-header>
         <div class="cms-header__inner">
             <p class="cms-header--align-{{ branding_wordmark_align|default('left') }}">
                 <a class="cms-wordmark" href="/">
@@ -64,33 +66,36 @@
                     {% endif %}
                 </a>
             </p>
-            <nav class="cms-header-nav" aria-label="Main">
-                {% set nav_links = {
-                    connect: { href: '/connect', label: 'Connect', enabled: (pages_connect_enabled ?? true) and (nav_connect_link ?? true) },
-                    armory: { href: '/armory/search', label: 'Armory', enabled: (pages_armory_enabled ?? true) and (nav_armory_link ?? true) },
-                    boards: { href: '/boards', label: 'Leaderboards', enabled: (pages_boards_enabled ?? true) and (nav_boards_link ?? true) },
-                    changelog: { href: '/changelog', label: 'Changelog', enabled: (pages_changelog_enabled ?? true) and (show_changelog_link ?? true) },
-                    map: { href: '/map', label: 'Map', enabled: (pages_map_enabled ?? true) and (nav_map_link ?? true) }
-                } %}
-                {% for key in (nav_order|default('connect,armory,boards,changelog,map'))|split(',') %}
-                    {% set link = nav_links[key] ?? null %}
-                    {% if link and link.enabled %}<a href="{{ link.href }}">{{ link.label }}</a>{% endif %}
-                {% endfor %}
-            </nav>
-            {% if signed_in_hint|default(false) %}
-                <div class="cms-header-actions">
-                    <a class="ui-button" href="/profile">Your profile</a>
-                    <form method="post" action="/auth/logout">
-                        <input type="hidden" name="_csrf" value="{{ session_csrf_hint|default('') }}">
-                        <button class="ui-button" type="submit">Sign out</button>
-                    </form>
-                </div>
-            {% else %}
-                <div class="cms-header-actions">
-                    <a class="ui-button" href="/auth/login">Sign in</a>
-                    <a class="ui-button" href="/auth/register">Create account</a>
-                </div>
-            {% endif %}
+            <button class="cms-header__menu-button ui-button" type="button" aria-expanded="false" aria-controls="cms-header-menu">Menu</button>
+            <div class="cms-header__menu" id="cms-header-menu">
+                <nav class="cms-header-nav" aria-label="Main">
+                    {% set nav_links = {
+                        connect: { href: '/connect', label: 'Connect', enabled: (pages_connect_enabled ?? true) and (nav_connect_link ?? true) },
+                        armory: { href: '/armory/search', label: 'Armory', enabled: (pages_armory_enabled ?? true) and (nav_armory_link ?? true) },
+                        boards: { href: '/boards', label: 'Leaderboards', enabled: (pages_boards_enabled ?? true) and (nav_boards_link ?? true) },
+                        changelog: { href: '/changelog', label: 'Changelog', enabled: (pages_changelog_enabled ?? true) and (show_changelog_link ?? true) },
+                        map: { href: '/map', label: 'Map', enabled: (pages_map_enabled ?? true) and (nav_map_link ?? true) }
+                    } %}
+                    {% for key in (nav_order|default('connect,armory,boards,changelog,map'))|split(',') %}
+                        {% set link = nav_links[key] ?? null %}
+                        {% if link and link.enabled %}<a href="{{ link.href }}">{{ link.label }}</a>{% endif %}
+                    {% endfor %}
+                </nav>
+                {% if signed_in_hint|default(false) %}
+                    <div class="cms-header-actions">
+                        <a class="ui-button" href="/profile">Your profile</a>
+                        <form method="post" action="/auth/logout">
+                            <input type="hidden" name="_csrf" value="{{ session_csrf_hint|default('') }}">
+                            <button class="ui-button" type="submit">Sign out</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <div class="cms-header-actions">
+                        <a class="ui-button" href="/auth/login">Sign in</a>
+                        <a class="ui-button" href="/auth/register">Create account</a>
+                    </div>
+                {% endif %}
+            </div>
         </div>
     </header>
     {% endblock %}
