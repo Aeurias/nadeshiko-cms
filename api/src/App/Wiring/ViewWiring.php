@@ -14,6 +14,7 @@ use Psr\Container\ContainerInterface;
 use Slim\App as SlimApplication;
 use Slim\Views\Twig;
 use Slim\Views\TwigMiddleware;
+use Twig\Cache\FilesystemCache;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -38,7 +39,9 @@ final class ViewWiring
 
         $cacheDirectory = trim((string) getenv('TWIG_CACHE_DIR'));
         $view = new Twig($loader, [
-            'cache' => $cacheDirectory !== '' ? $cacheDirectory : false,
+            'cache' => $cacheDirectory !== ''
+                ? new FilesystemCache($cacheDirectory, FilesystemCache::FORCE_BYTECODE_INVALIDATION)
+                : false,
             'autoescape' => 'html',
         ]);
 

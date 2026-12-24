@@ -158,6 +158,10 @@
     line-height: 1.5;
 }
 
+.cms-admin-page .cms-admin-card--audit {
+    padding-bottom: 32px;
+}
+
 /* Tab bar: inactive tabs are plain text, the active one is a pill. */
 .cms-admin-tabs {
     display: flex;
@@ -596,6 +600,10 @@
 
     .cms-admin-page .cms-admin-card {
         padding: 24px 16px 0;
+    }
+
+    .cms-admin-page .cms-admin-card--audit {
+        padding-bottom: 32px;
     }
 
     .cms-admin-grid {

@@ -275,6 +275,8 @@ final class AuditViewerHandlerTest extends TestCase
         ])->getBody();
 
         self::assertStringContainsString('Audit log', $body);
+        self::assertStringContainsString('cms-admin-page', $body);
+        self::assertStringContainsString('cms-admin-card--audit', $body);
         self::assertStringContainsString('action="/admin/audit"', $body);
         self::assertStringContainsString('&lt;script&gt;', $body);
         self::assertStringNotContainsString('<script>alert', $body);
