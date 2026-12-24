@@ -206,7 +206,8 @@
                     <p class="cms-home__online-note">
                         Limited to show {{ online_limit|default(48) }} players
                     </p>
-                    <table class="cms-home__online-table">
+                    <div class="cms-home__table-wrap">
+                        <table class="cms-home__online-table">
                         <caption class="cms-home__visually-hidden">Online players</caption>
                         <thead>
                             <tr>
@@ -236,7 +237,8 @@
                                 </tr>
                             {% endfor %}
                         </tbody>
-                    </table>
+                        </table>
+                    </div>
                 </div>
             {% endif %}
 
