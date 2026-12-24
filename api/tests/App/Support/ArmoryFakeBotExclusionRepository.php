@@ -123,4 +123,9 @@ final class ArmoryFakeBotExclusionRepository implements BotExclusionRepositoryIn
 
         return $guids;
     }
+
+    public function excludedCharacterGuidsBySource(string $source): array
+    {
+        return [];
+    }
 }

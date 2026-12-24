@@ -17,17 +17,19 @@ use UnexpectedValueException;
  * Operator bootstrap for the bot exclusion lists.
  *
  * This service copies operator-confirmed bot identities from the
- * characters database into the CMS exclusion lists. It reads the
- * LLM bot table and the AH bot account table, plus an optional
- * operator playerbot list file. It never applies a name, playtime
- * or count heuristic: only these explicit sources create entries.
+ * characters database into the CMS exclusion lists. It reads the AH
+ * bot account table and an optional operator playerbot list file,
+ * plus the LLM bot table only when an operator opts in with
+ * --llm-identities. It never applies a name, playtime or count
+ * heuristic: only these explicit sources create entries.
  *
- * LLM identities are character-level only: they exclude the named
- * characters, never the owning account. One mislabelled character
- * must not hide every character on a real player's account, so
- * account rows previously seeded from that source are removed on
- * apply(). Account-level entries come only from the AH bot table
- * and the operator playerbot file.
+ * llm_bot_identities is a game-mod table that mixes real players
+ * with bots, so it is filtered carefully: its characters are only
+ * excluded when their owning account has never signed in (see
+ * HumanAccountGuard), and it is always character-level, never
+ * account-level, because one mislabelled character must not hide
+ * every character on a real player's account. Account rows
+ * previously seeded from it are retired on every run.
  *
  * Staff accounts (rows in acore_auth.account_access) are never
  * excluded from any source, even when a bot identity table names
@@ -103,31 +105,28 @@ final class BotBootstrapService
     }
 
     /**
-     * LLM identity characters with staff-owned characters removed.
+     * Characters to add from the LLM identity table, and character
+     * rows to retire from it, for one run. Account rows are always
+     * retired separately: that source is never account-level.
      *
-     * @return list<int>
+     * @return array{add: list<int>, retire: list<int>}
      */
-    private function collectLlmCharactersExcludingStaff(): array
+    private function llmPlan(bool $includeLlmIdentities): array
     {
-        return $this->staffGuard()->filter([
-            'characters' => $this->collectFromLlmIdentities(),
-            'accounts' => [],
-        ])['characters'];
-    }
+        if (!$includeLlmIdentities) {
+            return [
+                'add' => [],
+                'retire' => $this->exclusions->excludedCharacterGuidsBySource(self::SOURCE_LLM_IDENTITIES),
+            ];
+        }
 
-    /**
-     * Account ids with staff accounts removed.
-     *
-     * @param list<int> $accountIds
-     *
-     * @return list<int>
-     */
-    private function excludingStaffAccounts(array $accountIds): array
-    {
-        return $this->staffGuard()->filter([
-            'characters' => [],
-            'accounts' => $accountIds,
-        ])['accounts'];
+        $guids = $this->staffGuard()->charactersOutsideStaff($this->collectFromLlmIdentities());
+
+        return [
+            'add' => (new HumanAccountGuard($this->charactersPdo, $this->authPdo))
+                ->charactersOnNeverSignedInAccounts($guids),
+            'retire' => [],
+        ];
     }
 
     private function staffGuard(): StaffAccountGuard
@@ -137,45 +136,49 @@ final class BotBootstrapService
 
     /**
      * Counts only, so a dry run reveals nothing about the ids.
-     * `removed_llm_accounts` is how many account rows seeded from
-     * LLM identities an apply() would remove, and
-     * `removed_staff_rows` the same for staff rows from any source.
+     * `removed_llm_*` count the rows seeded from LLM identities that
+     * an apply() would retire, and `removed_staff_rows` the same for
+     * staff rows from any source.
      *
-     * @return array{llm_characters: int, removed_llm_accounts: int, removed_staff_rows: int, ahbot_accounts: int, operator_playerbots: int}
+     * @return array{llm_characters: int, removed_llm_accounts: int, removed_llm_characters: int, removed_staff_rows: int, ahbot_accounts: int, operator_playerbots: int}
      */
-    public function preview(?string $playerbotsCsvPath = null): array
+    public function preview(?string $playerbotsCsvPath = null, bool $includeLlmIdentities = true): array
     {
-        $llmCharacters = $this->collectLlmCharactersExcludingStaff();
-        $ahbotAccounts = $this->excludingStaffAccounts($this->collectFromAhbotAccounts());
+        $llm = $this->llmPlan($includeLlmIdentities);
+        $ahbotAccounts = $this->staffGuard()->accountsOutsideStaff($this->collectFromAhbotAccounts());
         $operatorPlayerbots = $playerbotsCsvPath === null
             ? []
-            : $this->excludingStaffAccounts($this->collectPlayerbotIdsFromFile($playerbotsCsvPath));
-        $removedLlmAccounts = count($this->exclusions->excludedAccountIdsBySource(self::SOURCE_LLM_IDENTITIES));
-        $removedStaffRows = $this->staffRowsInLists();
+            : $this->staffGuard()->accountsOutsideStaff($this->collectPlayerbotIdsFromFile($playerbotsCsvPath));
 
-        return self::countsFor($llmCharacters, $removedLlmAccounts, $removedStaffRows, $ahbotAccounts, $operatorPlayerbots);
+        return self::countsFor(
+            $llm['add'],
+            count($this->exclusions->excludedAccountIdsBySource(self::SOURCE_LLM_IDENTITIES)),
+            count($llm['retire']),
+            $this->staffRowsInLists(),
+            $ahbotAccounts,
+            $operatorPlayerbots,
+        );
     }
 
     /**
      * Write every collected id to the exclusion lists. Staff rows
-     * are retired first, then account rows previously seeded from
-     * LLM identities, so a re-run untags accounts either source
-     * wrongly tagged; an account still listed by an account-level
-     * source is written back below. Repository adds are idempotent,
-     * so a repeat run updates the source and added_by columns
-     * instead of duplicating rows.
+     * and LLM-seeded rows are retired first, so a re-run untags
+     * anything a source wrongly tagged; an account still listed by
+     * an account-level source is written back below. Repository
+     * adds are idempotent, so a repeat run updates the source and
+     * added_by columns instead of duplicating rows.
      *
-     * @return array{llm_characters: int, removed_llm_accounts: int, removed_staff_rows: int, ahbot_accounts: int, operator_playerbots: int}
+     * @return array{llm_characters: int, removed_llm_accounts: int, removed_llm_characters: int, removed_staff_rows: int, ahbot_accounts: int, operator_playerbots: int}
      */
-    public function apply(?string $playerbotsCsvPath, ?string $addedBy): array
+    public function apply(?string $playerbotsCsvPath, ?string $addedBy, bool $includeLlmIdentities = true): array
     {
         $addedBy = self::normaliseAddedBy($addedBy);
 
-        $llmCharacters = $this->collectLlmCharactersExcludingStaff();
-        $ahbotAccounts = $this->excludingStaffAccounts($this->collectFromAhbotAccounts());
+        $llm = $this->llmPlan($includeLlmIdentities);
+        $ahbotAccounts = $this->staffGuard()->accountsOutsideStaff($this->collectFromAhbotAccounts());
         $operatorPlayerbots = $playerbotsCsvPath === null
             ? []
-            : $this->excludingStaffAccounts($this->collectPlayerbotIdsFromFile($playerbotsCsvPath));
+            : $this->staffGuard()->accountsOutsideStaff($this->collectPlayerbotIdsFromFile($playerbotsCsvPath));
 
         $removedStaffRows = $this->staffRowsInLists();
         foreach ($this->staffGuard()->staffAccountIds() as $accountId) {
@@ -185,7 +188,10 @@ final class BotBootstrapService
             $this->exclusions->removeCharacter($guid);
         }
 
-        foreach ($llmCharacters as $guid) {
+        foreach ($llm['retire'] as $guid) {
+            $this->exclusions->removeCharacter($guid);
+        }
+        foreach ($llm['add'] as $guid) {
             $this->exclusions->addCharacter($guid, self::SOURCE_LLM_IDENTITIES, $addedBy);
         }
 
@@ -203,7 +209,14 @@ final class BotBootstrapService
             $this->exclusions->addAccount($accountId, self::SOURCE_OPERATOR_PLAYERBOTS, $addedBy);
         }
 
-        return self::countsFor($llmCharacters, $removedLlmAccounts, $removedStaffRows, $ahbotAccounts, $operatorPlayerbots);
+        return self::countsFor(
+            $llm['add'],
+            $removedLlmAccounts,
+            count($llm['retire']),
+            $removedStaffRows,
+            $ahbotAccounts,
+            $operatorPlayerbots,
+        );
     }
 
     /**
@@ -222,12 +235,12 @@ final class BotBootstrapService
      * @param list<int> $llmCharacters
      * @param list<int> $ahbotAccounts
      * @param list<int> $operatorPlayerbots
-     *
-     * @return array{llm_characters: int, removed_llm_accounts: int, removed_staff_rows: int, ahbot_accounts: int, operator_playerbots: int}
+     * @return array{llm_characters: int, removed_llm_accounts: int, removed_llm_characters: int, removed_staff_rows: int, ahbot_accounts: int, operator_playerbots: int}
      */
     private static function countsFor(
         array $llmCharacters,
         int $removedLlmAccounts,
+        int $removedLlmCharacters,
         int $removedStaffRows,
         array $ahbotAccounts,
         array $operatorPlayerbots,
@@ -235,6 +248,7 @@ final class BotBootstrapService
         return [
             'llm_characters' => count($llmCharacters),
             'removed_llm_accounts' => $removedLlmAccounts,
+            'removed_llm_characters' => $removedLlmCharacters,
             'removed_staff_rows' => $removedStaffRows,
             'ahbot_accounts' => count($ahbotAccounts),
             'operator_playerbots' => count($operatorPlayerbots),
@@ -248,7 +262,6 @@ final class BotBootstrapService
      * never caller input, so nothing needs binding here. A
      * deployment without the named table or column raises a
      * PDOException, which the CLI reports as a scrubbed failure.
-     *
      * @return list<int>
      */
     private function selectPositiveInts(string $sql, string $column): array
