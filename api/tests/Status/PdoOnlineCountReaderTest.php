@@ -350,6 +350,11 @@ final class FakeBotExclusionRepository implements BotExclusionRepositoryInterfac
         return $this->excludedCharacterGuidList;
     }
 
+    public function excludedCharacterGuidsBySource(string $source): array
+    {
+        return [];
+    }
+
     /**
      * @param list<int> $ids
      *

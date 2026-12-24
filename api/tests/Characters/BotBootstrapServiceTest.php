@@ -11,7 +11,6 @@ declare(strict_types=1);
 namespace App\Tests\Characters;
 
 use App\Characters\BotBootstrapService;
-use App\Characters\BotExclusionRepositoryInterface;
 use InvalidArgumentException;
 use PDO;
 use PHPUnit\Framework\TestCase;
@@ -67,18 +66,21 @@ final class BotBootstrapServiceTest extends TestCase
 
         self::assertSame(
             [
-                'llm_characters' => 4,
+                'llm_characters' => 0,
                 'removed_llm_accounts' => 0,
+                'removed_llm_characters' => 0,
                 'removed_staff_rows' => 0,
                 'ahbot_accounts' => 3,
                 'operator_playerbots' => 2,
             ],
             $service->preview($playerbotsPath),
+            'Without an auth connection nothing is proven to be a bot, so LLM identities add nothing.',
         );
         self::assertSame(
             [
-                'llm_characters' => 4,
+                'llm_characters' => 0,
                 'removed_llm_accounts' => 0,
+                'removed_llm_characters' => 0,
                 'removed_staff_rows' => 0,
                 'ahbot_accounts' => 3,
                 'operator_playerbots' => 0,
@@ -89,18 +91,36 @@ final class BotBootstrapServiceTest extends TestCase
         self::assertSame([], $repository->addedCharacters);
     }
 
+    public function testLlmIdentitiesAreFilteredButSignedInAccountsAreNeverExcluded(): void
+    {
+        $repository = new RecordingBotExclusionRepository();
+        $authPdo = $this->authFixture();
+        // Account 100 owns characters 10 and 20 and has signed in.
+        $authPdo->exec("UPDATE account SET last_login = '2026-12-01 10:00:00' WHERE id = 100");
+        $service = $this->createService($repository, $authPdo);
+
+        self::assertSame(2, $service->preview()['llm_characters']);
+
+        $service->apply(null, 'bootstrap-operator');
+
+        self::assertContains(30, $repository->excludedCharacterGuids());
+        self::assertNotContains(10, $repository->excludedCharacterGuids());
+        self::assertNotContains(20, $repository->excludedCharacterGuids());
+    }
+
     public function testApplyWritesWithSourcesAndTrimmedAddedBy(): void
     {
         $repository = new RecordingBotExclusionRepository();
-        $service = $this->createService($repository);
+        $service = $this->createService($repository, $this->authFixture());
         $playerbotsPath = $this->writePlayerbotFile("9\n7\n");
 
-        $counts = $service->apply($playerbotsPath, '  bootstrap-operator  ');
+        $counts = $service->apply($playerbotsPath, '  bootstrap-operator  ', true);
 
         self::assertSame(
             [
                 'llm_characters' => 4,
                 'removed_llm_accounts' => 0,
+                'removed_llm_characters' => 0,
                 'removed_staff_rows' => 0,
                 'ahbot_accounts' => 3,
                 'operator_playerbots' => 2,
@@ -131,12 +151,12 @@ final class BotBootstrapServiceTest extends TestCase
     public function testApplyCapsAddedByAt64CharactersAndTurnsBlankIntoNull(): void
     {
         $repository = new RecordingBotExclusionRepository();
-        $service = $this->createService($repository);
+        $service = $this->createService($repository, $this->authFixture());
 
-        $service->apply(null, str_repeat('a', 70));
+        $service->apply(null, str_repeat('a', 70), true);
         self::assertSame(str_repeat('a', 64), $repository->addedCharacters[0]['addedBy'] ?? null);
 
-        $service->apply(null, '   ');
+        $service->apply(null, '   ', true);
         $lastCharacter = $repository->addedCharacters[count($repository->addedCharacters) - 1] ?? null;
         self::assertNotNull($lastCharacter);
         self::assertNull($lastCharacter['addedBy']);
@@ -194,8 +214,7 @@ final class BotBootstrapServiceTest extends TestCase
     public function testStaffAccountsAndTheirCharactersAreNeverExcluded(): void
     {
         $repository = new RecordingBotExclusionRepository();
-        $authPdo = $this->sqlitePdo();
-        $authPdo->exec('CREATE TABLE account_access (id INTEGER NOT NULL, gmlevel INTEGER NOT NULL, RealmID INTEGER NOT NULL)');
+        $authPdo = $this->authFixture();
         // Account 100 is staff; account 300 is a regular player.
         $authPdo->exec('INSERT INTO account_access (id, gmlevel, RealmID) VALUES (100, 3, -1), (300, 0, -1)');
         $service = $this->createService($repository, $authPdo);
@@ -204,19 +223,19 @@ final class BotBootstrapServiceTest extends TestCase
             [
                 'llm_characters' => 2,
                 'removed_llm_accounts' => 0,
+                'removed_llm_characters' => 0,
                 'removed_staff_rows' => 0,
                 'ahbot_accounts' => 2,
                 'operator_playerbots' => 0,
             ],
-            $service->preview(),
+            $service->preview(includeLlmIdentities: true),
         );
     }
 
     public function testStaffAccountsAreFilteredFromAhbotAndOperatorSourcesToo(): void
     {
         $repository = new RecordingBotExclusionRepository();
-        $authPdo = $this->sqlitePdo();
-        $authPdo->exec('CREATE TABLE account_access (id INTEGER NOT NULL, gmlevel INTEGER NOT NULL, RealmID INTEGER NOT NULL)');
+        $authPdo = $this->authFixture();
         // Account 100 is staff and appears in every source fixture.
         $authPdo->exec('INSERT INTO account_access (id, gmlevel, RealmID) VALUES (100, 3, -1)');
         $service = $this->createService($repository, $authPdo);
@@ -242,8 +261,25 @@ final class BotBootstrapServiceTest extends TestCase
         self::assertSame(1, $counts['removed_llm_accounts']);
         self::assertNotContains(777, $repository->excludedAccountIds());
         self::assertContains(888, $repository->excludedAccountIds());
-        // LLM identities still exclude their characters.
-        self::assertContains(10, $repository->excludedCharacterGuids());
+        // LLM characters are not re-added without the opt-in.
+        self::assertSame(0, $counts['llm_characters']);
+        self::assertNotContains(10, $repository->excludedCharacterGuids());
+    }
+
+    public function testApplyRetiresLlmCharacterRowsUnlessIdentitiesAreIncluded(): void
+    {
+        $repository = new RecordingBotExclusionRepository();
+        $repository->addCharacter(10, 'llm_bot_identities', 'earlier-run');
+        $repository->addCharacter(30, 'operator_playerbots', 'earlier-run');
+        $service = $this->createService($repository);
+
+        self::assertSame(1, $service->preview(includeLlmIdentities: false)['removed_llm_characters']);
+
+        $counts = $service->apply(null, 'bootstrap-operator', false);
+
+        self::assertSame(1, $counts['removed_llm_characters']);
+        self::assertNotContains(10, $repository->excludedCharacterGuids());
+        self::assertContains(30, $repository->excludedCharacterGuids());
     }
 
     public function testApplyRemovesThenReaddsAccountListedByAnAccountLevelSource(): void
@@ -269,8 +305,7 @@ final class BotBootstrapServiceTest extends TestCase
         $repository->addAccount(100, 'operator_playerbots', 'earlier-run');
         // Guid 10 belongs to staff account 100 in the fixture.
         $repository->addCharacter(10, 'llm_bot_identities', 'earlier-run');
-        $authPdo = $this->sqlitePdo();
-        $authPdo->exec('CREATE TABLE account_access (id INTEGER NOT NULL, gmlevel INTEGER NOT NULL, RealmID INTEGER NOT NULL)');
+        $authPdo = $this->authFixture();
         $authPdo->exec('INSERT INTO account_access (id, gmlevel, RealmID) VALUES (100, 3, -1)');
         $service = $this->createService($repository, $authPdo);
 
@@ -290,6 +325,20 @@ final class BotBootstrapServiceTest extends TestCase
         $this->seedRows($pdo);
 
         return new BotBootstrapService($pdo, $repository, $authPdo);
+    }
+
+    /**
+     * Auth fixture: staff and account tables, with no one signed in
+     * yet (last_login NULL, as playerbot accounts look).
+     */
+    private function authFixture(): PDO
+    {
+        $authPdo = $this->sqlitePdo();
+        $authPdo->exec('CREATE TABLE account_access (id INTEGER NOT NULL, gmlevel INTEGER NOT NULL, RealmID INTEGER NOT NULL)');
+        $authPdo->exec('CREATE TABLE account (id INTEGER PRIMARY KEY, last_login TEXT NULL)');
+        $authPdo->exec('INSERT INTO account (id, last_login) VALUES (100, NULL), (300, NULL)');
+
+        return $authPdo;
     }
 
     private function sqlitePdo(): PDO
@@ -343,101 +392,5 @@ final class BotBootstrapServiceTest extends TestCase
         self::assertNotFalse($written);
 
         return $path;
-    }
-}
-
-/**
- * Records exclusion adds so tests can assert ids, sources and
- * added_by values without a database.
- */
-final class RecordingBotExclusionRepository implements BotExclusionRepositoryInterface
-{
-    /**
-     * @var list<array{id: int, source: string, addedBy: ?string}>
-     */
-    public array $addedAccounts = [];
-
-    /**
-     * @var list<array{id: int, source: string, addedBy: ?string}>
-     */
-    public array $addedCharacters = [];
-
-    public function addAccount(int $accountId, string $source, ?string $addedBy = null): void
-    {
-        $this->addedAccounts[] = ['id' => $accountId, 'source' => $source, 'addedBy' => $addedBy];
-    }
-
-    public function removeAccount(int $accountId): void
-    {
-        $this->addedAccounts = array_values(array_filter(
-            $this->addedAccounts,
-            static fn (array $entry): bool => $entry['id'] !== $accountId,
-        ));
-    }
-
-    public function isAccountExcluded(int $accountId): bool
-    {
-        return in_array($accountId, $this->excludedAccountIds(), true);
-    }
-
-    public function excludedAccountIds(): array
-    {
-        $ids = [];
-        foreach ($this->addedAccounts as $entry) {
-            $ids[$entry['id']] = true;
-        }
-
-        $result = array_keys($ids);
-        sort($result, SORT_NUMERIC);
-
-        return $result;
-    }
-
-    /**
-     * @return list<int>
-     */
-    public function excludedAccountIdsBySource(string $source): array
-    {
-        $ids = [];
-        foreach ($this->addedAccounts as $entry) {
-            if ($entry['source'] === $source) {
-                $ids[$entry['id']] = true;
-            }
-        }
-        $result = array_keys($ids);
-        sort($result, SORT_NUMERIC);
-
-        return $result;
-    }
-
-    public function addCharacter(int $guid, string $source, ?string $addedBy = null): void
-    {
-        $this->addedCharacters[] = ['id' => $guid, 'source' => $source, 'addedBy' => $addedBy];
-    }
-
-    public function removeCharacter(int $guid): void
-    {
-        $this->addedCharacters = array_values(array_filter(
-            $this->addedCharacters,
-            static fn (array $entry): bool => $entry['id'] !== $guid,
-        ));
-    }
-
-    public function isCharacterExcluded(int $guid): bool
-    {
-        return in_array($guid, $this->excludedCharacterGuids(), true);
-    }
-
-    public function excludedCharacterGuids(): array
-    {
-        $ids = [];
-        foreach ($this->addedCharacters as $entry) {
-            $ids[$entry['id']] = true;
-        }
-
-        $result = array_keys($ids);
-        sort($result, SORT_NUMERIC);
-
-        return $result;
     }
 }
