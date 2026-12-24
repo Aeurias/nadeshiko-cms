@@ -19,9 +19,9 @@ use UnexpectedValueException;
  * This service copies operator-confirmed bot identities from the
  * characters database into the CMS exclusion lists. It reads the AH
  * bot account table and an optional operator playerbot list file,
- * plus the LLM bot table only when an operator opts in with
- * --llm-identities. It never applies a name, playtime or count
- * heuristic: only these explicit sources create entries.
+ * plus the LLM bot table by default; --no-llm-identities skips that
+ * source and retires its rows. It never applies a name, playtime or
+ * count heuristic: only these explicit sources create entries.
  *
  * llm_bot_identities is a game-mod table that mixes real players
  * with bots, so it is filtered carefully: its characters are only

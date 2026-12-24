@@ -54,7 +54,7 @@ GRANT ALL PRIVILEGES ON wow_cms.* TO '<cms-db-user>'@'<db-client-host>';
 
 CREATE USER '<auth-db-user>'@'<db-client-host>'
   IDENTIFIED BY '<strong-unique-password>';
-GRANT SELECT (id, username, salt, verifier, email, reg_mail)
+GRANT SELECT (id, username, salt, verifier, email, reg_mail, last_login)
   ON acore_auth.account TO '<auth-db-user>'@'<db-client-host>';
 GRANT INSERT (username, salt, verifier)
   ON acore_auth.account TO '<auth-db-user>'@'<db-client-host>';
