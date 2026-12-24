@@ -37,7 +37,7 @@ COPY api/src ./src
 
 RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --classmap-authoritative
 
-FROM php:8.6-fpm@sha256:3eb604ce2ad6d440f40dd4bb3366784ce6c261c57fa8834fac7c12bab2e489b8
+FROM php:8.6-fpm@sha256:cc26e15a96c62e9851b836c8f4ebf275092f6c0ae7205b0b768dbb281396b7e7
 
 # OPcache ships enabled in the base image; prod.ini tunes it.
 RUN apt-get update && apt-get install -y --no-install-recommends \
