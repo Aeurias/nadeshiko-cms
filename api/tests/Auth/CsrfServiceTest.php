@@ -80,7 +80,7 @@ final class CsrfServiceTest extends TestCase
         self::assertFalse($otherService->verifyPreAuth($cookieValue, $token));
     }
 
-    public function testSignedFieldTokenSurvivesAConcurrentFirstLoadWinningTheCookie(): void
+    public function testConcurrentFirstLoadTokensDoNotCrossVerify(): void
     {
         $service = new CsrfService(static fn (): string => 'race-test-key');
 
@@ -91,8 +91,18 @@ final class CsrfServiceTest extends TestCase
         $firstField = $service->preAuthCookieValue($firstToken);
         $secondCookie = $service->preAuthCookieValue($secondToken);
 
-        self::assertTrue($service->verifyPreAuth($secondCookie, $firstField));
-        self::assertTrue($service->verifyPreAuth($firstField, $secondCookie));
+        self::assertFalse($service->verifyPreAuth($secondCookie, $firstField));
+        self::assertFalse($service->verifyPreAuth($firstField, $secondCookie));
+    }
+
+    public function testSignedCookieValueMatchesItsOwnFieldValue(): void
+    {
+        $service = new CsrfService(static fn (): string => 'race-test-key');
+        $token = $service->issuePreAuthToken();
+        $signed = $service->preAuthCookieValue($token);
+
+        self::assertTrue($service->verifyPreAuth($signed, $signed));
+        self::assertTrue($service->verifyPreAuth($signed, $token));
     }
 
     public function testSignedFieldTokenNeedsAValidMacAndAValidCookie(): void

@@ -65,7 +65,7 @@ final class LoginCsrfHandlersTest extends HandlerTestCase
         self::assertSame(0, $this->sessionRepository->count());
     }
 
-    public function testSignedFieldTokenFromAConcurrentFirstLoadStillLogsInWithAnotherCookiesValue(): void
+    public function testConcurrentFirstLoadTokensOnlyMatchTheirOwnCookie(): void
     {
         $app = $this->makeApp();
         $this->accounts->addAccount(42, 'PlayerOne', 'correct-horse');
@@ -79,6 +79,27 @@ final class LoginCsrfHandlersTest extends HandlerTestCase
             'cf-turnstile-response' => 'widget-token',
             '_csrf' => $csrf->preAuthCookieValue($firstToken),
         ], [CsrfService::COOKIE_NAME => $csrf->preAuthCookieValue($secondToken)]);
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertStringContainsString('"error":"csrf_failed"', (string) $response->getBody());
+        self::assertSame(0, $this->turnstile->calls);
+        self::assertSame(0, $this->sessionRepository->count());
+    }
+
+    public function testSignedFieldValueMatchingTheCookieLogsIn(): void
+    {
+        $app = $this->makeApp();
+        $this->accounts->addAccount(42, 'PlayerOne', 'correct-horse');
+        $csrf = $this->csrfService;
+        $token = $csrf->issuePreAuthToken();
+        $signed = $csrf->preAuthCookieValue($token);
+
+        $response = $this->post($app, '/auth/login', [
+            'username' => 'PlayerOne',
+            'password' => 'correct-horse',
+            'cf-turnstile-response' => 'widget-token',
+            '_csrf' => $signed,
+        ], [CsrfService::COOKIE_NAME => $signed]);
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('"status":"ok"', (string) $response->getBody());
