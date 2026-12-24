@@ -65,6 +65,27 @@ final class LoginCsrfHandlersTest extends HandlerTestCase
         self::assertSame(0, $this->sessionRepository->count());
     }
 
+    public function testSignedFieldTokenFromAConcurrentFirstLoadStillLogsInWithAnotherCookiesValue(): void
+    {
+        $app = $this->makeApp();
+        $this->accounts->addAccount(42, 'PlayerOne', 'correct-horse');
+        $csrf = $this->csrfService;
+        $firstToken = $csrf->issuePreAuthToken();
+        $secondToken = $csrf->issuePreAuthToken();
+
+        $response = $this->post($app, '/auth/login', [
+            'username' => 'PlayerOne',
+            'password' => 'correct-horse',
+            'cf-turnstile-response' => 'widget-token',
+            '_csrf' => $csrf->preAuthCookieValue($firstToken),
+        ], [CsrfService::COOKIE_NAME => $csrf->preAuthCookieValue($secondToken)]);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertStringContainsString('"status":"ok"', (string) $response->getBody());
+        self::assertSame(1, $this->turnstile->calls);
+        self::assertSame(1, $this->sessionRepository->count());
+    }
+
     public function testLogoutWithoutSessionCsrfFailsAndKeepsSession(): void
     {
         $app = $this->makeApp();

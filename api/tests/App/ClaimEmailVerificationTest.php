@@ -135,6 +135,35 @@ final class ClaimEmailVerificationTest extends ClaimHandlerTestCase
         self::assertSame([42 => 'hero@example.com'], $this->accounts->emailsById);
     }
 
+    public function testSecondAccountCanVerifyAnEmailAlreadyVerifiedOnAnotherAccount(): void
+    {
+        $this->accounts->addAccount(42, 'FirstHero', 'secret123');
+        $this->accounts->addAccount(43, 'SecondHero', 'secret456');
+        $this->cmsAccounts->ensureForAccount(42, CmsAccountSource::Registration);
+        $this->cmsAccounts->ensureForAccount(43, CmsAccountSource::Registration);
+        $this->cmsAccounts->savePendingEmail(42, 'shared@example.com');
+        $this->cmsAccounts->savePendingEmail(43, 'shared@example.com');
+        self::assertTrue(
+            $this->cmsAccounts->promoteVerifiedEmail(42, 'shared@example.com', $this->now),
+        );
+        $this->tokenRepository->save(
+            'SECONDHERO',
+            TokenPurpose::EmailVerification,
+            $this->tokenService->hash('shared-email-token'),
+            $this->now->modify('+1 hour'),
+        );
+
+        $response = $this->post('/auth/verify-email', ['token' => 'shared-email-token']);
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('Email verified', $this->lastPageData['heading'] ?? null);
+        $record = $this->cmsAccounts->findByAccountId(43);
+        self::assertNotNull($record);
+        self::assertNotNull($record->emailVerifiedAt);
+        self::assertSame('shared@example.com', $record->verifiedEmail);
+        self::assertSame([43 => 'shared@example.com'], $this->accounts->emailsById);
+    }
+
     public function testVerifyEmailWithPreAuthPairPromotesAndSavesGameEmail(): void
     {
         $this->accounts->addAccount(42, 'NewHero', 'secret123');

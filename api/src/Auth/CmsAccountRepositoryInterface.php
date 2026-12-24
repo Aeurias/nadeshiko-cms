@@ -34,9 +34,11 @@ interface CmsAccountRepositoryInterface
     public function ensureForAccount(int $accountId, CmsAccountSource $source): CmsAccountRecord;
 
     /**
-     * Find the holder of one verified email by exact match on the
+     * Find one holder of a verified email by exact match on the
      * generated verified_email column, or null when no verified
-     * row holds it. Unverified addresses are never found here.
+     * row holds it. Several accounts may verify the same address;
+     * the lowest id is returned. Unverified addresses are never
+     * found here.
      */
     public function findByVerifiedEmail(string $email): ?CmsAccountRecord;
 
@@ -50,8 +52,9 @@ interface CmsAccountRepositoryInterface
      * Promote one address to the verified email in a single
      * transaction: email is set, pending_email is cleared,
      * email_verified_at is set to $now and claimed_at is set to
-     * $now only when still null. Returns false with no writes
-     * when a different account already holds $email verified.
+     * $now only when still null. Returns false with no writes when
+     * the account row does not exist. Several accounts may hold the
+     * same verified address.
      */
     public function promoteVerifiedEmail(
         int $accountId,

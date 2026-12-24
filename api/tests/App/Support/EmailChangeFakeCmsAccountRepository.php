@@ -118,9 +118,8 @@ final class EmailChangeFakeCmsAccountRepository implements CmsAccountRepositoryI
 
     public function promoteVerifiedEmail(int $accountId, string $email, DateTimeImmutable $now): bool
     {
-        $holder = $this->findByVerifiedEmail($email);
         $record = $this->byAccountId[$accountId] ?? null;
-        if ($record === null || ($holder !== null && $holder->accountId !== $accountId)) {
+        if ($record === null) {
             return false;
         }
 
