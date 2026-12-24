@@ -5,7 +5,7 @@
 # Production php-fpm image. Build context: the repository root.
 # Production FastCGI only; HTTP terminates at host Caddy (see docs/deployment.md).
 
-FROM php:8.6-cli@sha256:e07e7ea88a64660705bd6e63c6d2386d56fa8bc969e3d3be1eb2702e287c7903 AS vendor
+FROM php:8.6-cli@sha256:a0db6ef9e38b73a8f87ea30c1797bbb7425f4213488c98d43a25d989916b0a50 AS vendor
 
 # git and unzip let Composer fetch distributions. libgmp-dev supports
 # ext-gmp; libonig-dev supports ext-mbstring; libxml2-dev supports
