@@ -45,8 +45,59 @@ final class ResponsiveLayoutTemplateTest extends TestCase
         );
         self::assertLessThan(
             strpos($body, 'href="/assets/css/responsive.css?v=test-version"'),
-            strpos($body, 'href="/assets/css/fonts.css"')
+            strpos($body, 'href="/assets/css/fonts.css?v=test-version"')
         );
+    }
+
+    public function testPageSpecificStylesheetsLoadOnlyWhereNeeded(): void
+    {
+        $home = $this->renderHome();
+
+        self::assertStringNotContainsString('/assets/css/auth.css', $home);
+        self::assertStringNotContainsString('/assets/css/tables.css', $home);
+        self::assertStringContainsString(
+            '<link rel="stylesheet" href="/assets/css/home.css?v=test-version">',
+            $home
+        );
+
+        $profile = $this->renderTemplate('profile/index.twig');
+
+        self::assertStringContainsString(
+            '<link rel="stylesheet" href="/assets/css/auth.css?v=test-version">',
+            $profile
+        );
+        self::assertStringContainsString(
+            '<link rel="stylesheet" href="/assets/css/tables.css?v=test-version">',
+            $profile
+        );
+
+        $login = $this->renderTemplate('auth/login.twig');
+
+        self::assertStringContainsString(
+            '<link rel="stylesheet" href="/assets/css/auth.css?v=test-version">',
+            $login
+        );
+        self::assertStringNotContainsString('/assets/css/tables.css', $login);
+    }
+
+    public function testHomePreloadsTheHeroAndSizesItsArt(): void
+    {
+        $body = $this->renderHome();
+
+        self::assertStringContainsString(
+            '<link rel="preload" as="image" href="/assets/img/wow/bg/panorama/hero.jpg" fetchpriority="high">',
+            $body
+        );
+        self::assertStringContainsString(
+            '<img class="cms-home__art" src="/assets/img/wow/art/jaina.webp" alt="" width="800" height="723" loading="lazy" decoding="async">',
+            $body
+        );
+        self::assertStringContainsString(
+            '<img class="cms-home__art" src="/assets/img/wow/art/sylvanas.webp" alt="" width="784" height="1500" loading="lazy" decoding="async">',
+            $body
+        );
+        self::assertStringNotContainsString('crimson-pro-italic-400.woff2', $body);
+        self::assertStringNotContainsString('cinzel-decorative-700.woff2', $body);
     }
 
     public function testOnlinePlayersTableIsWrappedForMobileScrolling(): void
@@ -72,14 +123,23 @@ final class ResponsiveLayoutTemplateTest extends TestCase
 
     private function renderHome(): string
     {
+        return $this->renderTemplate('home.twig', [
+            'changelog_display' => 'hidden',
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function renderTemplate(string $template, array $data = []): string
+    {
         $view = new Environment(new FilesystemLoader(TemplatesDirectory::path()), [
             'cache' => false,
             'autoescape' => 'html',
         ]);
 
-        return $view->render('home.twig', [
+        return $view->render($template, $data + [
             'asset_version' => 'test-version',
-            'changelog_display' => 'hidden',
         ]);
     }
 }

@@ -24,6 +24,9 @@
     - POST /admin/announcements/delete takes 'id' and '_csrf'.
 #}
 {% extends "layout/base.twig" %}
+{% block page_styles %}
+<link rel="stylesheet" href="/assets/css/auth.css?v={{ asset_version }}">
+{% endblock %}
 
 {% block title %}{{ brand_name|default('Your Realm') }} - Patch notes{% endblock %}
 
@@ -217,5 +220,5 @@
         </form>
     </dialog>
 
-    <script src="/assets/js/announcements-preview.js" defer></script>
+    <script src="/assets/js/announcements-preview.js?v={{ asset_version }}" defer></script>
 {% endblock %}

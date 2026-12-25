@@ -9,6 +9,9 @@
       shipping its font file; the engine ships no realm branding.
 #}
 {% extends "layout/base.twig" %}
+{% block page_styles %}
+<link rel="stylesheet" href="/assets/css/auth.css?v={{ asset_version }}">
+{% endblock %}
 
 {% block site_header %}{% endblock %}
 {% block site_footer %}{% endblock %}

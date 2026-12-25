@@ -20,6 +20,9 @@
     this task.
 #}
 {% extends "layout/base.twig" %}
+{% block page_styles %}
+<link rel="stylesheet" href="/assets/css/auth.css?v={{ asset_version }}">
+{% endblock %}
 
 {% block title %}{{ brand_name|default('Your Realm') }} - How to connect{% endblock %}
 
@@ -54,7 +57,7 @@
                             Replace the first line of the file with this line:
                             <pre class="cms-guide-code"><code id="realmlist-line">set realmlist {{ realmlist_host|default('wow.example.com') }}</code></pre>
                             <button class="ui-button" id="copy-realmlist" type="button">Copy realmlist line</button>
-                            <script src="/assets/js/copy-realmlist.js" defer></script>
+                            <script src="/assets/js/copy-realmlist.js?v={{ asset_version }}" defer></script>
                         </li>
                         <li>Save the file and close the editor.</li>
                     </ol>

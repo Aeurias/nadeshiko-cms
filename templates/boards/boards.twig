@@ -43,6 +43,10 @@
     first-kill date is claimed.
 #}
 {% extends "layout/base.twig" %}
+{% block page_styles %}
+<link rel="stylesheet" href="/assets/css/auth.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/assets/css/tables.css?v={{ asset_version }}">
+{% endblock %}
 
 {% block title %}{{ brand_name|default('Your Realm') }} - Leaderboards{% endblock %}
 
@@ -234,5 +238,5 @@
             </div>
         </section>
     </div>
-    <script src="/assets/js/boards.js" defer></script>
+    <script src="/assets/js/boards.js?v={{ asset_version }}" defer></script>
 {% endblock %}
