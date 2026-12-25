@@ -55,6 +55,9 @@ final class MapStageTemplateTest extends TestCase
         self::assertStringContainsString('cms-map__marker--member cms-map__marker--horde cms-map__marker--bot', $html);
         self::assertStringContainsString('href="/armory/character/1"', $html);
         self::assertStringNotContainsString('href="/armory/character/2"', $html);
+        self::assertStringContainsString('data-name="Astro"', $html);
+        self::assertStringContainsString('data-meta="Level 42 · Orc Warrior · Orgrimmar"', $html);
+        self::assertSame(1, substr_count($html, 'class="cms-map__tip"'));
     }
 
     public function testClusterRowsLinkBotsWhenTheArmoryShowsThem(): void
@@ -101,6 +104,7 @@ final class MapStageTemplateTest extends TestCase
 
         self::assertStringNotContainsString('cms-map__marker-btn', $html);
         self::assertStringNotContainsString('<strong class="cms-map__tip-name">Astro</strong>', $html);
+        self::assertStringNotContainsString('data-name="Astro"', $html);
         self::assertStringContainsString('Orc Warrior', $html);
     }
 

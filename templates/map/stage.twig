@@ -113,36 +113,26 @@
                         {% set playerBot = player.is_bot|default(false) %}
                         {% set memberClass = 'cms-map__marker cms-map__marker--member ' ~ (playerHorde ? 'cms-map__marker--horde' : 'cms-map__marker--alliance') ~ (playerBot ? ' cms-map__marker--bot' : '') %}
                         {% set memberLinkable = link_characters and (linkBots or not playerBot) %}
+                        {% set memberMeta = link_characters
+                            ? 'Level ' ~ player.level ~ ' · ' ~ player.race ~ ' ' ~ player.class ~ ' · ' ~ player.zone ~ (playerBot ? ' · bot' : '')
+                            : player.race ~ ' ' ~ player.class %}
                         {% if memberLinkable %}
                             <a class="{{ memberClass }}"
                                href="/armory/character/{{ player.guid }}"
                                data-guid="{{ player.guid }}"
+                               {% if link_characters %}data-name="{{ player.name }}"{% endif %}
+                               data-meta="{{ memberMeta }}"
                                data-fx="{{ playerFx }}" data-fy="{{ playerFy }}"
                                data-member-of="{{ clusterKey }}"
-                               aria-label="{{ player.name }} - open the armory page">
+                               aria-label="{{ player.name }} - open the armory page"></a>
                         {% else %}
                             <span class="{{ memberClass }}" tabindex="0"
                                   data-guid="{{ player.guid }}"
+                                  {% if link_characters %}data-name="{{ player.name }}"{% endif %}
+                                  data-meta="{{ memberMeta }}"
                                   data-fx="{{ playerFx }}" data-fy="{{ playerFy }}"
                                   data-member-of="{{ clusterKey }}"
-                                  aria-label="{{ player.name }}">
-                        {% endif %}
-                            <span class="cms-map__tip">
-                                {% if link_characters %}
-                                    <span class="cms-map__tip-player">
-                                        <strong class="cms-map__tip-name">{{ player.name }}</strong>
-                                        <span class="cms-map__tip-meta">Level {{ player.level }} · {{ player.race }} {{ player.class }} · {{ player.zone }}{% if playerBot %} · bot{% endif %}</span>
-                                    </span>
-                                {% else %}
-                                    <span class="cms-map__tip-player">
-                                        <span class="cms-map__tip-meta">{{ player.race }} {{ player.class }}</span>
-                                    </span>
-                                {% endif %}
-                            </span>
-                        {% if memberLinkable %}
-                            </a>
-                        {% else %}
-                            </span>
+                                  aria-label="{{ player.name }}"></span>
                         {% endif %}
                     {% endfor %}
                 {% endif %}
