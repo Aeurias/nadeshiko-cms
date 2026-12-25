@@ -11,8 +11,6 @@ Players sign in with their game account and get profile pages, an armory, realm 
 
 ## Screenshots
 
-See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
-
 <img src="docs/screenshots/home.webp" alt="Home page">
 
 <table>
