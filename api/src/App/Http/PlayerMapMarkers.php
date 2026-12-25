@@ -27,7 +27,7 @@ final class PlayerMapMarkers
      * @param list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool}> $players
      *
      * @return array{
-     *     layers: list<array{index: int, name: string, markers: list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool}>, alliance: int, horde: int, bots: int}>}>,
+     *     layers: list<array{index: int, name: string, markers: list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool, faction: string, x: int, y: int}>, alliance: int, horde: int, bots: int}>}>,
      *     instances: list<array{name: string, zone: string, faction: string, is_bot: bool}>
      * }
      */
@@ -90,7 +90,7 @@ final class PlayerMapMarkers
     /**
      * @param list<array{x: int, y: int, guid: int, name: string, level: int, race: string, class: string, zone: string, faction: string, is_bot: bool}> $points
      *
-     * @return list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool}>, alliance: int, horde: int, bots: int}>
+     * @return list<array{x: int, y: int, names: list<string>, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool, faction: string, x: int, y: int}>, alliance: int, horde: int, bots: int}>
      */
     private function cluster(array $points): array
     {
@@ -104,6 +104,9 @@ final class PlayerMapMarkers
                 'class' => $point['class'],
                 'zone' => $point['zone'],
                 'is_bot' => $point['is_bot'],
+                'faction' => $point['faction'],
+                'x' => $point['x'],
+                'y' => $point['y'],
             ];
             $joined = false;
             foreach ($clusters as $index => $cluster) {

@@ -107,7 +107,7 @@ if (PHP_SAPI === 'cli-server') {
     $extension = is_string($requestedPath) ? strtolower(pathinfo($requestedPath, PATHINFO_EXTENSION)) : '';
     if (is_string($requestedPath)
         && !str_contains($requestedPath, '..')
-        && in_array($extension, ['css', 'js', 'woff2', 'png', 'jpg', 'jpeg', 'svg', 'ico', 'webp', 'avif', 'txt', 'xml'], true)
+        && in_array($extension, ['css', 'js', 'woff2', 'png', 'jpg', 'jpeg', 'svg', 'ico', 'webp', 'avif', 'txt', 'xml', 'dzi'], true)
         && is_file(__DIR__ . $requestedPath)) {
         // Serving the file here (instead of returning false) keeps the
         // cache headers: the built-in server drops them on its own
@@ -129,7 +129,7 @@ if (PHP_SAPI === 'cli-server') {
             'woff2' => 'font/woff2', 'png' => 'image/png', 'jpg' => 'image/jpeg',
             'jpeg' => 'image/jpeg', 'svg' => 'image/svg+xml', 'ico' => 'image/x-icon',
             'webp' => 'image/webp', 'avif' => 'image/avif', 'txt' => 'text/plain; charset=UTF-8',
-            'xml' => 'application/xml',
+            'xml' => 'application/xml', 'dzi' => 'application/xml',
         ];
         header('Content-Type: ' . $mimeTypes[$extension]);
         header('Content-Length: ' . (string) filesize($staticFile));

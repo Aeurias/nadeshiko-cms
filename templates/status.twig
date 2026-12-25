@@ -13,13 +13,20 @@
     - online_players (optional list of maps): online characters with
       name, level, class_icon and race_icon (URL or null).
     - online_limit (optional int): the row cap the list was read with.
+    - map (optional map): the embedded live map payload, only set
+      when the map is switched on for this page.
 #}
 {% extends "layout/base.twig" %}
 
 {% block title %}{{ brand_name|default('Your Realm') }} - Realm status{% endblock %}
 
 {% block head_extra %}
-    <link rel="stylesheet" href="/assets/css/map.css">
+{% if map is defined and map.layers is not empty %}
+    <link rel="stylesheet" href="/assets/css/map.css?v={{ asset_version }}">
+    <script src="/assets/js/lib/openseadragon.min.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/map-clusters.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/map-viewer.js?v={{ asset_version }}" defer></script>
+{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -103,7 +110,7 @@
                 <section class="cms-status__map" aria-labelledby="status-map-heading">
                     <h2 class="cms-status__map-title" id="status-map-heading">Live Map</h2>
                     <div class="cms-map__stage-area">
-                        {% include 'map/stage.twig' with { layers: map.layers, link_characters: link_characters } %}
+                        {% include 'map/stage.twig' with { layers: map.layers, link_characters: link_characters, link_bots: link_bots|default(false) } %}
                     </div>
                 </section>
             {% endif %}

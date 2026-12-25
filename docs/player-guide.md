@@ -34,7 +34,7 @@ This guide covers what a signed-in player can do on the site.
 - `/armory/guild/{guildId}` shows the roster with rank, level and class.
 - `/boards` shows offline leaderboard snapshots: level, achievements, raid progression and guild depth, top 100 per board, with guild names resolved.
 - `/status` shows realm status. `/status.json` returns `auth_up`, `world_up`, `online_count` and `checked_at` without character names. When the online player count is on, the home and status pages also list up to 48 online player names with race, class and zone, excluding listed bots while the Player bots tab hides them online.
-- `/map` shows online players on the Azeroth, Outland and Northrend map sheets by their in-game position, refreshed every 60 seconds while open. Hover or focus a dot for name, level, race, class and zone.
+- `/map` shows online players on the Azeroth, Outland and Northrend map sheets by their in-game position, refreshed every 60 seconds while open. Hover or focus a dot for name, level, race, class and zone. Click a grouped dot to open its player list and pick a character. Zoom smoothly with the buttons or mouse wheel from 100% to 600%, and drag to pan.
 - `/connect` shows the `set realmlist` line, client build (12340) and connection steps.
 - `/announcements` and `/announcements/{slug}` list published announcements. `/changelog` lists changelog entries.
 

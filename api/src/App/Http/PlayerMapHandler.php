@@ -29,9 +29,6 @@ use Throwable;
  */
 final class PlayerMapHandler
 {
-    /** The repository caps a single online query at 200 rows. */
-    private const int ONLINE_LIMIT = 200;
-
     public function __construct(
         private readonly AuthPageRenderer $pages,
         private readonly ?CharacterRepositoryInterface $characters = null,
@@ -58,20 +55,20 @@ final class PlayerMapHandler
             'instances' => [],
             'online_total' => 0,
             'link_characters' => $this->visibilityGate->canViewArmory($request),
+            'link_bots' => $this->visibilityGate->armoryShowsBots(),
         ];
 
         if ($this->characters !== null && $this->showOnlinePlayers()) {
             try {
-                $rows = $this->players->collect(
+                $rows = $this->players->collectAll(
                     fn (int $limit, int $offset): array => $this->characters->listOnline($limit, $offset),
-                    self::ONLINE_LIMIT,
                     'map',
                 );
                 $markers = $this->markers->build($rows, $data['link_characters']);
                 $data['layers'] = $markers['layers'];
                 $data['instances'] = $markers['instances'];
                 $data['online_total'] = count($rows);
-                $data['online_limit'] = self::ONLINE_LIMIT;
+                $data['online_limit'] = count($rows);
             } catch (Throwable) {
             }
         }

@@ -131,6 +131,31 @@ final class PlayerMapHandlerTest extends TestCase
         self::assertSame(['Dungeon Bot'], $botMarker['names']);
         self::assertSame(1, $botMarker['bots']);
         self::assertTrue($botMarker['players'][0]['is_bot']);
+        self::assertFalse($templates[1]['data']['link_bots']);
+    }
+
+    public function testMapsShowEveryOnlinePlayerBeyondOnePage(): void
+    {
+        $characters = new HomeFakeCharacterRepository();
+        for ($guid = 1; $guid <= 250; $guid++) {
+            $characters->online[] = $this->character($guid, 'Char' . $guid, 0, 1000.0 + $guid, 1000.0, 1519);
+        }
+        $templates = [];
+        $handler = new PlayerMapHandler(
+            $this->renderer($templates),
+            $characters,
+            new OnlinePlayerList($this->assetsDir),
+            settings: $this->publicMapSettings(),
+        );
+
+        $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
+
+        self::assertSame(250, $templates[0]['data']['online_total']);
+        $names = [];
+        foreach ($templates[0]['data']['layers'][0]['markers'] as $marker) {
+            $names = array_merge($names, $marker['names']);
+        }
+        self::assertContains('Char250', $names);
     }
 
     public function testFailsSoftWhenTheLookupThrows(): void
