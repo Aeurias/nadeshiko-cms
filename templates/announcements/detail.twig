@@ -29,6 +29,9 @@
       of this page.
 #}
 {% extends "layout/base.twig" %}
+{% block page_styles %}
+<link rel="stylesheet" href="/assets/css/auth.css?v={{ asset_version }}">
+{% endblock %}
 
 {% block title %}{{ announcement.title|default('Announcement') }} - {{ brand_name|default('Your Realm') }}{% endblock %}
 

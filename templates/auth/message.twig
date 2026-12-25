@@ -32,7 +32,7 @@
                     <input type="hidden" name="token" value="{{ verify_token }}">
                     <button class="cms-auth-submit ui-button" type="submit">Verify my email address</button>
                 </form>
-                <script src="/assets/js/verify-email.js" defer></script>
+                <script src="/assets/js/verify-email.js?v={{ asset_version }}" defer></script>
             {% endif %}
 
             <p class="cms-auth-alt"><a href="/auth/login">Sign in to your account</a></p>
