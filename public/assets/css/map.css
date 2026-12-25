@@ -211,10 +211,6 @@
     touch-action: pan-y;
 }
 
-.cms-map__tip {
-    touch-action: pan-y;
-}
-
 .cms-map__zoom {
     position: absolute;
     top: 4px;
@@ -413,6 +409,7 @@
     white-space: nowrap;
     max-width: min(92vw, 24rem);
     max-height: 16rem;
+    touch-action: pan-y;
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: thin;
