@@ -68,6 +68,12 @@
     var viewers = {};
     var savedBounds = {};
     var clusterFrame = null;
+    var protectedMarkers = new WeakSet();
+    var attachedMarkers = new WeakSet();
+    var groupUpdateTimer = null;
+    var pendingGroupStage = null;
+    var lastGroupUpdateAt = 0;
+    var GROUP_UPDATE_INTERVAL = 80;
 
     function layerKey(stage) {
         var figure = stage.closest('.cms-map__layer');
@@ -78,12 +84,48 @@
         if (clusterFrame !== null) {
             return;
         }
+        if (typeof window.__cmsMapClustersHasActive === 'function'
+            && !window.__cmsMapClustersHasActive()) {
+            return;
+        }
         clusterFrame = window.requestAnimationFrame(function () {
             clusterFrame = null;
             if (typeof window.__cmsMapClustersRefresh === 'function') {
                 window.__cmsMapClustersRefresh();
             }
         });
+    }
+
+    function clockMs() {
+        return window.performance && typeof window.performance.now === 'function'
+            ? window.performance.now()
+            : Date.now();
+    }
+
+    function queueStageGroups(stage) {
+        var now = clockMs();
+        if (now - lastGroupUpdateAt >= GROUP_UPDATE_INTERVAL) {
+            if (groupUpdateTimer !== null) {
+                window.clearTimeout(groupUpdateTimer);
+                groupUpdateTimer = null;
+            }
+            pendingGroupStage = null;
+            lastGroupUpdateAt = now;
+            updateStageGroups(stage, false);
+            return;
+        }
+        pendingGroupStage = stage;
+        if (groupUpdateTimer === null) {
+            groupUpdateTimer = window.setTimeout(function () {
+                groupUpdateTimer = null;
+                var pending = pendingGroupStage;
+                pendingGroupStage = null;
+                if (pending) {
+                    lastGroupUpdateAt = clockMs();
+                    updateStageGroups(pending, false);
+                }
+            }, Math.max(0, GROUP_UPDATE_INTERVAL - (now - lastGroupUpdateAt)));
+        }
     }
 
     function makeButton(label, title) {
@@ -97,6 +139,10 @@
     }
 
     function protectMarker(marker) {
+        if (protectedMarkers.has(marker)) {
+            return;
+        }
+        protectedMarkers.add(marker);
         ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(function (type) {
             marker.addEventListener(type, function (event) {
                 event.stopPropagation();
@@ -104,22 +150,57 @@
         });
     }
 
-    function attachMarkers(viewer, markers) {
+    function addMarkerOverlay(viewer, marker) {
+        if (!viewer || !marker || attachedMarkers.has(marker)) {
+            return false;
+        }
         var item = viewer.world.getItemAt(0);
+        if (!item) {
+            return false;
+        }
+        var fx = parseFloat(marker.getAttribute('data-fx'));
+        var fy = parseFloat(marker.getAttribute('data-fy'));
+        if (!isFinite(fx) || !isFinite(fy)) {
+            return false;
+        }
         var contentSize = item.getContentSize();
-        markers.forEach(function (marker) {
-            var fx = parseFloat(marker.getAttribute('data-fx'));
-            var fy = parseFloat(marker.getAttribute('data-fy'));
-            if (!isFinite(fx) || !isFinite(fy)) {
-                return;
+        protectMarker(marker);
+        viewer.addOverlay({
+            element: marker,
+            location: item.imageToViewportCoordinates(new window.OpenSeadragon.Point(fx * contentSize.x, fy * contentSize.y)),
+            placement: window.OpenSeadragon.Placement.CENTER,
+            checkResize: false
+        });
+        attachedMarkers.add(marker);
+        return true;
+    }
+
+    function removeMarkerOverlay(viewer, marker, pool) {
+        if (!marker) {
+            return;
+        }
+        if (attachedMarkers.has(marker)) {
+            try {
+                viewer.removeOverlay(marker);
+            } catch (error) {
+                /* overlay may already be gone */
             }
-            protectMarker(marker);
-            var imagePoint = new window.OpenSeadragon.Point(fx * contentSize.x, fy * contentSize.y);
-            viewer.addOverlay(
-                marker,
-                item.imageToViewportCoordinates(imagePoint.x, imagePoint.y),
-                window.OpenSeadragon.Placement.CENTER
-            );
+            attachedMarkers.delete(marker);
+        }
+        var wrapper = marker.closest('.openseadragon-overlay-wrapper');
+        if (wrapper && wrapper.parentNode) {
+            wrapper.parentNode.removeChild(wrapper);
+        }
+        if (pool && marker.parentNode !== pool) {
+            pool.appendChild(marker);
+        }
+    }
+
+    function attachMarkers(viewer, markers) {
+        markers.forEach(function (marker) {
+            if (!marker.classList.contains('cms-map__marker--member')) {
+                addMarkerOverlay(viewer, marker);
+            }
         });
     }
 
@@ -129,13 +210,20 @@
         var pool = stage.querySelector('.cms-map__marker-pool');
         if (stage.getAttribute('data-viewer-ready') === '1' && viewer && viewer.world.getItemCount() > 0) {
             stage.querySelectorAll('.cms-map__marker').forEach(function (marker) {
-                var wrapper = marker.closest('.openseadragon-overlay-wrapper');
-                viewer.removeOverlay(marker);
-                if (wrapper && wrapper.parentNode) {
+                removeMarkerOverlay(viewer, marker);
+            });
+            stage.querySelectorAll('.openseadragon-overlay-wrapper').forEach(function (wrapper) {
+                if (wrapper.parentNode) {
                     wrapper.parentNode.removeChild(wrapper);
                 }
             });
-            attachMarkers(viewer, markers);
+            if (pool) {
+                pool.replaceChildren();
+                markers.forEach(function (marker) {
+                    pool.appendChild(marker);
+                });
+                attachMarkers(viewer, markers);
+            }
         } else if (pool) {
             pool.replaceChildren();
             markers.forEach(function (marker) {
@@ -190,11 +278,9 @@
     }
 
     function addDynamicGroup(cluster, group, viewer) {
-        var item = viewer.world.getItemAt(0);
-        if (!item) {
+        if (!viewer.world.getItemAt(0)) {
             return null;
         }
-        var contentSize = item.getContentSize();
         var sumX = 0;
         var sumY = 0;
         var alliance = false;
@@ -271,27 +357,13 @@
             tip.appendChild(row);
         });
         marker.appendChild(tip);
-        protectMarker(marker);
-        var imagePoint = new window.OpenSeadragon.Point(fx * contentSize.x, fy * contentSize.y);
-        viewer.addOverlay(
-            marker,
-            item.imageToViewportCoordinates(imagePoint.x, imagePoint.y),
-            window.OpenSeadragon.Placement.CENTER
-        );
+        addMarkerOverlay(viewer, marker);
         return marker;
     }
 
     function removeDynamicGroups(state, viewer) {
         state.dynamic.forEach(function (marker) {
-            try {
-                viewer.removeOverlay(marker);
-            } catch (error) {
-                /* overlay may already be gone */
-            }
-            var wrapper = marker.closest('.openseadragon-overlay-wrapper');
-            if (wrapper && wrapper.parentNode) {
-                wrapper.parentNode.removeChild(wrapper);
-            }
+            removeMarkerOverlay(viewer, marker);
         });
         state.dynamic = [];
     }
@@ -322,6 +394,7 @@
         stage.setAttribute('data-group-state', signature);
 
         var pxPerStage = (stage.clientWidth / 966) * factor;
+        var pool = stage.querySelector('.cms-map__marker-pool');
         var members = Array.prototype.slice.call(stage.querySelectorAll('.cms-map__marker--member'));
         stage.querySelectorAll('.cms-map__marker--cluster').forEach(function (cluster) {
             var clusterKey = cluster.getAttribute('data-cluster');
@@ -342,7 +415,7 @@
             }).join('|');
             var state = groupStates.get(cluster);
             if (!state) {
-                state = { signature: null, dynamic: [] };
+                state = { signature: null, dynamic: [], visible: [] };
                 groupStates.set(cluster, state);
             }
             if (!force && state.signature === groupSignature) {
@@ -350,18 +423,31 @@
             }
             state.signature = groupSignature;
             removeDynamicGroups(state, viewer);
+            state.visible.forEach(function (marker) {
+                removeMarkerOverlay(viewer, marker, pool);
+                marker.classList.remove('is-visible');
+            });
+            state.visible = [];
             memberList.forEach(function (member) {
                 member.classList.remove('is-visible');
             });
             if (groups.length <= 1) {
+                if (!attachedMarkers.has(cluster)) {
+                    addMarkerOverlay(viewer, cluster);
+                }
                 cluster.classList.remove('is-ungrouped');
                 return;
             }
             closeCluster(cluster);
+            removeMarkerOverlay(viewer, cluster, pool);
             cluster.classList.add('is-ungrouped');
             groups.forEach(function (group) {
                 if (group.items.length === 1) {
-                    group.items[0].el.classList.add('is-visible');
+                    var member = group.items[0].el;
+                    member.classList.add('is-visible');
+                    if (addMarkerOverlay(viewer, member)) {
+                        state.visible.push(member);
+                    }
                     return;
                 }
                 var marker = addDynamicGroup(cluster, group, viewer);
@@ -448,11 +534,18 @@
             var zoom = viewer.viewport.getZoom();
             var home = viewer.viewport.getHomeZoom();
             var atHome = zoom <= home + 0.0001;
-            buttons.minus.disabled = atHome;
-            buttons.reset.disabled = atHome;
-            buttons.plus.disabled = zoom >= home * MAX_SCALE - 0.0001;
-            stage.classList.toggle('is-zoomed', !atHome);
-            updateStageGroups(stage, false);
+            var atMax = zoom >= home * MAX_SCALE - 0.0001;
+            if (buttons.minus.disabled !== atHome) {
+                buttons.minus.disabled = atHome;
+                buttons.reset.disabled = atHome;
+            }
+            if (buttons.plus.disabled !== atMax) {
+                buttons.plus.disabled = atMax;
+            }
+            if (stage.classList.contains('is-zoomed') === atHome) {
+                stage.classList.toggle('is-zoomed', !atHome);
+            }
+            queueStageGroups(stage);
         }
 
         plus.addEventListener('click', function () {
@@ -486,6 +579,7 @@
             viewer.viewport.applyConstraints(true);
             stage.setAttribute('data-viewer-ready', '1');
             updateButtons();
+            updateStageGroups(stage, true);
             notifyClusters();
         });
         viewer.addHandler('animation', function () {

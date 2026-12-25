@@ -340,12 +340,6 @@
     pointer-events: none;
 }
 
-.openseadragon-overlay-wrapper:has(.cms-map__marker--member:not(.is-visible)),
-.openseadragon-overlay-wrapper:has(.cms-map__marker--cluster.is-ungrouped) {
-    visibility: hidden;
-    pointer-events: none;
-}
-
 .openseadragon-overlay-wrapper:has(.cms-map__marker.is-open) {
     z-index: 3;
 }
