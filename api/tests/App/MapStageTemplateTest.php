@@ -26,14 +26,33 @@ final class MapStageTemplateTest extends TestCase
             ]),
         ], linkCharacters: true, linkBots: false);
 
-        self::assertStringContainsString('class="cms-map__pan"', $html);
+        self::assertStringContainsString('class="cms-map__viewer"', $html);
         self::assertStringContainsString('cms-map__marker--cluster', $html);
+        self::assertStringContainsString('data-fx="0.10352"', $html);
+        self::assertStringContainsString('data-fy="0.163934"', $html);
         self::assertStringContainsString('data-cluster="0:1"', $html);
         self::assertStringContainsString('class="cms-map__marker-btn"', $html);
         self::assertStringContainsString('aria-expanded="false"', $html);
         self::assertStringContainsString('href="/armory/character/1"', $html);
         self::assertStringNotContainsString('href="/armory/character/2"', $html);
         self::assertStringContainsString('Botty', $html);
+    }
+
+    public function testClusterRendersHiddenMemberMarkersAtTheirOwnPositions(): void
+    {
+        $html = $this->renderStage([
+            $this->marker([
+                $this->player(1, 'Astro', false, 100, 120, 'alliance'),
+                $this->player(2, 'Botty', true, 103, 122, 'horde'),
+            ]),
+        ], linkCharacters: true, linkBots: false);
+
+        self::assertStringContainsString('cms-map__marker--member', $html);
+        self::assertSame(2, substr_count($html, 'data-member-of="0:1"'));
+        self::assertStringContainsString('data-fx="0.106625" data-fy="0.166667"', $html);
+        self::assertStringContainsString('cms-map__marker--member cms-map__marker--horde cms-map__marker--bot', $html);
+        self::assertStringContainsString('href="/armory/character/1"', $html);
+        self::assertStringNotContainsString('href="/armory/character/2"', $html);
     }
 
     public function testClusterRowsLinkBotsWhenTheArmoryShowsThem(): void
@@ -102,7 +121,7 @@ final class MapStageTemplateTest extends TestCase
     }
 
     /**
-     * @param list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool}> $players
+     * @param list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool, faction: string, x: int, y: int}> $players
      *
      * @return array<string, mixed>
      */
@@ -120,9 +139,9 @@ final class MapStageTemplateTest extends TestCase
     }
 
     /**
-     * @return array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool}
+     * @return array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool, faction: string, x: int, y: int}
      */
-    private function player(int $guid, string $name, bool $isBot): array
+    private function player(int $guid, string $name, bool $isBot, int $x = 100, int $y = 120, string $faction = 'horde'): array
     {
         return [
             'guid' => $guid,
@@ -132,6 +151,9 @@ final class MapStageTemplateTest extends TestCase
             'class' => 'Warrior',
             'zone' => 'Orgrimmar',
             'is_bot' => $isBot,
+            'faction' => $faction,
+            'x' => $x,
+            'y' => $y,
         ];
     }
 }

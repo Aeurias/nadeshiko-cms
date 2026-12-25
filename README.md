@@ -22,7 +22,7 @@ See it live at [wow.nadeshiko.cc](https://wow.nadeshiko.cc).
   </tr>
   <tr>
     <td><img width="640" src="docs/screenshots/login.webp" alt="Sign in page"></td>
-    <td><img width="640" src="docs/screenshots/live-map.png" alt="Live Map page"></td>
+    <td><img width="640" src="docs/screenshots/live-map.webp" alt="Live Map page"></td>
   </tr>
   <tr>
     <th>Character page</th>

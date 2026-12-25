@@ -20,8 +20,9 @@
 
 {% block head_extra %}
     <link rel="stylesheet" href="/assets/css/map.css?v={{ asset_version }}">
+    <script src="/assets/js/lib/openseadragon.min.js?v={{ asset_version }}" defer></script>
     <script src="/assets/js/map-clusters.js?v={{ asset_version }}" defer></script>
-    <script src="/assets/js/map-zoom.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/map-viewer.js?v={{ asset_version }}" defer></script>
 {% endblock %}
 
 {% block content %}

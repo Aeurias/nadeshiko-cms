@@ -12,6 +12,8 @@
     max-width: 1060px;
     margin: 0 auto;
     padding: 3rem 1.5rem 4rem;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .cms-map__head {
@@ -140,47 +142,34 @@
 .cms-map__stage {
     position: relative;
     aspect-ratio: 966 / 732;
-    border: 1px solid var(--nd-line, #3a3134);
+    border: 1px solid var(--border);
     border-radius: var(--nd-radius, 4px);
+    background: #000000;
     overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
-.cms-map__pan {
+.cms-map__viewer {
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
     height: 100%;
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-    cursor: default;
+    background: #000000;
 }
 
-.cms-map__layer--0 .cms-map__pan {
-    background-image: url('/assets/img/maps/azeroth-hd.webp');
+.cms-map__viewer .openseadragon-container {
+    background: #000000;
 }
 
-.cms-map__layer--1 .cms-map__pan {
-    background-image: url('/assets/img/maps/outland.jpg');
-}
-
-.cms-map__layer--2 .cms-map__pan {
-    background-image: url('/assets/img/maps/northrend.jpg');
-}
-
-.cms-map__stage.is-zoomed .cms-map__pan {
-    cursor: grab;
+.cms-map__stage.is-zoomed .cms-map__viewer {
     touch-action: none;
-}
-
-.cms-map__stage.is-panning .cms-map__pan {
-    cursor: grabbing;
 }
 
 .cms-map__zoom {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 4px;
+    right: 4px;
     z-index: 5;
     display: flex;
     gap: 4px;
@@ -199,16 +188,31 @@
     font-weight: 600;
     line-height: 1;
     cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .cms-map__zoom-btn:hover:not(:disabled) {
-    background: var(--accent-soft);
-    border-color: var(--nd-ink);
+    background: var(--nd-accent);
+    border-color: #111111;
+    color: #111111;
 }
 
 .cms-map__zoom-btn:active:not(:disabled) {
-    background: var(--nd-ink);
-    color: var(--nd-paper);
+    background: #111111;
+    border-color: #111111;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .cms-map__zoom-btn:hover:not(:disabled) {
+    background: var(--nd-night-inset);
+    border-color: #f4f4f5;
+    color: #f4f4f5;
+}
+
+[data-theme="dark"] .cms-map__zoom-btn:active:not(:disabled) {
+    background: #f4f4f5;
+    border-color: #f4f4f5;
+    color: #111111;
 }
 
 .cms-map__zoom-btn:focus-visible {
@@ -221,18 +225,11 @@
     cursor: default;
 }
 
-.cms-map__caption {
-    margin-top: 0.5rem;
-    text-align: center;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-}
-
 .cms-map__marker {
-    position: absolute;
+    position: relative;
     width: 7px;
     height: 7px;
-    margin: -3.5px 0 0 -3.5px;
+    margin: 0;
     border-radius: 50%;
     border: 1px solid #000000;
     background: #5b9bff;
@@ -242,6 +239,76 @@
         0 0 0 1px rgba(0, 0, 0, 0.5),
         0 0 6px rgba(91, 155, 255, 0.9);
     cursor: pointer;
+}
+
+@property --cms-map-hover-progress {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+.cms-map__marker.is-latching::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: conic-gradient(
+        #a1a1a8 var(--cms-map-hover-progress),
+        transparent 0
+    );
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+    animation: cms-map-hover-ring 750ms linear forwards;
+    pointer-events: none;
+}
+
+@keyframes cms-map-hover-ring {
+    from {
+        --cms-map-hover-progress: 0deg;
+    }
+
+    to {
+        --cms-map-hover-progress: 360deg;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cms-map__marker.is-latching::after {
+        animation: none;
+        display: none;
+    }
+}
+
+.cms-map__marker--member {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.cms-map__marker--member.is-visible {
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.cms-map__marker--cluster.is-ungrouped {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.openseadragon-overlay-wrapper:has(.cms-map__marker--member:not(.is-visible)),
+.openseadragon-overlay-wrapper:has(.cms-map__marker--cluster.is-ungrouped) {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.openseadragon-overlay-wrapper:has(.cms-map__marker.is-open) {
+    z-index: 3;
+}
+
+.openseadragon-overlay-wrapper:has(.cms-map__marker:hover),
+.openseadragon-overlay-wrapper:has(.cms-map__marker:focus-within),
+.openseadragon-overlay-wrapper:has(.cms-map__marker.is-hover-intent) {
+    z-index: 4;
 }
 
 .cms-map__marker-btn {
@@ -269,7 +336,6 @@
 .cms-map__marker--bot {
     width: 4.7px;
     height: 4.7px;
-    margin: -2.35px 0 0 -2.35px;
 }
 
 .cms-map__instance--bot {
@@ -297,8 +363,63 @@
     text-align: left;
     white-space: nowrap;
     max-height: 16rem;
+    overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--nd-line) transparent;
+    transition: opacity 140ms ease;
+    animation: cms-map-tip-in 140ms ease-out;
     z-index: 2;
+}
+
+@keyframes cms-map-tip-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cms-map__tip {
+        animation: none;
+    }
+}
+
+[data-theme="dark"] .cms-map__tip {
+    scrollbar-color: var(--nd-night-line) transparent;
+}
+
+.cms-map__tip::-webkit-scrollbar {
+    width: 8px;
+}
+
+.cms-map__tip::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.cms-map__tip::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--nd-line);
+    background-clip: padding-box;
+}
+
+.cms-map__tip::-webkit-scrollbar-thumb:hover {
+    background: var(--nd-ink);
+    background-clip: padding-box;
+}
+
+[data-theme="dark"] .cms-map__tip::-webkit-scrollbar-thumb {
+    background: var(--nd-night-line);
+    background-clip: padding-box;
+}
+
+[data-theme="dark"] .cms-map__tip::-webkit-scrollbar-thumb:hover {
+    background: var(--nd-night-muted);
+    background-clip: padding-box;
 }
 
 .cms-map__marker.is-below .cms-map__tip {
@@ -308,6 +429,12 @@
 
 .cms-map__tip-player {
     display: block;
+    color: inherit;
+    text-decoration: none;
+    border-radius: 2px;
+    padding: 0.125rem 0.25rem;
+    margin: 0 -0.25rem;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .cms-map__tip-player + .cms-map__tip-player {
@@ -319,19 +446,36 @@
     color: var(--text-muted);
 }
 
-a.cms-map__tip-player {
+.cms-map__tip-player:hover {
+    background: var(--nd-accent);
+    box-shadow: inset 0 0 0 1px #111111;
+    color: #111111;
+}
+
+.cms-map__tip-player:active {
+    background: #111111;
+    box-shadow: inset 0 0 0 1px #111111;
+    color: #ffffff;
+}
+
+.cms-map__tip-player:hover .cms-map__tip-meta,
+.cms-map__tip-player:active .cms-map__tip-meta {
     color: inherit;
-    text-decoration: none;
-    border-radius: 2px;
-    padding: 0.125rem 0.25rem;
-    margin: 0 -0.25rem;
 }
 
-a.cms-map__tip-player:hover {
-    background: color-mix(in srgb, var(--text) 10%, transparent);
+[data-theme="dark"] .cms-map__tip-player:hover {
+    background: var(--nd-night-inset);
+    box-shadow: inset 0 0 0 1px #f4f4f5;
+    color: #f4f4f5;
 }
 
-a.cms-map__tip-player:focus-visible {
+[data-theme="dark"] .cms-map__tip-player:active {
+    background: #f4f4f5;
+    box-shadow: inset 0 0 0 1px #f4f4f5;
+    color: #111111;
+}
+
+.cms-map__tip-player:focus-visible {
     outline: 2px solid var(--nd-pink, #fbdfe1);
     outline-offset: 1px;
 }
@@ -339,8 +483,15 @@ a.cms-map__tip-player:focus-visible {
 .cms-map__marker:hover .cms-map__tip,
 .cms-map__marker:focus .cms-map__tip,
 .cms-map__marker:focus-within .cms-map__tip,
+.cms-map__marker.is-hover-intent .cms-map__tip,
 .cms-map__marker.is-open .cms-map__tip {
     display: block;
+}
+
+.cms-map__stage:has(.cms-map__marker:hover) .cms-map__marker.is-open:not(:hover):not(.is-hover-intent) .cms-map__tip,
+.cms-map__stage:has(.cms-map__marker.is-hover-intent) .cms-map__marker.is-open:not(:hover):not(.is-hover-intent) .cms-map__tip,
+.cms-map__stage:has(.cms-map__marker:focus-within) .cms-map__marker.is-open:not(:focus-within):not(:hover):not(.is-hover-intent) .cms-map__tip {
+    opacity: 0.5;
 }
 
 .cms-map__instances {
@@ -396,7 +547,7 @@ a.cms-map__tip-player:focus-visible {
 }
 
 /* Map page links: the same house underline as the status page. */
-.cms-map a:not(.cms-map__marker) {
+.cms-map a:not(.cms-map__marker):not(.cms-map__tip-player) {
     color: inherit;
     text-decoration: underline;
     text-decoration-color: var(--nd-pink);
@@ -404,7 +555,7 @@ a.cms-map__tip-player:focus-visible {
     text-underline-offset: 3px;
 }
 
-.cms-map a:not(.cms-map__marker):hover {
+.cms-map a:not(.cms-map__marker):not(.cms-map__tip-player):hover {
     background: var(--accent-soft);
 }
 

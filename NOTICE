@@ -93,7 +93,7 @@ JavaScript dependencies are inventoried from `frontend/wotlk-armory/package-lock
       typescript                  5.9.3    Apache-2.0
       @types/three                0.183.1  MIT
 
-three.js retains its MIT banner inside the bundle. The Nadeshiko engine and the deployment branding stay under the EUPL-1.2.
+three.js retains its MIT banner inside the bundle. The world map viewer vendors OpenSeadragon 6.1.1 under `public/assets/js/lib/openseadragon.min.js`; its BSD-3-Clause licence is in `public/assets/js/lib/openseadragon.LICENSE.txt`. The Nadeshiko engine and the deployment branding stay under the EUPL-1.2.
 
 Before adding a dependency, check that its licence can be combined with distribution under the EUPL. Update this inventory from the updated lockfile, and record anything unusual here.
 
