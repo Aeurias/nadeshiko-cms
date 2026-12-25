@@ -50,6 +50,7 @@ Fonts keep their own licence terms.
 (b) World of Warcraft art
 
 - Placeholder class and race icons, character art, banner backgrounds and panorama backdrops under `public/assets/img/wow/` (WebP and JPEG). The five panorama images are by Piotr Swigut.
+- World and continent map sheets under `public/assets/img/maps/` (JPEG and WebP). The high-resolution Azeroth sheet is built from High Fidelity World Map community addon tiles and the classic playermap layout.
 - World of Warcraft is a trademark of Blizzard Entertainment, Inc. The art is from the game client and community Wiki sources and is not covered by the EUPL. It ships watermarked as replaceable template material; a deployment replaces it with its own art. See `public/assets/img/wow/README.md`.
 
 (c) Dependencies
@@ -92,7 +93,7 @@ JavaScript dependencies are inventoried from `frontend/wotlk-armory/package-lock
       typescript                  5.9.3    Apache-2.0
       @types/three                0.183.1  MIT
 
-three.js retains its MIT banner inside the bundle. The Nadeshiko engine and the deployment branding stay under the EUPL-1.2.
+three.js retains its MIT banner inside the bundle. The world map viewer vendors OpenSeadragon 6.1.1 under `public/assets/js/lib/openseadragon.min.js`; its BSD-3-Clause licence is in `public/assets/js/lib/openseadragon.LICENSE.txt`. The Nadeshiko engine and the deployment branding stay under the EUPL-1.2.
 
 Before adding a dependency, check that its licence can be combined with distribution under the EUPL. Update this inventory from the updated lockfile, and record anything unusual here.
 

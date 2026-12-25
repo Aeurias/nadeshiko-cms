@@ -28,6 +28,8 @@ Composer dependencies keep their own licences. Before adding a dependency, check
 
 `api/composer.lock` pins the PHP packages. Recheck licences after dependency updates.
 
+Bundled JavaScript dependencies keep their own licences and are recorded in `NOTICE`, including the armory viewer bundle and the vendored OpenSeadragon library, whose BSD-3-Clause licence sits beside it in `public/assets/js/lib/`.
+
 ## Deployed licence page
 
 The application serves a licence page at `/licence`. It links to the licence text and explains how to access and reproduce it, as required by EUPL Article 11 for public deployments. Set `SOURCE_REPO_URL` to the source repository address for your deployment.

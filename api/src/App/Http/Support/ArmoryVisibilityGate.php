@@ -80,6 +80,30 @@ final class ArmoryVisibilityGate
         return $this->armoryPublic() ? 'private, max-age=60' : 'private, no-store';
     }
 
+    /**
+     * Whether bot characters may be linked from the map: the armory
+     * hides them while bots.hide_armory is on, so linking one would
+     * land on the armory's not-found response. With the Player bots
+     * feature off, bots are shown everywhere including the armory.
+     * Fails closed (do not link) when settings are unavailable.
+     */
+    public function armoryShowsBots(): bool
+    {
+        if ($this->settings === null) {
+            return false;
+        }
+
+        try {
+            if (!$this->settings->getBool('bots.enabled', true)) {
+                return true;
+            }
+
+            return !$this->settings->getBool('bots.hide_armory', true);
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
     private function signedIn(ServerRequestInterface $request): bool
     {
         return $this->resolver?->resolve($request) !== null;

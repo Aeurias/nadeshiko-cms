@@ -151,9 +151,35 @@ final class OnlinePlayerList
      */
     public function collect(callable $fetchPage, int $limit = self::ONLINE_LIMIT, string $surface = 'online'): array
     {
+        return $this->pageThrough($fetchPage, $limit, $surface);
+    }
+
+    /**
+     * Collect every eligible online player by paging the whole online
+     * set. The map pages use this: capping the level-ordered pages
+     * would drop whole places from the map whenever enough
+     * higher-level players are online elsewhere, including real
+     * players standing in a city full of low-level bots.
+     *
+     * @param callable(int, int): list<CharacterRecord> $fetchPage Receives (limit, offset)
+     *
+     * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string, is_bot: bool}>
+     */
+    public function collectAll(callable $fetchPage, string $surface = 'online'): array
+    {
+        return $this->pageThrough($fetchPage, null, $surface);
+    }
+
+    /**
+     * @param callable(int, int): list<CharacterRecord> $fetchPage Receives (limit, offset)
+     *
+     * @return list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, gender: int, faction: string, zone_id: ?int, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, class_icon: ?string, race_icon: ?string, is_bot: bool}>
+     */
+    private function pageThrough(callable $fetchPage, ?int $limit, string $surface): array
+    {
         $collected = [];
         $offset = 0;
-        while (count($collected) < $limit) {
+        while ($limit === null || count($collected) < $limit) {
             $page = $fetchPage(self::PAGE_SIZE, $offset);
             if ($page === []) {
                 break;
@@ -167,7 +193,7 @@ final class OnlinePlayerList
             $offset += count($page);
         }
 
-        return array_slice($collected, 0, $limit);
+        return $limit === null ? $collected : array_slice($collected, 0, $limit);
     }
 
     private function classIcon(int $classId): ?string
