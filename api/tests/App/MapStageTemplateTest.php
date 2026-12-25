@@ -60,6 +60,22 @@ final class MapStageTemplateTest extends TestCase
         self::assertSame(1, substr_count($html, 'class="cms-map__tip"'));
     }
 
+    public function testAssetVersionCanBeOverriddenByTheDeployment(): void
+    {
+        $previous = getenv('ASSET_VERSION');
+        putenv('ASSET_VERSION=deploy-tag');
+        try {
+            $view = \App\App\Wiring\ViewWiring::addTo(\Slim\Factory\AppFactory::create(), TemplatesDirectory::path());
+            self::assertSame('deploy-tag', $view->getEnvironment()->getGlobals()['asset_version']);
+        } finally {
+            if ($previous === false) {
+                putenv('ASSET_VERSION');
+            } else {
+                putenv('ASSET_VERSION=' . $previous);
+            }
+        }
+    }
+
     public function testClusterRowsLinkBotsWhenTheArmoryShowsThem(): void
     {
         $html = $this->renderStage([
