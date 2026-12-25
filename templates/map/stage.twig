@@ -9,6 +9,11 @@
     - layers (list of maps): index, name and markers (x, y in stage
       pixels, names, players with name, level, race, class and zone,
       plus alliance and horde counts).
+    - link_characters (bool): markers and tooltip rows link to the
+      armory. Grouped markers become toggle buttons that latch
+      their list open so one character can be picked.
+    - link_bots (optional bool): bot players may be linked too;
+      false while the armory hides bots.
 #}
 {% set active_layer = null %}
 {% for layer in layers %}
@@ -37,38 +42,58 @@
         <div class="cms-map__stage"
              role="group"
              aria-label="{{ layer.name }} map with {{ layer.markers|length }} markers">
+            <div class="cms-map__pan">
             {% for marker in layer.markers %}
                 {% set names = marker.names|join(', ') %}
                 {% set botOnly = (marker.bots ?? 0) == marker.players|length and marker.players is not empty %}
                 {% set markerClass = 'cms-map__marker' ~ (marker.alliance > 0 and marker.horde > 0 ? ' cms-map__marker--mixed' : (marker.horde > 0 ? ' cms-map__marker--horde' : ' cms-map__marker--alliance')) ~ (botOnly ? ' cms-map__marker--bot' : '') %}
-                {% if link_characters %}
+                {% set isCluster = marker.players|length > 1 %}
+                {% set first = marker.players|first %}
+                {% set linkBots = link_bots|default(false) %}
+                {% set firstLinkable = link_characters and (linkBots or not first.is_bot|default(false)) %}
+                {% set position = 'left: ' ~ (marker.x / 966 * 100)|round(2) ~ '%; top: ' ~ (marker.y / 732 * 100)|round(2) ~ '%' %}
+                {% if isCluster and link_characters %}
+                    <span class="{{ markerClass }} cms-map__marker--cluster" style="{{ position }}" data-cluster="{{ layer.index }}:{{ first.guid }}">
+                        <button type="button" class="cms-map__marker-btn" aria-expanded="false" aria-haspopup="true" aria-label="{{ names }} - {{ marker.players|length }} players, show player list"></button>
+                {% elseif link_characters and firstLinkable %}
                     <a class="{{ markerClass }}"
-                       href="/armory/character/{{ marker.players|first.guid }}"
-                       style="left: {{ (marker.x / 966 * 100)|round(2) }}%; top: {{ (marker.y / 732 * 100)|round(2) }}%"
+                       href="/armory/character/{{ first.guid }}"
+                       style="{{ position }}"
                        aria-label="{{ names }} - open the armory page">
                 {% else %}
                     <span class="{{ markerClass }}" tabindex="0"
-                          style="left: {{ (marker.x / 966 * 100)|round(2) }}%; top: {{ (marker.y / 732 * 100)|round(2) }}%"
+                          style="{{ position }}"
                           aria-label="{{ names }}">
                 {% endif %}
                     <span class="cms-map__tip">
                         {% for player in marker.players %}
-                            <span class="cms-map__tip-player">
-                                {% if link_characters %}
+                            {% set playerLinkable = isCluster and link_characters and (linkBots or not player.is_bot|default(false)) %}
+                            {% if playerLinkable %}
+                                <a class="cms-map__tip-player" href="/armory/character/{{ player.guid }}">
                                     <strong class="cms-map__tip-name">{{ player.name }}</strong>
                                     <span class="cms-map__tip-meta">Level {{ player.level }} · {{ player.race }} {{ player.class }} · {{ player.zone }}{% if player.is_bot|default(false) %} · bot{% endif %}</span>
-                                {% else %}
+                                </a>
+                            {% elseif link_characters %}
+                                <span class="cms-map__tip-player">
+                                    <strong class="cms-map__tip-name">{{ player.name }}</strong>
+                                    <span class="cms-map__tip-meta">Level {{ player.level }} · {{ player.race }} {{ player.class }} · {{ player.zone }}{% if player.is_bot|default(false) %} · bot{% endif %}</span>
+                                </span>
+                            {% else %}
+                                <span class="cms-map__tip-player">
                                     <span class="cms-map__tip-meta">{{ player.race }} {{ player.class }}</span>
-                                {% endif %}
-                            </span>
+                                </span>
+                            {% endif %}
                         {% endfor %}
                     </span>
-                {% if link_characters %}
+                {% if isCluster and link_characters %}
+                    </span>
+                {% elseif link_characters and firstLinkable %}
                     </a>
                 {% else %}
                     </span>
                 {% endif %}
             {% endfor %}
+            </div>
         </div>
         <figcaption class="cms-map__caption">{{ layer.name }}</figcaption>
     </figure>

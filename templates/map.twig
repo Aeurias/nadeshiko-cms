@@ -12,15 +12,17 @@
     - instances (list of maps): name, zone and faction for players
       who are not on a world sheet.
     - online_total (int): how many players the map was built from.
-    - online_limit (optional int): the row cap the list was read with.
+    - online_limit (optional int): the number of rows read for the map.
 #}
 {% extends "layout/base.twig" %}
 
 {% block title %}{{ brand_name|default('Your Realm') }} - World Map{% endblock %}
 
 {% block head_extra %}
-    <link rel="stylesheet" href="/assets/css/map.css">
-    <script src="/assets/js/live-map-refresh.js" defer></script>
+    <link rel="stylesheet" href="/assets/css/map.css?v={{ asset_version }}">
+    <script src="/assets/js/live-map-refresh.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/map-clusters.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/map-zoom.js?v={{ asset_version }}" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -29,7 +31,7 @@
             <h1 class="cms-status__title" id="map-heading">World Map</h1>
             <p class="cms-map__sub" role="status">
                 {{ online_total }} {{ online_total == 1 ? 'player' : 'players' }} online.
-                Hover or focus a marker to see who is there.
+                Hover a marker to see who is there. Click a grouped marker to keep its list open and choose a character.
             </p>
         </header>
 

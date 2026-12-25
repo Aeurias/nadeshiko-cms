@@ -1264,6 +1264,7 @@
 
 /* Footer brand mark, the engine twin of a deployment wordmark. */
 .cms-footer__mark {
+    justify-self: start;
     font-family: var(--nd-font-brand);
     font-size: 1rem;
     color: var(--text);

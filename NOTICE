@@ -50,6 +50,7 @@ Fonts keep their own licence terms.
 (b) World of Warcraft art
 
 - Placeholder class and race icons, character art, banner backgrounds and panorama backdrops under `public/assets/img/wow/` (WebP and JPEG). The five panorama images are by Piotr Swigut.
+- World and continent map sheets under `public/assets/img/maps/` (JPEG and WebP). The high-resolution Azeroth sheet is built from High Fidelity World Map community addon tiles and the classic playermap layout.
 - World of Warcraft is a trademark of Blizzard Entertainment, Inc. The art is from the game client and community Wiki sources and is not covered by the EUPL. It ships watermarked as replaceable template material; a deployment replaces it with its own art. See `public/assets/img/wow/README.md`.
 
 (c) Dependencies

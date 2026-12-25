@@ -19,7 +19,9 @@
 {% block title %}{{ brand_name|default('Your Realm') }} - Realm status{% endblock %}
 
 {% block head_extra %}
-    <link rel="stylesheet" href="/assets/css/map.css">
+    <link rel="stylesheet" href="/assets/css/map.css?v={{ asset_version }}">
+    <script src="/assets/js/map-clusters.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/map-zoom.js?v={{ asset_version }}" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -103,7 +105,7 @@
                 <section class="cms-status__map" aria-labelledby="status-map-heading">
                     <h2 class="cms-status__map-title" id="status-map-heading">Live Map</h2>
                     <div class="cms-map__stage-area">
-                        {% include 'map/stage.twig' with { layers: map.layers, link_characters: link_characters } %}
+                        {% include 'map/stage.twig' with { layers: map.layers, link_characters: link_characters, link_bots: link_bots|default(false) } %}
                     </div>
                 </section>
             {% endif %}

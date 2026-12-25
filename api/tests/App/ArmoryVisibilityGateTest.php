@@ -41,6 +41,7 @@ final class ArmoryVisibilityGateTest extends TestCase
         self::assertFalse($gate->armoryPublic());
         self::assertFalse($gate->mapPublic());
         self::assertFalse($gate->guildPublic());
+        self::assertFalse($gate->armoryShowsBots());
         self::assertSame('private, no-store', $gate->cacheControl());
     }
 
@@ -51,7 +52,23 @@ final class ArmoryVisibilityGateTest extends TestCase
         self::assertFalse($gate->armoryPublic());
         self::assertFalse($gate->mapPublic());
         self::assertFalse($gate->guildPublic());
+        self::assertFalse($gate->armoryShowsBots());
         self::assertSame('private, no-store', $gate->cacheControl());
+    }
+
+    public function testArmoryShowsBotsFollowsTheArmorySwitch(): void
+    {
+        $hidden = new ArmoryVisibilityGate(null, $this->settings(['bots.hide_armory' => '1']));
+        self::assertFalse($hidden->armoryShowsBots());
+
+        $shown = new ArmoryVisibilityGate(null, $this->settings(['bots.hide_armory' => '0']));
+        self::assertTrue($shown->armoryShowsBots());
+
+        $featureOff = new ArmoryVisibilityGate(null, $this->settings([
+            'bots.enabled' => '0',
+            'bots.hide_armory' => '1',
+        ]));
+        self::assertTrue($featureOff->armoryShowsBots());
     }
 
     /**
