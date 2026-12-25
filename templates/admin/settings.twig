@@ -39,6 +39,9 @@
     panel stays visible and the anchors still work.
 #}
 {% extends "layout/base.twig" %}
+{% block page_styles %}
+<link rel="stylesheet" href="/assets/css/auth.css?v={{ asset_version }}">
+{% endblock %}
 
 {% block title %}{{ brand_name|default('Your Realm') }} - Site settings{% endblock %}
 
@@ -1111,6 +1114,6 @@
         </section>
     </div>
 
-    <script src="/assets/js/admin-settings.js" defer></script>
-    <script src="/assets/js/settings-nav-order.js" defer></script>
+    <script src="/assets/js/admin-settings.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/settings-nav-order.js?v={{ asset_version }}" defer></script>
 {% endblock %}

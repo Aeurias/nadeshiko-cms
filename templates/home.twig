@@ -39,10 +39,10 @@
 {% block title %}{{ brand_name|default('Your Realm') }}{% endblock %}
 
 {% block head_extra %}
-    <link rel="preload" href="/assets/fonts/cinzel-400.woff2" as="font" type="font/woff2" crossorigin>
+    {% set hero_preload = hero_image|default('') is not empty ? hero_image : '/assets/img/wow/bg/panorama/hero.jpg' %}
+    <link rel="preload" as="image" href="{{ hero_preload }}" fetchpriority="high">
     <link rel="preload" href="/assets/fonts/crimson-pro-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/assets/fonts/crimson-pro-italic-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/css/home.css">
+    <link rel="stylesheet" href="/assets/css/home.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
@@ -69,7 +69,7 @@
             </div>
             <div class="cms-home__row">
                 <div class="cms-home__row-art">
-                    <img class="cms-home__art" src="{{ info_image|default('') is not empty ? info_image : '/assets/img/wow/art/jaina.webp' }}" alt="">
+                    <img class="cms-home__art" src="{{ info_image|default('') is not empty ? info_image : '/assets/img/wow/art/jaina.webp' }}" alt="" width="800" height="723" loading="lazy" decoding="async">
                 </div>
                 <div class="cms-home__row-body">
                     <h3 class="cms-home__subtitle">Server information</h3>
@@ -172,7 +172,7 @@
                     </ol>
                 </div>
                 <div class="cms-home__row-art">
-                    <img class="cms-home__art" src="/assets/img/wow/art/sylvanas.webp" alt="">
+                    <img class="cms-home__art" src="/assets/img/wow/art/sylvanas.webp" alt="" width="784" height="1500" loading="lazy" decoding="async">
                 </div>
             </div>
         </section>

@@ -159,6 +159,7 @@
 }
 
 .cms-home__art {
+    width: auto;
     max-width: 100%;
     max-height: 420px;
     height: auto;

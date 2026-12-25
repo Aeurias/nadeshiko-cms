@@ -11,7 +11,7 @@
 {% block title %}{{ brand_name|default('Your Realm') }} - {{ guild_name|default('Guild #' ~ guild_id) }}{% endblock %}
 
 {% block head_extra %}
-    <link rel="stylesheet" href="/assets/css/armory-house.css">
+    <link rel="stylesheet" href="/assets/css/armory-house.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
