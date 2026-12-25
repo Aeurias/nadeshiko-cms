@@ -20,6 +20,8 @@
     document.documentElement.style.setProperty('--cms-map-hover-ms', HOVER_LATCH_MS + 'ms');
     var tipScroll = new WeakMap();
     var hoverWrapper = null;
+    var openWrapper = null;
+    var focusedWrapper = null;
     var hoverLatchTimer = null;
     var hoverCloseTimer = null;
 
@@ -56,6 +58,11 @@
 
     function setOpen(wrapper, open) {
         wrapper.classList.toggle(OPEN, open);
+        if (open) {
+            openWrapper = wrapper;
+        } else if (openWrapper === wrapper) {
+            openWrapper = null;
+        }
         var button = wrapper.querySelector('.cms-map__marker-btn');
         if (button) {
             button.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -249,8 +256,16 @@
 
     document.addEventListener('focusin', function (event) {
         var wrapper = event.target.closest('.cms-map__marker');
+        focusedWrapper = wrapper || null;
         if (wrapper) {
             position(wrapper);
+        }
+    });
+
+    document.addEventListener('focusout', function (event) {
+        if (focusedWrapper && focusedWrapper.contains(event.target)
+            && !focusedWrapper.contains(event.relatedTarget)) {
+            focusedWrapper = null;
         }
     });
 
@@ -280,7 +295,20 @@
         scrollTip(tip, delta * 0.35);
     }, { passive: false, capture: true });
 
+    window.__cmsMapClustersHasActive = function () {
+        return Boolean(openWrapper || hoverWrapper || focusedWrapper);
+    };
+
     window.__cmsMapClustersRefresh = function () {
-        document.querySelectorAll('.cms-map__marker.' + OPEN + ', .cms-map__marker:hover, .cms-map__marker:focus-within').forEach(position);
+        if (openWrapper && openWrapper.isConnected) {
+            position(openWrapper);
+        }
+        if (hoverWrapper && hoverWrapper.isConnected && hoverWrapper !== openWrapper) {
+            position(hoverWrapper);
+        }
+        if (focusedWrapper && focusedWrapper.isConnected
+            && focusedWrapper !== openWrapper && focusedWrapper !== hoverWrapper) {
+            position(focusedWrapper);
+        }
     };
 })();
