@@ -108,6 +108,8 @@ handle_path /modelviewer/* {
 }
 ```
 
+The provided `docker/caddy/Caddyfile.prod` compresses `application/octet-stream` as well as text, fonts and JSON, so the model data files are sent compressed. Add `header Content-Type application/octet-stream*` to the `encode` matcher in a custom Caddyfile.
+
 Set `ARMORY_MODEL_BASE=https://<cms-host>/modelviewer`; the content security policy reads the same value, so no CSP edit is needed.
 
 Protecting the data: the armory sign-in gate covers the HTML pages only. A plain `/modelviewer` proxy serves the extracted models to anyone who requests them, signed in or not. If the data must match the page gate, put it behind the same check - for example an app route that validates the session and streams from the sidecar, or an authentication proxy in front of that path - rather than proxying it directly.

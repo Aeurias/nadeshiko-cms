@@ -163,7 +163,35 @@
         }, HOVER_CLOSE_MS);
     }
 
+    function ensureMemberTip(wrapper) {
+        if (wrapper.querySelector('.cms-map__tip')) {
+            return;
+        }
+        if (!wrapper.classList.contains('cms-map__marker--member')) {
+            return;
+        }
+        var stage = wrapper.closest('.cms-map__stage');
+        var linked = stage && stage.getAttribute('data-link-characters') === '1';
+        var row = document.createElement('span');
+        row.className = 'cms-map__tip-player';
+        if (linked) {
+            var name = document.createElement('strong');
+            name.className = 'cms-map__tip-name';
+            name.textContent = wrapper.getAttribute('data-name') || '';
+            row.appendChild(name);
+        }
+        var meta = document.createElement('span');
+        meta.className = 'cms-map__tip-meta';
+        meta.textContent = wrapper.getAttribute('data-meta') || '';
+        row.appendChild(meta);
+        var tip = document.createElement('span');
+        tip.className = 'cms-map__tip';
+        tip.appendChild(row);
+        wrapper.appendChild(tip);
+    }
+
     function position(wrapper) {
+        ensureMemberTip(wrapper);
         var tip = wrapper.querySelector('.cms-map__tip');
         var stage = wrapper.closest('.cms-map__stage');
         if (!tip || !stage) {

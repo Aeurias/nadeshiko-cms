@@ -42,6 +42,18 @@ final class OnlinePlayerList
     private ?array $zoneNames = null;
 
     /**
+     * @var null|array<int, true>
+     */
+    private ?array $botAccountIdSet = null;
+
+    /**
+     * @var null|array<int, true>
+     */
+    private ?array $botGuidSet = null;
+
+    private bool $botSetsLoaded = false;
+
+    /**
      * @param ?string $publicDir Docroot holding the bundled game art, resolved from this file when omitted
      * @param ?BotExclusionService $bots Operator bot lists; null keeps every row (tests and unwired pages)
      */
@@ -60,9 +72,17 @@ final class OnlinePlayerList
      */
     public function players(array $records, string $surface = 'online'): array
     {
-        $markBots = $this->bots !== null && $this->bots->enabled();
-        $botAccountIds = $markBots ? $this->bots->excludedAccountIdSet() : [];
-        $botGuids = $markBots ? $this->bots->excludedCharacterGuidSet() : [];
+        $markBots = false;
+        if ($this->bots !== null) {
+            $markBots = $this->bots->enabled();
+            if ($markBots && !$this->botSetsLoaded) {
+                $this->botAccountIdSet = $this->bots->excludedAccountIdSet();
+                $this->botGuidSet = $this->bots->excludedCharacterGuidSet();
+                $this->botSetsLoaded = true;
+            }
+        }
+        $botAccountIds = $markBots ? ($this->botAccountIdSet ?? []) : [];
+        $botGuids = $markBots ? ($this->botGuidSet ?? []) : [];
         if ($markBots && $this->bots->hidesBotsOn($surface)) {
             $records = array_values(array_filter(
                 $records,

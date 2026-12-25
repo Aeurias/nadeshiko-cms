@@ -39,14 +39,55 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # One-shot: refreshes the static files Caddy serves from the built image.
+  assets:
+    image: nadeshiko-cms-app:prod
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c", "rm -rf /volume/* && cp -a /app/public/. /volume/"]
+    volumes:
+      - public_files:/volume
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    depends_on:
+      - app
+
+  # One-shot: minifies the engine CSS in the served volume after assets copies it.
+  minify:
+    image: node:22-alpine
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        tmp=$(mktemp -d)
+        npx --yes esbuild@0.28.2 /volume/assets/css/*.css --minify --log-level=warning --outdir="$tmp"
+        cp "$tmp"/*.css /volume/assets/css/
+        rm -rf "$tmp"
+    volumes:
+      - public_files:/volume
+      - minify_npm:/root/.npm
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+    depends_on:
+      assets:
+        condition: service_completed_successfully
+
   caddy:
     image: caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN to the public hostname.}
     volumes:
       - ./docker/caddy/Caddyfile.prod:/etc/caddy/Caddyfile:ro
-      - ./api/public:/app/public:ro
-      - ./public/assets:/app/public/assets:ro
+      - public_files:/app/public:ro
       - caddy_data:/data
       - caddy_config:/config
     ports:
@@ -54,7 +95,12 @@ services:
       - "443:443"
       - "443:443/udp"
     depends_on:
-      - app
+      app:
+        condition: service_started
+      assets:
+        condition: service_completed_successfully
+      minify:
+        condition: service_completed_successfully
     cap_drop:
       - ALL
     cap_add:
@@ -69,6 +115,8 @@ services:
         max-file: "3"
 
 volumes:
+  public_files:
+  minify_npm:
   app_status_cache:
   app_twig_cache:
   app_branding:

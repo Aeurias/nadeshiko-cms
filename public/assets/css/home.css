@@ -468,7 +468,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-image: url("/assets/img/wow/bg/panorama/sections.jpg");
+    background-image: url("/assets/img/wow/bg/panorama/sections.webp");
     background-size: cover;
     background-position: center top;
     background-repeat: no-repeat;
