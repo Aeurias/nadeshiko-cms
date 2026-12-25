@@ -9,7 +9,45 @@
  * keep their markup and behaviour.
  */
 (function () {
+    function showStaticFallback(stage) {
+        if (!stage || stage.classList.contains('is-static-fallback')) {
+            return;
+        }
+        stage.classList.add('is-static-fallback');
+        stage.setAttribute('data-viewer-failed', '1');
+        var pool = stage.querySelector('.cms-map__marker-pool');
+        if (pool) {
+            pool.hidden = false;
+            pool.querySelectorAll('.cms-map__marker').forEach(function (marker) {
+                var fx = parseFloat(marker.getAttribute('data-fx'));
+                var fy = parseFloat(marker.getAttribute('data-fy'));
+                if (isFinite(fx)) {
+                    marker.style.left = (fx * 100) + '%';
+                }
+                if (isFinite(fy)) {
+                    marker.style.top = (fy * 100) + '%';
+                }
+            });
+        }
+        if (!stage.querySelector('.cms-map__fallback')) {
+            var note = document.createElement('p');
+            note.className = 'cms-map__fallback';
+            note.textContent = 'The interactive map could not be loaded. Showing the basic map.';
+            stage.appendChild(note);
+        }
+    }
+
     if (typeof window.OpenSeadragon === 'undefined') {
+        window.__cmsMapViewerInit = function (root) {
+            (root || document).querySelectorAll('.cms-map__stage').forEach(showStaticFallback);
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () {
+                document.querySelectorAll('.cms-map__stage').forEach(showStaticFallback);
+            });
+        } else {
+            document.querySelectorAll('.cms-map__stage').forEach(showStaticFallback);
+        }
         return;
     }
 
@@ -164,7 +202,14 @@
         var bots = 0;
         var names = [];
         var rows = [];
+        var guids = [];
         group.items.forEach(function (entry) {
+            var href = entry.el.getAttribute('href') || '';
+            var guidMatch = href.match(/character\/(\d+)/);
+            var guid = entry.el.getAttribute('data-guid') || (guidMatch ? guidMatch[1] : '');
+            if (guid) {
+                guids.push(guid);
+            }
             var member = entry.el;
             sumX += entry.point.x;
             sumY += entry.point.y;
@@ -200,6 +245,9 @@
         marker.className = 'cms-map__marker cms-map__marker--dynamic'
             + (alliance && horde ? ' cms-map__marker--mixed' : (horde ? ' cms-map__marker--horde' : ' cms-map__marker--alliance'))
             + (botOnly ? ' cms-map__marker--bot' : '');
+        var parentKey = cluster.getAttribute('data-cluster') || '';
+        marker.setAttribute('data-cluster', parentKey + ':sub:' + guids.sort().join(','));
+        marker.setAttribute('data-member-of', parentKey);
         var fx = (sumX / group.items.length) / 966;
         var fy = (sumY / group.items.length) / 732;
         marker.setAttribute('data-fx', fx.toFixed(6));
@@ -417,6 +465,9 @@
             viewer.viewport.goHome();
         });
 
+        viewer.addHandler('open-failed', function () {
+            showStaticFallback(stage);
+        });
         viewer.addHandler('open', function () {
             var pool = stage.querySelector('.cms-map__marker-pool');
             if (pool) {
@@ -486,6 +537,31 @@
             savedBounds = bounds;
         }
         initVisible(root);
+    };
+
+    window.__cmsMapViewerReopen = function (root, key, memberOf) {
+        if (!key) {
+            return false;
+        }
+        var candidates = Array.prototype.slice.call(root.querySelectorAll('[data-cluster="' + key + '"]'));
+        var target = candidates.find(function (marker) {
+            return !marker.classList.contains('cms-map__marker--cluster');
+        }) || candidates[0] || null;
+        if (!target && memberOf) {
+            target = root.querySelector('.cms-map__marker--dynamic[data-member-of="' + memberOf + '"]');
+        }
+        if (!target) {
+            return false;
+        }
+        target.classList.add('is-open');
+        var toggle = target.querySelector('.cms-map__marker-btn');
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', 'true');
+        }
+        if (typeof window.__cmsMapClustersRefresh === 'function') {
+            window.__cmsMapClustersRefresh();
+        }
+        return true;
     };
 
     window.__cmsMapViewerUpdate = function (root, nextRoot) {

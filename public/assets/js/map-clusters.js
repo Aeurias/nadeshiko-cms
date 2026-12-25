@@ -17,6 +17,7 @@
     var LATCHING = 'is-latching';
     var HOVER_LATCH_MS = 750;
     var HOVER_CLOSE_MS = 180;
+    document.documentElement.style.setProperty('--cms-map-hover-ms', HOVER_LATCH_MS + 'ms');
     var tipScroll = new WeakMap();
     var hoverWrapper = null;
     var hoverLatchTimer = null;
@@ -199,6 +200,8 @@
         if (button) {
             var wrapper = button.closest('.cms-map__marker');
             if (wrapper) {
+                clearHoverLatch();
+                resetHoverIntent();
                 var open = !wrapper.classList.contains(OPEN);
                 closeAll(wrapper);
                 setOpen(wrapper, open);

@@ -49,6 +49,8 @@ final class MapStageTemplateTest extends TestCase
 
         self::assertStringContainsString('cms-map__marker--member', $html);
         self::assertSame(2, substr_count($html, 'data-member-of="0:1"'));
+        self::assertStringContainsString('data-guid="1"', $html);
+        self::assertStringContainsString('data-guid="2"', $html);
         self::assertStringContainsString('data-fx="0.106625" data-fy="0.166667"', $html);
         self::assertStringContainsString('cms-map__marker--member cms-map__marker--horde cms-map__marker--bot', $html);
         self::assertStringContainsString('href="/armory/character/1"', $html);

@@ -45,11 +45,18 @@
         });
     };
 
-    var reopenCluster = function (openKey) {
+    var reopenCluster = function (openKey, memberOf) {
         if (!openKey) {
             return;
         }
+        if (typeof window.__cmsMapViewerReopen === 'function'
+            && window.__cmsMapViewerReopen(area, openKey, memberOf)) {
+            return;
+        }
         var reopened = area.querySelector('[data-cluster="' + openKey + '"]');
+        if (!reopened && memberOf) {
+            reopened = area.querySelector('.cms-map__marker--dynamic[data-member-of="' + memberOf + '"]');
+        }
         if (!reopened) {
             return;
         }
@@ -63,6 +70,14 @@
         }
     };
 
+    var updateHeadCount = function (doc) {
+        var nextSub = doc.querySelector('[role="status"]');
+        var currentSub = document.querySelector('[role="status"]');
+        if (nextSub && currentSub && currentSub.querySelectorAll('*').length === 0) {
+            currentSub.textContent = nextSub.textContent;
+        }
+    };
+
     var swap = function (html) {
         var doc = new DOMParser().parseFromString(html, 'text/html');
         var next = doc.querySelector('.cms-map__stage-area');
@@ -72,7 +87,9 @@
 
         var openMarker = area.querySelector('.cms-map__marker.is-open');
         var openKey = openMarker ? openMarker.getAttribute('data-cluster') : '';
+        var openMemberOf = openMarker ? openMarker.getAttribute('data-member-of') : '';
 
+        updateHeadCount(doc);
         if (typeof window.__cmsMapViewerUpdate === 'function') {
             updateTabCounts(next);
             window.__cmsMapViewerUpdate(area, next);
@@ -95,7 +112,7 @@
             }
         }
 
-        reopenCluster(openKey);
+        reopenCluster(openKey, openMemberOf);
     };
 
     var refresh = function () {

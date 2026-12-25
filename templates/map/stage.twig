@@ -116,11 +116,13 @@
                         {% if memberLinkable %}
                             <a class="{{ memberClass }}"
                                href="/armory/character/{{ player.guid }}"
+                               data-guid="{{ player.guid }}"
                                data-fx="{{ playerFx }}" data-fy="{{ playerFy }}"
                                data-member-of="{{ clusterKey }}"
                                aria-label="{{ player.name }} - open the armory page">
                         {% else %}
                             <span class="{{ memberClass }}" tabindex="0"
+                                  data-guid="{{ player.guid }}"
                                   data-fx="{{ playerFx }}" data-fy="{{ playerFy }}"
                                   data-member-of="{{ clusterKey }}"
                                   aria-label="{{ player.name }}">
