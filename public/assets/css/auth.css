@@ -240,7 +240,7 @@
 [data-theme="dark"] .cms-auth-page--panel {
     background-image:
         linear-gradient(rgb(12 9 10 / 0.78), rgb(12 9 10 / 0.94)),
-        url('/assets/img/wow/bg/panorama/sections.jpg');
+        url('/assets/img/wow/bg/panorama/sections.webp');
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;

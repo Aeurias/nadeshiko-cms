@@ -11,6 +11,7 @@ Stored admin settings override matching environment values once saved.
 | `APP_ENV` | `local` or `dev` shows detailed errors. `production` enables fail-closed checks. Other values hide errors but do not enable production checks. |
 | `APP_KEY` | Signs CSRF cookies, OAuth state and encrypted settings. Production requires at least 32 random bytes. Keep a copy separate from backups. |
 | `APP_URL` | Public site address, for example `https://wow.example.com`. Required in production. |
+| `ASSET_VERSION` | Optional override for the `?v=` asset URL version. Empty uses the newest bundled asset modification time; set this when deployment post-processes the served files after the image build. |
 | `REALMLIST_HOST` | Host shown on `/connect`. Empty falls back to the example. |
 | `REALM_HOST` | Host probed for realm status. Defaults to `127.0.0.1` in the container. |
 | `DOWNLOAD_URL` | Optional client download link on the home page. |

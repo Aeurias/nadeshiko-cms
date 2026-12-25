@@ -146,7 +146,7 @@
         ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(function (type) {
             marker.addEventListener(type, function (event) {
                 event.stopPropagation();
-            });
+            }, type === 'touchstart' ? { passive: true } : undefined);
         });
     }
 
@@ -289,6 +289,8 @@
         var names = [];
         var rows = [];
         var guids = [];
+        var stage = cluster.closest('.cms-map__stage');
+        var linked = stage && stage.getAttribute('data-link-characters') === '1';
         group.items.forEach(function (entry) {
             var href = entry.el.getAttribute('href') || '';
             var guidMatch = href.match(/character\/(\d+)/);
@@ -309,18 +311,21 @@
             }
             var label = member.getAttribute('aria-label') || '';
             names.push(label.replace(/ - open the armory page$/, ''));
-            var memberRow = member.querySelector('.cms-map__tip .cms-map__tip-player');
-            if (!memberRow) {
-                return;
-            }
             var row = document.createElement(member.tagName === 'A' ? 'a' : 'span');
             row.className = 'cms-map__tip-player';
             if (member.tagName === 'A') {
                 row.setAttribute('href', member.getAttribute('href'));
             }
-            Array.prototype.slice.call(memberRow.childNodes).forEach(function (node) {
-                row.appendChild(node.cloneNode(true));
-            });
+            if (linked) {
+                var strong = document.createElement('strong');
+                strong.className = 'cms-map__tip-name';
+                strong.textContent = member.getAttribute('data-name') || label.replace(/ - open the armory page$/, '');
+                row.appendChild(strong);
+            }
+            var meta = document.createElement('span');
+            meta.className = 'cms-map__tip-meta';
+            meta.textContent = member.getAttribute('data-meta') || '';
+            row.appendChild(meta);
             rows.push(row);
         });
         if (group.items.length === 0) {
@@ -338,8 +343,7 @@
         var fy = (sumY / group.items.length) / 732;
         marker.setAttribute('data-fx', fx.toFixed(6));
         marker.setAttribute('data-fy', fy.toFixed(6));
-        var stage = cluster.closest('.cms-map__stage');
-        if (stage && stage.getAttribute('data-link-characters') === '1') {
+        if (linked) {
             var button = document.createElement('button');
             button.type = 'button';
             button.className = 'cms-map__marker-btn';

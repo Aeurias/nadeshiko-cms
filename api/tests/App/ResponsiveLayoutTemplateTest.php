@@ -85,7 +85,7 @@ final class ResponsiveLayoutTemplateTest extends TestCase
         $body = $this->renderHome();
 
         self::assertStringContainsString(
-            '<link rel="preload" as="image" href="/assets/img/wow/bg/panorama/hero.jpg" fetchpriority="high">',
+            '<link rel="preload" as="image" href="/assets/img/wow/bg/panorama/hero.webp" fetchpriority="high">',
             $body
         );
         self::assertStringContainsString(

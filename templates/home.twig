@@ -39,7 +39,7 @@
 {% block title %}{{ brand_name|default('Your Realm') }}{% endblock %}
 
 {% block head_extra %}
-    {% set hero_preload = hero_image|default('') is not empty ? hero_image : '/assets/img/wow/bg/panorama/hero.jpg' %}
+    {% set hero_preload = hero_image|default('') is not empty ? hero_image : '/assets/img/wow/bg/panorama/hero.webp' %}
     <link rel="preload" as="image" href="{{ hero_preload }}" fetchpriority="high">
     <link rel="preload" href="/assets/fonts/crimson-pro-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/css/home.css?v={{ asset_version }}">
@@ -48,7 +48,7 @@
 {% block content %}
     {# The bundled art is a replaceable placeholder; deployments
        override it with HOME_HERO_IMAGE / HOME_INFO_IMAGE. #}
-    {% set banner_image = hero_image|default('') is not empty ? hero_image : '/assets/img/wow/bg/panorama/hero.jpg' %}
+    {% set banner_image = hero_image|default('') is not empty ? hero_image : '/assets/img/wow/bg/panorama/hero.webp' %}
     <section class="cms-home__banner cms-home__banner--art" style="--cms-hero-image: url('{{ banner_image }}')">
         <h1 class="cms-home__title" id="home-heading">Welcome to {{ realm_name|default('') is not empty ? realm_name : 'Your Realm' }}</h1>
         <p class="cms-home__tagline">

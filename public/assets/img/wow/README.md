@@ -5,7 +5,7 @@ These are placeholder assets for the landing page and character list:
 - `class/<class_id>.webp` and `race/<race_id>-<gender>.webp`: class and race icons.
 - `art/*.webp`: character art for the home page.
 - `bg/*.jpg`: banner backgrounds for the home page.
-- `bg/panorama/*.jpg`: the home hero and the quiet section backdrops, by Piotr Swigut.
+- `bg/panorama/*.webp`: the home hero and the quiet section backdrops, by Piotr Swigut.
 
 > [!CAUTION]
 > They come from the World of Warcraft game client and community Wiki art, so
