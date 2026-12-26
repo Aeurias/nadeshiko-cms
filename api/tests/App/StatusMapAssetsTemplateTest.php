@@ -23,12 +23,12 @@ final class StatusMapAssetsTemplateTest extends TestCase
 {
     public function testMapAssetsLoadWhenTheEmbeddedMapRenders(): void
     {
-        $body = $this->renderStatus(['map' => ['layers' => [['index' => 0, 'name' => 'Azeroth', 'markers' => []]]]]);
+        $body = $this->renderStatus(['map' => ['layers' => [['index' => 0, 'name' => 'Azeroth', 'count' => 0]]]]);
 
         self::assertStringContainsString('/assets/css/map.css', $body);
-        self::assertStringContainsString('/assets/js/lib/openseadragon.min.js', $body);
-        self::assertStringContainsString('/assets/js/map-viewer.js', $body);
+        self::assertStringContainsString('/assets/js/world-map.js', $body);
         self::assertStringContainsString('cms-map__stage', $body);
+        self::assertStringNotContainsString('openseadragon', $body);
     }
 
     public function testMapAssetsStayOffTheStatusPageWithoutTheEmbeddedMap(): void
@@ -36,8 +36,7 @@ final class StatusMapAssetsTemplateTest extends TestCase
         $body = $this->renderStatus([]);
 
         self::assertStringNotContainsString('/assets/css/map.css', $body);
-        self::assertStringNotContainsString('openseadragon', $body);
-        self::assertStringNotContainsString('map-viewer.js', $body);
+        self::assertStringNotContainsString('world-map.js', $body);
         self::assertStringNotContainsString('cms-map__stage', $body);
     }
 

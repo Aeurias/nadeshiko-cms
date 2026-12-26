@@ -115,6 +115,56 @@ paths:
                 world_up: true
                 online_count: 0
                 checked_at: '2026-01-01T00:00:00Z'
+  /map:
+    get:
+      tags:
+        - Pages
+      summary: Show the world map page
+      description: |-
+        Small HTML shell for the client renderer: layer tabs, canvas
+        stages with a static sheet fallback and the instance player
+        list. Marker data is not rendered into the page; the browser
+        fetches `/map/data.json`. Answers `401` with
+        `authentication_required` while the map visibility setting
+        requires sign-in and the visitor is signed out. The page is
+        hidden entirely while `pages.map_enabled` is off.
+      operationId: getWorldMapPage
+      responses:
+        '200':
+          description: World map shell.
+        '401':
+          description: Sign-in required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapAuthRequired'
+  /map/data.json:
+    get:
+      tags:
+        - Map
+      summary: Get world map marker data
+      description: |-
+        Compact marker payload for the client renderer, sharing the
+        `/map` visibility gate and `private, no-store` caching.
+        Players are tuples `[guid, x, y, faction, is_bot, level,
+        name, race_id, class_id, zone_id]` in stage coordinates,
+        with race, class and zone names interned in `dicts`.
+        While the armory is gated, names collapse to race and class,
+        levels are 0, zones are blank and `is_bot` is always 0.
+      operationId: getWorldMapData
+      responses:
+        '200':
+          description: Marker data for every layer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapDataPayload'
+        '401':
+          description: Sign-in required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapAuthRequired'
   /downloads:
     get:
       tags: [Pages]
@@ -1979,6 +2029,111 @@ components:
         status:
           type: string
           const: ok
+    MapAuthRequired:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          const: authentication_required
+    MapDataPayload:
+      type: object
+      additionalProperties: false
+      required:
+        - link_characters
+        - link_bots
+        - online_total
+        - dicts
+        - layers
+        - instances
+      properties:
+        link_characters:
+          type: boolean
+        link_bots:
+          type: boolean
+        online_total:
+          type: integer
+          minimum: 0
+        dicts:
+          type: object
+          additionalProperties: false
+          required:
+            - races
+            - classes
+            - zones
+          properties:
+            races:
+              type: array
+              items:
+                type: string
+            classes:
+              type: array
+              items:
+                type: string
+            zones:
+              type: array
+              items:
+                type: string
+        layers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - index
+              - name
+              - count
+              - players
+            properties:
+              index:
+                type: integer
+                minimum: 0
+              name:
+                type: string
+              count:
+                type: integer
+                minimum: 0
+              players:
+                type: array
+                description: Tuples of `[guid, x, y, faction, is_bot, level, name, race_id, class_id, zone_id]`.
+                items:
+                  type: array
+                  minItems: 10
+                  maxItems: 10
+                  prefixItems:
+                    - type: integer
+                    - type: integer
+                    - type: integer
+                    - type: integer
+                      enum: [0, 1]
+                    - type: integer
+                      enum: [0, 1]
+                    - type: integer
+                    - type: string
+                    - type: integer
+                    - type: integer
+                    - type: integer
+        instances:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - name
+              - zone
+              - faction
+              - is_bot
+            properties:
+              name:
+                type: string
+              zone:
+                type: string
+              faction:
+                type: string
+              is_bot:
+                type: boolean
     ErrorResponse:
       type: object
       additionalProperties: false

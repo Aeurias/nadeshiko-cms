@@ -1,0 +1,12 @@
+{
+    "name": "nadeshiko-world-map",
+    "private": true,
+    "description": "Bundles the WebGL2 world map renderer into public/assets/js/world-map.js.",
+    "type": "module",
+    "scripts": {
+        "build": "node build.mjs"
+    },
+    "devDependencies": {
+        "esbuild": "0.28.2"
+    }
+}

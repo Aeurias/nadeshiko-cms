@@ -33,6 +33,37 @@ final class PlayerMapMarkers
      */
     public function build(array $players, bool $linkCharacters = true): array
     {
+        $points = $this->points($players, $linkCharacters);
+        $instances = $points['instances'];
+
+        $layers = [];
+        foreach ($points['layers'] as $layer) {
+            $layers[] = [
+                'index' => $layer['index'],
+                'name' => $layer['name'],
+                'markers' => $this->cluster($layer['players']),
+            ];
+        }
+
+        return ['layers' => $layers, 'instances' => $instances];
+    }
+
+    /**
+     * The unclustered shaped points per layer for the client renderer.
+     *
+     * The privacy shaping matches build() exactly: while the armory
+     * is gated, names collapse to race and class, levels and zones
+     * are blanked and bot membership is never exposed.
+     *
+     * @param list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool}> $players
+     *
+     * @return array{
+     *     layers: list<array{index: int, name: string, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool, faction: string, x: int, y: int}>}>,
+     *     instances: list<array{name: string, zone: string, faction: string, is_bot: bool}>
+     * }
+     */
+    public function points(array $players, bool $linkCharacters = true): array
+    {
         $byLayer = [];
         $instances = [];
         foreach ($players as $player) {
@@ -53,21 +84,7 @@ final class PlayerMapMarkers
                 continue;
             }
 
-            $layer = $position['layer'];
-            $byLayer[$layer][] = [
-                'x' => $position['x'],
-                'y' => $position['y'],
-                'guid' => $linkCharacters ? $player['guid'] : 0,
-                'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
-                'level' => $linkCharacters ? $player['level'] : 0,
-                'race' => $player['race_name'],
-                'class' => $player['class_name'],
-                'zone' => $linkCharacters ? ($player['zone_name'] ?? 'Unknown zone') : '',
-                'faction' => $player['faction'],
-                // Bot membership is identity-adjacent: never expose
-                // it while names are hidden behind the armory gate.
-                'is_bot' => $linkCharacters && ($player['is_bot'] ?? false),
-            ];
+            $byLayer[$position['layer']][] = $this->shapePlayer($player, $linkCharacters, $position);
         }
 
         $layers = [];
@@ -75,7 +92,7 @@ final class PlayerMapMarkers
             $layers[] = [
                 'index' => $index,
                 'name' => $name,
-                'markers' => $this->cluster($byLayer[$index] ?? []),
+                'players' => $byLayer[$index] ?? [],
             ];
         }
 
@@ -85,6 +102,30 @@ final class PlayerMapMarkers
         );
 
         return ['layers' => $layers, 'instances' => $instances];
+    }
+
+    /**
+     * @param array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool} $player
+     * @param array{x: int, y: int, layer: int} $position
+     *
+     * @return array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool, faction: string, x: int, y: int}
+     */
+    private function shapePlayer(array $player, bool $linkCharacters, array $position): array
+    {
+        return [
+            'guid' => $linkCharacters ? $player['guid'] : 0,
+            'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
+            'level' => $linkCharacters ? $player['level'] : 0,
+            'race' => $player['race_name'],
+            'class' => $player['class_name'],
+            'zone' => $linkCharacters ? ($player['zone_name'] ?? 'Unknown zone') : '',
+            'faction' => $player['faction'],
+            // Bot membership is identity-adjacent: never expose
+            // it while names are hidden behind the armory gate.
+            'is_bot' => $linkCharacters && ($player['is_bot'] ?? false),
+            'x' => $position['x'],
+            'y' => $position['y'],
+        ];
     }
 
     /**

@@ -72,7 +72,16 @@ final class StatusPageHandler
                     if ($mapPlayers !== []) {
                         $data['link_characters'] = $this->visibilityGate->armoryPublic();
                         $data['link_bots'] = $this->visibilityGate->armoryShowsBots();
-                        $data['map'] = $this->markers->build($mapPlayers, $data['link_characters']);
+                        $points = $this->markers->points($mapPlayers, $data['link_characters']);
+                        $layers = [];
+                        foreach ($points['layers'] as $layer) {
+                            $layers[] = [
+                                'index' => $layer['index'],
+                                'name' => $layer['name'],
+                                'count' => count($layer['players']),
+                            ];
+                        }
+                        $data['map'] = ['layers' => $layers];
                     }
                 }
             } catch (Throwable) {

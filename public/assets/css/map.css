@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * Map page at /map. The stage is the classic 966x732
- * playermap layout the map sheets are drawn for; markers are
- * positioned in percentages so the stage scales with the page.
+ * playermap layout the map sheets are drawn for. The world map
+ * renderer draws the sheet and every marker on a canvas; the
+ * static sheet image stays as the no-WebGL fallback.
  */
 
 .cms-map {
@@ -150,65 +151,35 @@
     user-select: none;
 }
 
-.cms-map__viewer {
+.cms-map__fallback-img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    background: #000000;
+    object-fit: fill;
 }
 
-.cms-map__viewer .openseadragon-container {
-    background: #000000;
-}
-
-.cms-map__stage.is-zoomed .cms-map__viewer {
-    touch-action: none;
-}
-
-.cms-map__stage.is-static-fallback .cms-map__viewer {
+.cms-map__canvas {
     display: none;
-}
-
-.cms-map__stage.is-static-fallback .cms-map__marker-pool {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
 }
 
-.cms-map__stage.is-static-fallback .cms-map__marker:not(.cms-map__marker--member) {
-    position: absolute;
-    translate: -50% -50%;
+.cms-map__stage.is-webgl .cms-map__canvas {
+    display: block;
 }
 
-.cms-map__stage.is-static-fallback .cms-map__marker--member,
-.cms-map__stage.is-static-fallback .cms-map__marker--cluster.is-ungrouped {
+.cms-map__stage.is-webgl .cms-map__fallback-img {
     display: none;
 }
 
-.cms-map__stage.is-static-fallback .cms-map__marker {
-    visibility: visible;
-}
-
-.cms-map__fallback {
-    position: absolute;
-    left: 50%;
-    bottom: 0.75rem;
-    transform: translateX(-50%);
-    margin: 0;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--nd-radius, 4px);
-    background: var(--surface-raised);
-    color: var(--text);
-    font-size: 0.8125rem;
-    text-align: center;
-    z-index: 6;
-}
-
-.cms-map__stage.is-zoomed .cms-map__viewer:has(.cms-map__marker.is-open .cms-map__tip),
-.cms-map__stage.is-zoomed .cms-map__viewer:has(.cms-map__marker:hover .cms-map__tip),
-.cms-map__stage.is-zoomed .cms-map__viewer:has(.cms-map__marker:focus-within .cms-map__tip) {
-    touch-action: pan-y;
+.cms-map__canvas:focus-visible {
+    outline: 2px solid var(--nd-pink, #fbdfe1);
+    outline-offset: -2px;
 }
 
 .cms-map__zoom {
@@ -270,128 +241,45 @@
     cursor: default;
 }
 
-.cms-map__marker {
-    position: relative;
-    width: 7px;
-    height: 7px;
+.cms-map__players {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    z-index: 5;
+    max-width: calc(100% - 8px);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius, 4px);
+    background: var(--surface-raised);
+    color: var(--text);
+    font-size: 0.8125rem;
+}
+
+.cms-map__players summary {
+    padding: 0.375rem 0.625rem;
+    cursor: pointer;
+}
+
+.cms-map__players-list {
+    max-height: 12rem;
+    overflow-y: auto;
     margin: 0;
-    border-radius: 50%;
-    border: 1px solid #000000;
-    background: #5b9bff;
+    padding: 0.25rem 0.625rem 0.625rem 1.75rem;
+}
+
+.cms-map__players-list a {
     color: inherit;
     text-decoration: none;
-    box-shadow:
-        0 0 0 1px rgba(0, 0, 0, 0.5),
-        0 0 6px rgba(91, 155, 255, 0.9);
-    cursor: pointer;
 }
 
-@property --cms-map-hover-progress {
-    syntax: '<angle>';
-    inherits: false;
-    initial-value: 0deg;
-}
-
-.cms-map__marker.is-latching::after {
-    content: '';
-    position: absolute;
-    inset: -4px;
-    border-radius: 50%;
-    background: conic-gradient(
-        #a1a1a8 var(--cms-map-hover-progress),
-        transparent 0
-    );
-    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.7));
-    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
-    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
-    animation: cms-map-hover-ring var(--cms-map-hover-ms, 750ms) linear forwards;
-    pointer-events: none;
-}
-
-@keyframes cms-map-hover-ring {
-    from {
-        --cms-map-hover-progress: 0deg;
-    }
-
-    to {
-        --cms-map-hover-progress: 360deg;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cms-map__marker.is-latching::after {
-        animation: none;
-        display: none;
-    }
-}
-
-.cms-map__marker--member {
-    visibility: hidden;
-    pointer-events: none;
-}
-
-.cms-map__marker--member.is-visible {
-    visibility: visible;
-    pointer-events: auto;
-}
-
-.cms-map__marker--cluster.is-ungrouped {
-    visibility: hidden;
-    pointer-events: none;
-}
-
-.openseadragon-overlay-wrapper:has(.cms-map__marker.is-open) {
-    z-index: 3;
-}
-
-.openseadragon-overlay-wrapper:has(.cms-map__marker:hover),
-.openseadragon-overlay-wrapper:has(.cms-map__marker:focus-within),
-.openseadragon-overlay-wrapper:has(.cms-map__marker.is-hover-intent) {
-    z-index: 4;
-}
-
-.cms-map__marker-btn {
-    display: block;
-    width: 100%;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    cursor: pointer;
-}
-
-.cms-map__marker--horde {
-    background: #ff5a4e;
-    box-shadow:
-        0 0 0 1px rgba(0, 0, 0, 0.5),
-        0 0 6px rgba(255, 90, 78, 0.9);
-}
-
-.cms-map__marker--mixed {
-    background: linear-gradient(90deg, #5b9bff 50%, #ff5a4e 50%);
-}
-
-.cms-map__marker--bot {
-    width: 4.7px;
-    height: 4.7px;
-}
-
-.cms-map__instance--bot {
-    opacity: 0.55;
-}
-
-.cms-map__marker:focus-visible,
-.cms-map__marker-btn:focus-visible {
-    outline: 2px solid var(--nd-pink, #fbdfe1);
-    outline-offset: 2px;
+.cms-map__players-list a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--nd-pink);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
 }
 
 .cms-map__tip {
     position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    transform: translateX(-50%);
     display: none;
     padding: 0.375rem 0.625rem;
     border: 1px solid var(--border);
@@ -410,7 +298,23 @@
     scrollbar-color: var(--nd-line) transparent;
     transition: opacity 140ms ease;
     animation: cms-map-tip-in 140ms ease-out;
-    z-index: 2;
+    z-index: 6;
+}
+
+.cms-map__tip--canvas {
+    transform: translate(-50%, calc(-100% - 6px));
+}
+
+.cms-map__tip--canvas.is-below {
+    transform: translate(-50%, 6px);
+}
+
+.cms-map__tip.is-visible {
+    display: block;
+}
+
+.cms-map__tip.is-dimmed {
+    opacity: 0.5;
 }
 
 @keyframes cms-map-tip-in {
@@ -461,11 +365,6 @@
 [data-theme="dark"] .cms-map__tip::-webkit-scrollbar-thumb:hover {
     background: var(--nd-night-muted);
     background-clip: padding-box;
-}
-
-.cms-map__marker.is-below .cms-map__tip {
-    bottom: auto;
-    top: calc(100% + 6px);
 }
 
 .cms-map__tip-player {
@@ -521,20 +420,6 @@
     outline-offset: 1px;
 }
 
-.cms-map__marker:hover .cms-map__tip,
-.cms-map__marker:focus .cms-map__tip,
-.cms-map__marker:focus-within .cms-map__tip,
-.cms-map__marker.is-hover-intent .cms-map__tip,
-.cms-map__marker.is-open .cms-map__tip {
-    display: block;
-}
-
-.cms-map__stage:has(.cms-map__marker:hover) .cms-map__marker.is-open:not(:hover):not(.is-hover-intent) .cms-map__tip,
-.cms-map__stage:has(.cms-map__marker.is-hover-intent) .cms-map__marker.is-open:not(:hover):not(.is-hover-intent) .cms-map__tip,
-.cms-map__stage:has(.cms-map__marker:focus-within) .cms-map__marker.is-open:not(:focus-within):not(:hover):not(.is-hover-intent) .cms-map__tip {
-    opacity: 0.5;
-}
-
 .cms-map__instances {
     margin-top: 2rem;
     padding: 1.25rem;
@@ -563,6 +448,10 @@
     font-size: 0.875rem;
 }
 
+.cms-map__instance--bot {
+    opacity: 0.55;
+}
+
 .cms-map__instance-zone {
     color: var(--text-muted);
 }
@@ -588,7 +477,7 @@
 }
 
 /* Map page links: the same house underline as the status page. */
-.cms-map a:not(.cms-map__marker):not(.cms-map__tip-player) {
+.cms-map a:not(.cms-map__tip-player) {
     color: inherit;
     text-decoration: underline;
     text-decoration-color: var(--nd-pink);
@@ -596,7 +485,7 @@
     text-underline-offset: 3px;
 }
 
-.cms-map a:not(.cms-map__marker):not(.cms-map__tip-player):hover {
+.cms-map a:not(.cms-map__tip-player):hover {
     background: var(--accent-soft);
 }
 
@@ -609,4 +498,3 @@
         flex-wrap: wrap;
     }
 }
-

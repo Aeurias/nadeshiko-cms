@@ -103,6 +103,35 @@ final class PlayerMapMarkersTest extends TestCase
         self::assertSame(['Human Warrior'], $built['layers'][0]['markers'][0]['names']);
     }
 
+    public function testPointsStayUnclusteredWithTheSameShaping(): void
+    {
+        $points = (new PlayerMapMarkers())->points([
+            self::player(1, 'One', 'alliance', 0, -360.0, 10000.0, true),
+            self::player(2, 'Two', 'horde', 0, -360.0, 10050.0),
+            self::player(3, 'Three', 'horde', 33),
+        ]);
+
+        self::assertCount(2, $points['layers'][0]['players']);
+        self::assertSame(1, $points['layers'][0]['players'][0]['guid']);
+        self::assertTrue($points['layers'][0]['players'][0]['is_bot']);
+        self::assertSame('Two', $points['layers'][0]['players'][1]['name']);
+        self::assertCount(1, $points['instances']);
+    }
+
+    public function testPointsHideIdentityWhenArmoryIsGated(): void
+    {
+        $points = (new PlayerMapMarkers())->points([
+            self::player(1, 'BotOne', 'alliance', 0, -360.0, 10000.0, true),
+        ], false);
+
+        $player = $points['layers'][0]['players'][0];
+        self::assertSame(0, $player['guid']);
+        self::assertSame('Human Warrior', $player['name']);
+        self::assertSame(0, $player['level']);
+        self::assertSame('', $player['zone']);
+        self::assertFalse($player['is_bot']);
+    }
+
     public function testHidesBotMembershipWhenArmoryIsGated(): void
     {
         $built = (new PlayerMapMarkers())->build([
