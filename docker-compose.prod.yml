@@ -62,10 +62,10 @@ services:
     command:
       - |
         set -eu
-        tmp=$(mktemp -d)
-        npx --yes esbuild@0.28.2 /volume/assets/css/*.css --minify --log-level=warning --outdir="$tmp"
-        cp "$tmp"/*.css /volume/assets/css/
-        rm -rf "$tmp"
+        tmp=$$(mktemp -d)
+        npx --yes esbuild@0.28.2 /volume/assets/css/*.css --minify --log-level=warning --outdir="$$tmp"
+        cp "$$tmp"/*.css /volume/assets/css/
+        rm -rf "$$tmp"
     volumes:
       - public_files:/volume
       - minify_npm:/root/.npm
