@@ -76,11 +76,11 @@ final class SettingsFormValuesTest extends TestCase
     public function testNavOrderKeepsPostedOrderAndAppendsMissingLinks(): void
     {
         self::assertSame(
-            'map,connect,armory,boards,changelog',
+            'map,connect,armory,boards,changelog,downloads,features,commands',
             SettingsFormValues::navOrder('map,connect,armory,boards,changelog'),
         );
         self::assertSame(
-            'changelog,boards,armory,connect,map',
+            'changelog,boards,armory,connect,map,downloads,features,commands',
             SettingsFormValues::navOrder('changelog,boards,armory,connect,map'),
         );
     }
@@ -88,7 +88,7 @@ final class SettingsFormValuesTest extends TestCase
     public function testNavOrderDropsUnknownAndDuplicateKeys(): void
     {
         self::assertSame(
-            'boards,connect,armory,changelog,map',
+            'boards,connect,armory,changelog,map,downloads,features,commands',
             SettingsFormValues::navOrder('boards,boards,nonsense,CONNECT,armory,changelog,map'),
         );
     }

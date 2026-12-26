@@ -12,8 +12,11 @@ namespace App\Tests\App;
 
 use App\App\Http\AccessibilityPageHandler;
 use App\App\Http\AuthPageRenderer;
+use App\App\Http\DownloadsHandler;
 use App\App\Http\LicencePageHandler;
 use App\App\Http\PrivacyNoticeHandler;
+use App\App\Http\ServerCommandsHandler;
+use App\App\Http\ServerFeaturesHandler;
 use App\Session\CsrfService;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -51,6 +54,40 @@ final class PublicPagesTest extends TestCase
         self::assertStringContainsString('NOTICE', $body);
         self::assertStringContainsString('git clone ' . self::SOURCE_REPO_URL, $body);
         self::assertStringContainsString('href="' . self::SOURCE_REPO_URL . '"', $body);
+    }
+
+    public function testDownloadsPageRendersPublicly(): void
+    {
+        $response = $this->get($this->makeApp(), '/downloads');
+
+        self::assertSame(200, $response->getStatusCode());
+        $body = (string) $response->getBody();
+        self::assertMatchesRegularExpression('/<h1[^>]*>\s*Download the game client/', $body);
+        self::assertStringContainsString('Archive details', $body);
+        self::assertStringContainsString('class="cms-download-card"', $body);
+    }
+
+    public function testServerFeaturesPageRendersPublicly(): void
+    {
+        $response = $this->get($this->makeApp(), '/features');
+
+        self::assertSame(200, $response->getStatusCode());
+        $body = (string) $response->getBody();
+        self::assertMatchesRegularExpression('/<h1[^>]*>\s*Server features/', $body);
+        self::assertStringContainsString('Example features', $body);
+        self::assertStringContainsString('href="/commands"', $body);
+    }
+
+    public function testServerCommandsPageRendersPublicly(): void
+    {
+        $response = $this->get($this->makeApp(), '/commands');
+
+        self::assertSame(200, $response->getStatusCode());
+        $body = (string) $response->getBody();
+        self::assertMatchesRegularExpression('/<h1[^>]*>\s*Server commands/', $body);
+        self::assertStringContainsString('Example commands', $body);
+        self::assertStringContainsString('class="cms-command-list"', $body);
+        self::assertStringContainsString('<code>/help</code>', $body);
     }
 
     public function testRobotsTxtAllowsPublicPagesAndDisallowsPrivatePaths(): void
@@ -103,9 +140,15 @@ final class PublicPagesTest extends TestCase
 
         $privacy = new PrivacyNoticeHandler($pages);
         $licence = new LicencePageHandler($pages, self::SOURCE_REPO_URL);
+        $downloads = new DownloadsHandler($pages);
+        $features = new ServerFeaturesHandler($pages);
+        $commands = new ServerCommandsHandler($pages);
 
         $app->get('/privacy', $privacy->show(...));
         $app->get('/licence', $licence->show(...));
+        $app->get('/downloads', $downloads->show(...));
+        $app->get('/features', $features->show(...));
+        $app->get('/commands', $commands->show(...));
 
         $app->addRoutingMiddleware();
 

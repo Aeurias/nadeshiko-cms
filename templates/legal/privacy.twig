@@ -20,9 +20,9 @@
 
 {% block content %}
     <article class="cms-page" aria-labelledby="privacy-heading">
-        <h1 class="cms-page__title" id="privacy-heading">Privacy notice</h1>
+        <header class="cms-page__header">
+            <h1 class="cms-page__title" id="privacy-heading">Privacy notice</h1>
 
-        <div class="cms-page__body">
             <p class="cms-template-notice">
                 Template notice: this is a default privacy notice supplied with
                 Nadeshiko's CMS. The technical details below describe what the
@@ -34,7 +34,9 @@
                 This notice explains, in short, what personal data this site holds,
                 why it holds it, and how long it keeps it.
             </p>
+        </header>
 
+        <div class="cms-page__body">
             <section aria-labelledby="privacy-who-heading">
                 <h2 id="privacy-who-heading">Who controls your data</h2>
 

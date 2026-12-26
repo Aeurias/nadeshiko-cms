@@ -110,6 +110,9 @@ final class SettingsFormWriter
         $this->collector->toggle($writes, $values, 'pages.boards_enabled', 'pages_boards_enabled');
         $this->collector->toggle($writes, $values, 'pages.tools_enabled', 'pages_tools_enabled');
         $this->collector->toggle($writes, $values, 'pages.map_enabled', 'pages_map_enabled');
+        $this->collector->toggle($writes, $values, 'pages.downloads_enabled', 'pages_downloads_enabled');
+        $this->collector->toggle($writes, $values, 'pages.features_enabled', 'pages_features_enabled');
+        $this->collector->toggle($writes, $values, 'pages.commands_enabled', 'pages_commands_enabled');
         $this->visibility($writes, $values, 'armory_requires_login', 'armory.visibility', 'signed_in');
         $this->visibility($writes, $values, 'guild_requires_login', 'armory.guild_visibility', 'signed_in', 'armory.visibility', 'armory_requires_login');
         $this->visibility($writes, $values, 'map_requires_login', 'map.visibility', 'signed_in');
@@ -119,11 +122,11 @@ final class SettingsFormWriter
         $this->collector->toggle($writes, $values, 'nav.boards_link', 'nav_boards_link');
         $this->collector->toggle($writes, $values, 'nav.changelog_link', 'nav_changelog_link');
         $this->collector->toggle($writes, $values, 'nav.map_link', 'nav_map_link');
-        $this->collector->plainValue(
-            $writes,
-            'nav.order',
-            SettingsFormValues::navOrder(is_string($values['nav_order'] ?? null) ? $values['nav_order'] : null),
-        );
+        $this->collector->toggle($writes, $values, 'nav.downloads_link', 'nav_downloads_link');
+        $this->collector->toggle($writes, $values, 'nav.features_link', 'nav_features_link');
+        $this->collector->toggle($writes, $values, 'nav.commands_link', 'nav_commands_link');
+        $navOrder = is_string($values['nav_order'] ?? null) ? $values['nav_order'] : null;
+        $this->collector->plainValue($writes, 'nav.order', SettingsFormValues::navOrder($navOrder));
         $this->collector->toggle($writes, $values, 'map.show_on_status', 'map_show_on_status');
         $this->collector->toggle($writes, $values, 'realm.show_online_count', 'realm_show_online_count');
     }

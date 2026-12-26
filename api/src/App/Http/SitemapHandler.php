@@ -31,6 +31,9 @@ final class SitemapHandler
     private const array PATHS = [
         '/',
         '/connect',
+        '/downloads',
+        '/features',
+        '/commands',
         '/announcements',
         '/privacy',
         '/licence',

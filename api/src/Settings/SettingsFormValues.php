@@ -40,9 +40,9 @@ final class SettingsFormValues
      *
      * @var list<string>
      */
-    public const NAV_LINKS = ['connect', 'armory', 'boards', 'changelog', 'map'];
+    public const NAV_LINKS = ['connect', 'downloads', 'features', 'commands', 'armory', 'boards', 'changelog', 'map'];
 
-    public const string NAV_ORDER_DEFAULT = 'connect,armory,boards,changelog,map';
+    public const string NAV_ORDER_DEFAULT = 'connect,downloads,features,commands,armory,boards,changelog,map';
 
     /**
      * Normalise a posted or stored header link order.

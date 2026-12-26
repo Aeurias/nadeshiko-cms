@@ -14,7 +14,7 @@ Stored admin settings override matching environment values once saved.
 | `ASSET_VERSION` | Optional override for the `?v=` asset URL version. Empty uses the newest bundled asset modification time; set this when deployment post-processes the served files after the image build. |
 | `REALMLIST_HOST` | Host shown on `/connect`. Empty falls back to the example. |
 | `REALM_HOST` | Host probed for realm status. Defaults to `127.0.0.1` in the container. |
-| `DOWNLOAD_URL` | Optional client download link on the home page. |
+| `DOWNLOAD_URL` | Optional client download link on the home page. When the downloads page is enabled, set it to `/downloads` to link there. |
 | `SOURCE_REPO_URL` | Source address shown on `/licence`. Defaults to the project repository. |
 | `STATUS_CACHE_DIR` | Status cache directory. Defaults to `/app/var/log/status-cache`. |
 | `TWIG_CACHE_DIR` | Twig cache directory. Production sets `/app/var/log/twig`. |
@@ -127,8 +127,8 @@ Settings that change live behaviour:
 - General: `registration_enabled` closes registration.
 - Home changelog: `home.changelog_display` controls the home page changelog: `full` shows date, type, title and description, `title` shows only titles and `hidden` removes the section.
 - Realm: `realm.name`, `realm.display_name`, `realm.game_version`, `home.tagline`, probe ports, status cache lifetime and `realm.show_online_count`.
-- Pages: `pages.connect_enabled`, `pages.announcements_enabled`, `pages.changelog_enabled`, `pages.armory_enabled`, `pages.boards_enabled`, `pages.tools_enabled` and `pages.map_enabled`.
-- Header links: `nav.connect_link`, `nav.armory_link`, `nav.boards_link`, `nav.changelog_link` and `nav.map_link`, plus `nav.order` for the link order (drag the rows in the admin form).
+- Pages: `pages.connect_enabled`, `pages.downloads_enabled`, `pages.features_enabled`, `pages.commands_enabled`, `pages.announcements_enabled`, `pages.changelog_enabled`, `pages.armory_enabled`, `pages.boards_enabled`, `pages.tools_enabled` and `pages.map_enabled`.
+- Header links: `nav.connect_link`, `nav.downloads_link`, `nav.features_link`, `nav.commands_link`, `nav.armory_link`, `nav.boards_link`, `nav.changelog_link` and `nav.map_link`, plus `nav.order` for the link order (drag the rows in the admin form).
 - Map: `map.show_on_status` embeds the Live Map on the realm status page, and `map.visibility` (`signed_in` by default; set `public` to open it) decides who may open it.
 - Captcha: `turnstile.site_key`, `turnstile.secret_key` and `turnstile.expected_hostname`.
 - Mail: `mail.transport`, SMTP fields, sender fields and the test-mail action.

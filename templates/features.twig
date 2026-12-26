@@ -1,0 +1,51 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public server features page at /features. This is an example; a
+    deployment overlay replaces it with the realm's own features.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Server features{% endblock %}
+
+{% block content %}
+    <article class="cms-page" aria-labelledby="server-features-heading">
+        <header class="cms-page__header">
+            <h1 class="cms-page__title" id="server-features-heading">Server features</h1>
+            <p>
+                This page gives new players an overview of what your realm offers.
+                The sections below are an example to replace in your deployment theme.
+            </p>
+        </header>
+
+        <div class="cms-page__body">
+            <section aria-labelledby="features-example-heading">
+                <h2 id="features-example-heading">Example features</h2>
+
+                <div class="cms-feature-grid">
+                    <section class="cms-feature-card">
+                        <h3>Feature one</h3>
+                        <p>Describe a custom server feature here in one or two short sentences.</p>
+                    </section>
+
+                    <section class="cms-feature-card">
+                        <h3>Feature two</h3>
+                        <p>Explain what the feature does and how a player starts it in game.</p>
+                    </section>
+                </div>
+            </section>
+
+            <section aria-labelledby="features-related-heading">
+                <h2 id="features-related-heading">Related pages</h2>
+
+                <ul>
+                    <li><a href="/commands">Server commands</a>: the player commands that go with these features.</li>
+                    <li><a href="/connect">Connect guide</a>: set up the client and realmlist.</li>
+                    <li><a href="/status">Realm status</a>: realm availability and online players.</li>
+                </ul>
+            </section>
+        </div>
+    </article>
+{% endblock %}

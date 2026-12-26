@@ -1,0 +1,76 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public downloads page at /downloads. This is an example; a
+    deployment overlay replaces it with the realm's own downloads.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Download the game client{% endblock %}
+
+{% block content %}
+    <article class="cms-page cms-download-page" aria-labelledby="downloads-heading">
+        <header class="cms-page__header cms-download__header">
+            <div class="cms-download__inner">
+                <h1 class="cms-page__title" id="downloads-heading">Download the game client</h1>
+                <p class="cms-download__description">
+                    Use this page to share your client archive, download links and recommended addons.
+                    The content below is an example to replace in your deployment theme.
+                </p>
+            </div>
+        </header>
+
+        <div class="cms-page__body">
+            <div class="cms-download__inner">
+            <section class="cms-download-card" aria-labelledby="download-example-heading">
+                <h2 class="cms-download-item__title" id="download-example-heading">Archive details</h2>
+
+                <dl class="cms-download-meta">
+                    <dt>Version</dt>
+                    <dd>1.0.0</dd>
+                    <dt>Filename</dt>
+                    <dd><code>example-client.zip</code></dd>
+                    <dt>Approximate size</dt>
+                    <dd>~1 GB</dd>
+                </dl>
+
+                <section class="cms-download-group" aria-labelledby="download-options-heading">
+                    <h3 class="cms-download-group__title" id="download-options-heading">Download options</h3>
+                    <div class="cms-download-sources">
+                        <a class="ui-button cms-download-source" href="https://example.com/download" target="_blank" rel="noopener noreferrer" data-download-source="Example mirror">
+                            <span>Example mirror</span>
+                            <span class="cms-download-source__description">Replace with your download link</span>
+                        </a>
+                    </div>
+                </section>
+
+                <section class="cms-download-group" aria-labelledby="download-alternatives-heading">
+                    <h3 class="cms-download-group__title" id="download-alternatives-heading">Alternative options</h3>
+                    <div class="cms-download-sources">
+                        <a class="ui-button cms-download-source" href="https://example.com/alternative" target="_blank" rel="noopener noreferrer" data-download-source="Example alternative">
+                            <span>Example alternative</span>
+                            <span class="cms-download-source__description">Replace or remove</span>
+                        </a>
+                    </div>
+                </section>
+
+                <div class="cms-download-notes">
+                    <p>Replace this example with your own download details, notes and links.</p>
+                </div>
+
+                <section class="cms-download-addons" aria-labelledby="download-addons-heading">
+                    <h3 class="cms-download-group__title" id="download-addons-heading">Recommended addons</h3>
+                    <ul class="cms-download-addons__list">
+                        <li>
+                            <a class="ui-button cms-download-addon" href="https://example.com/addon" target="_blank" rel="noopener noreferrer" data-recommended-addon="Example addon">Example addon</a>
+                            <span class="cms-download-addon__description">Example addon description for your deployment theme.</span>
+                        </li>
+                    </ul>
+                </section>
+            </section>
+            </div>
+        </div>
+    </article>
+{% endblock %}
