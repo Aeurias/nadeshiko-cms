@@ -164,6 +164,7 @@ $profileSessions = $profileStepUp = $profileCharacters = $securityActivity = $cl
 $oauthHandler = $passwordChangeHandler = $emailChangeHandler = null;
 $characterDetailHandler = $guildViewerHandler = $armorySearchHandler = null;
 $playerToolsHandler = $healthHandler = $privacyHandler = $licenceHandler = null;
+$downloadsHandler = $featuresHandler = $commandsHandler = null;
 $passkeyHandler = $announcementsHandler = null;
 $auditViewerHandler = $adminSettingsHandler = $adminOpsHandler = null;
 $leaderboardsHandler = $steamHandler = $dataExportHandler = $sitemapHandler = null;
@@ -219,6 +220,9 @@ try {
         '/boards' => $siteSettings->getBool('pages.boards_enabled', true),
         '/tools' => $siteSettings->getBool('pages.tools_enabled', true),
         '/map' => $siteSettings->getBool('pages.map_enabled', true),
+        '/downloads' => $siteSettings->getBool('pages.downloads_enabled', true),
+        '/features' => $siteSettings->getBool('pages.features_enabled', true),
+        '/commands' => $siteSettings->getBool('pages.commands_enabled', true),
     ];
 
     $statusCache = StatusWiring::cache(
@@ -305,11 +309,17 @@ try {
     $view->getEnvironment()->addGlobal('pages_boards_enabled', $siteSettings->getBool('pages.boards_enabled', true));
     $view->getEnvironment()->addGlobal('pages_changelog_enabled', $siteSettings->getBool('pages.changelog_enabled', true));
     $view->getEnvironment()->addGlobal('pages_map_enabled', $siteSettings->getBool('pages.map_enabled', true));
+    $view->getEnvironment()->addGlobal('pages_downloads_enabled', $siteSettings->getBool('pages.downloads_enabled', true));
+    $view->getEnvironment()->addGlobal('pages_features_enabled', $siteSettings->getBool('pages.features_enabled', true));
+    $view->getEnvironment()->addGlobal('pages_commands_enabled', $siteSettings->getBool('pages.commands_enabled', true));
     $view->getEnvironment()->addGlobal('nav_connect_link', $siteSettings->getBool('nav.connect_link', true));
     $view->getEnvironment()->addGlobal('nav_armory_link', $siteSettings->getBool('nav.armory_link', true));
     $view->getEnvironment()->addGlobal('nav_boards_link', $siteSettings->getBool('nav.boards_link', true));
     $view->getEnvironment()->addGlobal('show_changelog_link', $siteSettings->getBool('nav.changelog_link', true));
     $view->getEnvironment()->addGlobal('nav_map_link', $siteSettings->getBool('nav.map_link', true));
+    $view->getEnvironment()->addGlobal('nav_downloads_link', $siteSettings->getBool('nav.downloads_link', true));
+    $view->getEnvironment()->addGlobal('nav_features_link', $siteSettings->getBool('nav.features_link', true));
+    $view->getEnvironment()->addGlobal('nav_commands_link', $siteSettings->getBool('nav.commands_link', true));
     $view->getEnvironment()->addGlobal('nav_order', SettingsFormValues::navOrder($siteSettings->getPlain('nav.order')));
     $view->getEnvironment()->addGlobal('show_online_count', $siteSettings->getBool('realm.show_online_count', true));
     $serverInfo = [];
@@ -572,6 +582,9 @@ try {
     );
     $privacyHandler = $publicPages->privacy();
     $licenceHandler = $publicPages->licence();
+    $downloadsHandler = $publicPages->downloads();
+    $featuresHandler = $publicPages->features();
+    $commandsHandler = $publicPages->commands();
     $sitemapHandler = $publicPages->sitemap();
 
     $announcementsHandler = (new AnnouncementsHandlerWiring(
@@ -664,6 +677,7 @@ try {
     $oauthHandler = $passwordChangeHandler = $emailChangeHandler = null;
     $characterDetailHandler = $guildViewerHandler = $armorySearchHandler = $armoryCharacterHandler = null;
     $playerToolsHandler = $healthHandler = $privacyHandler = $licenceHandler = null;
+    $downloadsHandler = $featuresHandler = $commandsHandler = null;
     $passkeyHandler = $announcementsHandler = null;
     $auditViewerHandler = $adminSettingsHandler = $adminOpsHandler = null;
     $leaderboardsHandler = $steamHandler = $dataExportHandler = $sitemapHandler = null;
@@ -704,6 +718,9 @@ Routes::register($app, $handlers, new RouteHandlers(
     dataExport: $dataExportHandler,
     sitemap: $sitemapHandler,
     home: $homeHandler,
+    downloads: $downloadsHandler,
+    features: $featuresHandler,
+    commands: $commandsHandler,
     signInMethods: $profileSignInMethods,
 ));
 

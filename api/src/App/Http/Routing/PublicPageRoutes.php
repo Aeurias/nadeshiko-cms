@@ -11,9 +11,12 @@ declare(strict_types=1);
 namespace App\App\Http\Routing;
 
 use App\App\Http\AccessibilityPageHandler;
+use App\App\Http\DownloadsHandler;
 use App\App\Http\HomeHandler;
 use App\App\Http\LicencePageHandler;
 use App\App\Http\PrivacyNoticeHandler;
+use App\App\Http\ServerCommandsHandler;
+use App\App\Http\ServerFeaturesHandler;
 use Psr\Container\ContainerInterface;
 use Slim\App as SlimApplication;
 
@@ -27,6 +30,9 @@ final class PublicPageRoutes
         ?PrivacyNoticeHandler $privacy,
         ?LicencePageHandler $licence,
         ?HomeHandler $home = null,
+        ?DownloadsHandler $downloads = null,
+        ?ServerFeaturesHandler $features = null,
+        ?ServerCommandsHandler $commands = null,
     ): void {
         if ($home !== null) {
             $app->get('/', $home->show(...));
@@ -38,6 +44,18 @@ final class PublicPageRoutes
 
         if ($licence !== null) {
             $app->get('/licence', $licence->show(...));
+        }
+
+        if ($downloads !== null) {
+            $app->get('/downloads', $downloads->show(...));
+        }
+
+        if ($features !== null) {
+            $app->get('/features', $features->show(...));
+        }
+
+        if ($commands !== null) {
+            $app->get('/commands', $commands->show(...));
         }
     }
 }

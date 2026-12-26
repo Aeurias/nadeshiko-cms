@@ -25,6 +25,7 @@
     --nd-night: #0e0e10;
     --nd-night-soft: #17171a;
     --nd-night-inset: #222226;
+    --nd-night-hover: #242428;
     --nd-night-line: #2e2e33;
     --nd-night-text: #f4f4f5;
     --nd-night-muted: #a1a1a8;
@@ -146,6 +147,6 @@
     --border: var(--nd-night-line);
     --accent: var(--nd-night-inset);
     --accent-soft: var(--nd-night-inset);
-    --on-accent: var(--nd-night-text);
+    --on-accent: var(--nd-ink);
     --accent-ink: var(--nd-pink);
 }

@@ -36,6 +36,9 @@ This guide covers what a signed-in player can do on the site.
 - `/status` shows realm status. `/status.json` returns `auth_up`, `world_up`, `online_count` and `checked_at` without character names. When the online player count is on, the home and status pages also list up to 48 online player names with race, class and zone, excluding listed bots while the Player bots tab hides them online.
 - `/map` shows online players on the Azeroth, Outland and Northrend map sheets by their in-game position, refreshed every 60 seconds while open. Hover or focus a dot for name, level, race, class and zone. Click a grouped dot to open its player list and pick a character. Zoom smoothly with the buttons or mouse wheel from 100% to 600%, and drag to pan.
 - `/connect` shows the `set realmlist` line, client build (12340) and connection steps.
+- `/downloads` shows the download page configured for this deployment, including its archive details, download sources, notes and recommended addons.
+- `/features` shows the server feature guide configured for this deployment.
+- `/commands` shows the player chat command guide configured for this deployment.
 - `/announcements` and `/announcements/{slug}` list published announcements. `/changelog` lists changelog entries.
 
 ## Player tools

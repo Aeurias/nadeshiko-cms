@@ -46,18 +46,18 @@
 
 [data-theme="dark"] .ui-button {
     background-color: transparent;
-    border: 1px solid rgb(255 255 255 / 0.45);
-    color: #f4f4f5;
+    border: 1px solid color-mix(in srgb, var(--nd-accent) 45%, transparent);
+    color: var(--nd-night-text);
 }
 
 [data-theme="dark"] .ui-button:hover {
-    background-color: var(--nd-night-inset);
-    border-color: #f4f4f5;
-    color: #f4f4f5;
+    background-color: var(--nd-night-hover);
+    border-color: var(--nd-accent);
+    color: var(--nd-accent);
 }
 
 [data-theme="dark"] .ui-button:active {
-    background-color: #f4f4f5;
-    border-color: #f4f4f5;
-    color: #111111;
+    background-color: var(--nd-accent);
+    border-color: var(--nd-accent);
+    color: var(--on-accent);
 }

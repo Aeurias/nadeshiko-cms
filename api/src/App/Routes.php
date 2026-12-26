@@ -72,7 +72,15 @@ final class Routes
         CredentialRoutes::register($app, $routeHandlers->passwordChange, $routeHandlers->emailChange);
         ArmoryRoutes::register($app, $routeHandlers->characterDetail, $routeHandlers->guildViewer, $routeHandlers->armorySearch, $routeHandlers->armoryCharacter);
         ToolRoutes::register($app, $routeHandlers->playerTools);
-        PublicPageRoutes::register($app, $routeHandlers->privacy, $routeHandlers->licence, $routeHandlers->home);
+        PublicPageRoutes::register(
+            $app,
+            $routeHandlers->privacy,
+            $routeHandlers->licence,
+            $routeHandlers->home,
+            $routeHandlers->downloads,
+            $routeHandlers->features,
+            $routeHandlers->commands,
+        );
         PasskeyRoutes::register($app, $routeHandlers->passkey);
         AnnouncementRoutes::register($app, $routeHandlers->announcements);
         AdminRoutes::register($app, $routeHandlers->auditViewer, $routeHandlers->adminSettings, $routeHandlers->adminOps);

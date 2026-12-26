@@ -12,8 +12,11 @@ namespace App\App\Wiring;
 
 use App\App\Http\AccessibilityPageHandler;
 use App\App\Http\AuthPageRenderer;
+use App\App\Http\DownloadsHandler;
 use App\App\Http\LicencePageHandler;
 use App\App\Http\PrivacyNoticeHandler;
+use App\App\Http\ServerCommandsHandler;
+use App\App\Http\ServerFeaturesHandler;
 use App\App\Http\SitemapHandler;
 
 final readonly class PublicPageHandlerWiring
@@ -38,6 +41,21 @@ final readonly class PublicPageHandlerWiring
                 ? $this->sourceRepositoryUrl
                 : 'https://github.com/Aeurias/nadeshiko-cms',
         );
+    }
+
+    public function downloads(): DownloadsHandler
+    {
+        return new DownloadsHandler($this->pages);
+    }
+
+    public function features(): ServerFeaturesHandler
+    {
+        return new ServerFeaturesHandler($this->pages);
+    }
+
+    public function commands(): ServerCommandsHandler
+    {
+        return new ServerCommandsHandler($this->pages);
     }
 
     public function sitemap(): ?SitemapHandler
