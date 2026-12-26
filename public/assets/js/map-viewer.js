@@ -70,6 +70,7 @@
     var clusterFrame = null;
     var protectedMarkers = new WeakSet();
     var attachedMarkers = new WeakSet();
+    var markerPoints = new WeakMap();
     var groupUpdateTimer = null;
     var pendingGroupStage = null;
     var lastGroupUpdateAt = 0;
@@ -233,12 +234,17 @@
     }
 
     function memberPoint(member) {
+        if (markerPoints.has(member)) {
+            return markerPoints.get(member);
+        }
         var fx = parseFloat(member.getAttribute('data-fx'));
         var fy = parseFloat(member.getAttribute('data-fy'));
-        if (!isFinite(fx) || !isFinite(fy)) {
-            return null;
+        var point = null;
+        if (isFinite(fx) && isFinite(fy)) {
+            point = { fx: fx, fy: fy, x: fx * 966, y: fy * 732 };
         }
-        return { fx: fx, fy: fy, x: fx * 966, y: fy * 732 };
+        markerPoints.set(member, point);
+        return point;
     }
 
     function groupMembers(members, pxPerStage) {
@@ -372,6 +378,85 @@
         state.dynamic = [];
     }
 
+    function updateVisibleOverlays(stage, force) {
+        var key = layerKey(stage);
+        var viewer = viewers[key];
+        if (!viewer || !viewer.viewport || stage.getAttribute('data-viewer-ready') !== '1') {
+            return;
+        }
+        var item = viewer.world.getItemAt(0);
+        if (!item) {
+            return;
+        }
+        var bounds = viewer.viewport.getBounds(true);
+        var signature = [
+            bounds.x.toFixed(4),
+            bounds.y.toFixed(4),
+            bounds.width.toFixed(4),
+            bounds.height.toFixed(4),
+            viewer.viewport.getZoom().toFixed(4),
+            stage.clientWidth
+        ].join(':');
+        if (!force && stage.getAttribute('data-view-state') === signature) {
+            return;
+        }
+        stage.setAttribute('data-view-state', signature);
+        var contentSize = item.getContentSize();
+        var rect = item.viewportToImageRectangle(bounds);
+        var scaleX = rect.width / Math.max(1, stage.clientWidth);
+        var scaleY = rect.height / Math.max(1, stage.clientHeight);
+        var marginX = scaleX * 70 + contentSize.x * 0.01;
+        var marginY = scaleY * 70 + contentSize.y * 0.01;
+        var left = rect.x - marginX;
+        var right = rect.x + rect.width + marginX;
+        var top = rect.y - marginY;
+        var bottom = rect.y + rect.height + marginY;
+        var pool = stage.querySelector('.cms-map__marker-pool');
+        var candidates = [];
+        stage.querySelectorAll('.cms-map__marker--cluster').forEach(function (cluster) {
+            candidates.push(cluster);
+            var state = groupStates.get(cluster);
+            if (state) {
+                state.visible.forEach(function (member) {
+                    candidates.push(member);
+                });
+                state.dynamic.forEach(function (dynamic) {
+                    candidates.push(dynamic);
+                });
+            }
+        });
+        candidates.forEach(function (marker) {
+            var isDynamic = marker.classList.contains('cms-map__marker--dynamic');
+            var keepPool = isDynamic ? null : pool;
+            if (marker.classList.contains('is-ungrouped')
+                || (marker.classList.contains('cms-map__marker--member') && !marker.classList.contains('is-visible'))) {
+                removeMarkerOverlay(viewer, marker, keepPool);
+                return;
+            }
+            if (marker.classList.contains('is-open')) {
+                if (!attachedMarkers.has(marker)) {
+                    addMarkerOverlay(viewer, marker);
+                }
+                return;
+            }
+            var point = memberPoint(marker);
+            if (!point) {
+                removeMarkerOverlay(viewer, marker, keepPool);
+                return;
+            }
+            var x = point.fx * contentSize.x;
+            var y = point.fy * contentSize.y;
+            var inView = x >= left && x <= right && y >= top && y <= bottom;
+            if (inView) {
+                if (!attachedMarkers.has(marker)) {
+                    addMarkerOverlay(viewer, marker);
+                }
+            } else if (attachedMarkers.has(marker)) {
+                removeMarkerOverlay(viewer, marker, keepPool);
+            }
+        });
+    }
+
     function closeCluster(cluster) {
         if (!cluster.classList.contains('is-open')) {
             return;
@@ -393,21 +478,30 @@
         var factor = homeZoom > 0 ? viewer.viewport.getZoom() / homeZoom : 1;
         var signature = factor.toFixed(4) + ':' + stage.clientWidth;
         if (!force && stage.getAttribute('data-group-state') === signature) {
+            updateVisibleOverlays(stage, false);
             return;
         }
         stage.setAttribute('data-group-state', signature);
 
         var pxPerStage = (stage.clientWidth / 966) * factor;
         var pool = stage.querySelector('.cms-map__marker-pool');
-        var members = Array.prototype.slice.call(stage.querySelectorAll('.cms-map__marker--member'));
+        var membersByCluster = {};
+        stage.querySelectorAll('.cms-map__marker--member').forEach(function (member) {
+            var parentKey = member.getAttribute('data-member-of') || '';
+            if (parentKey === '') {
+                return;
+            }
+            if (!membersByCluster[parentKey]) {
+                membersByCluster[parentKey] = [];
+            }
+            membersByCluster[parentKey].push(member);
+        });
         stage.querySelectorAll('.cms-map__marker--cluster').forEach(function (cluster) {
             var clusterKey = cluster.getAttribute('data-cluster');
             if (!clusterKey) {
                 return;
             }
-            var memberList = members.filter(function (member) {
-                return member.getAttribute('data-member-of') === clusterKey;
-            });
+            var memberList = membersByCluster[clusterKey] || [];
             if (memberList.length === 0) {
                 return;
             }
@@ -460,6 +554,7 @@
                 }
             });
         });
+        updateVisibleOverlays(stage, true);
     }
 
     function updateGroups(force) {
