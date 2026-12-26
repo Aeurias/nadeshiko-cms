@@ -25,7 +25,10 @@ final class AdminSettingsNavOrderTest extends AdminSettingsHandlerTestCase
         );
 
         self::assertSame(303, $response->getStatusCode());
-        self::assertSame('map,connect,armory,boards,changelog', $this->settings->getPlain('nav.order'));
+        self::assertSame(
+            'map,connect,armory,boards,changelog,downloads,features,commands',
+            $this->settings->getPlain('nav.order'),
+        );
     }
 
     public function testUnknownAndDuplicateKeysNeverReachTheStoredOrder(): void
@@ -38,27 +41,30 @@ final class AdminSettingsNavOrderTest extends AdminSettingsHandlerTestCase
         );
 
         self::assertSame(303, $response->getStatusCode());
-        self::assertSame('boards,connect,armory,changelog,map', $this->settings->getPlain('nav.order'));
+        self::assertSame(
+            'boards,connect,downloads,features,commands,armory,changelog,map',
+            $this->settings->getPlain('nav.order'),
+        );
     }
 
     public function testAnUnsetOrderReadsAsTheDefault(): void
     {
         $data = (new SettingsFormReader($this->settings))->formData('csrf-value');
 
-        self::assertSame('connect,armory,boards,changelog,map', $data['nav_order']);
+        self::assertSame('connect,downloads,features,commands,armory,boards,changelog,map', $data['nav_order']);
     }
 
     public function testStoredOrderReadsBackAndUnknownPartsAreDropped(): void
     {
         $this->settings->setPlain('nav.order', 'changelog,boards,armory,connect,map');
         self::assertSame(
-            'changelog,boards,armory,connect,map',
+            'changelog,boards,armory,connect,map,downloads,features,commands',
             (new SettingsFormReader($this->settings))->formData('csrf')['nav_order'],
         );
 
         $this->settings->setPlain('nav.order', 'map,map,bogus');
         self::assertSame(
-            'map,connect,armory,boards,changelog',
+            'map,connect,downloads,features,commands,armory,boards,changelog',
             (new SettingsFormReader($this->settings))->formData('csrf')['nav_order'],
         );
     }
@@ -72,7 +78,7 @@ final class AdminSettingsNavOrderTest extends AdminSettingsHandlerTestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertStringContainsString('data-nav-key="map"', $body);
-        self::assertStringContainsString('value="map,connect,armory,boards,changelog"', $body);
+        self::assertStringContainsString('value="map,connect,armory,boards,changelog,downloads,features,commands"', $body);
         self::assertLessThan(
             strpos($body, 'data-nav-key="connect"'),
             strpos($body, 'data-nav-key="map"'),

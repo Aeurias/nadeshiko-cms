@@ -16,9 +16,49 @@
 .cms-page {
     box-sizing: border-box;
     max-width: 1024px;
-    margin: 0 auto;
-    padding: 40px 24px;
+    margin: 32px auto;
+    color: var(--text);
     font-family: var(--nd-font-ui);
+}
+
+.cms-page__header {
+    margin: 0 0 24px;
+    padding: 0 32px;
+    border-bottom: 0;
+    font-size: 14px;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.cms-page__header > p {
+    max-width: none;
+    margin: 0 0 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.625;
+}
+
+.cms-page__header > p:last-child {
+    margin-bottom: 0;
+}
+
+.cms-page__header a {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+}
+
+.cms-page__header a:hover {
+    text-decoration-thickness: 2px;
+}
+
+.cms-page > .cms-page__body {
+    padding: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
 }
 
 .cms-page__title {
@@ -33,6 +73,7 @@
    nadeshiko.cc/privacy: the full 976px column, 14px paragraphs at
    1.625, 18px section headings. */
 .cms-page__body {
+    color: var(--text-muted);
     font-size: 14px;
     line-height: 1.625;
     overflow-wrap: break-word;
@@ -47,6 +88,7 @@
 
 .cms-page__body h2 {
     margin: 32px 0 12px;
+    color: var(--text);
     font-size: 18px;
     font-weight: 500;
     line-height: 28px;
@@ -54,6 +96,7 @@
 
 .cms-page__body h3 {
     margin: 24px 0 8px;
+    color: var(--text);
     font-size: 16px;
     font-weight: 500;
     line-height: 24px;
@@ -102,6 +145,7 @@
 /* Code surface: the wash inset and hairline used by the house code blocks. */
 .cms-page__body code {
     padding: 2px 6px;
+    color: var(--text);
     background: var(--surface-inset);
     border: 1px solid var(--border);
     border-radius: var(--nd-radius);
@@ -136,7 +180,7 @@
 .cms-privacy-toc {
     margin-top: 32px;
     padding: 20px;
-    background: color-mix(in srgb, var(--text) 2%, var(--surface));
+    background: var(--surface-inset);
     border: 1px solid var(--border);
     border-radius: var(--nd-radius);
     user-select: none;
@@ -219,7 +263,7 @@
 
 .cms-legal-card {
     padding: 16px;
-    background: color-mix(in srgb, var(--text) 1%, var(--surface));
+    background: var(--surface-inset);
     border: 1px solid var(--border);
     border-radius: var(--nd-radius);
 }
@@ -244,7 +288,7 @@
 .cms-legal-details {
     margin-top: 16px;
     padding: 16px;
-    background: color-mix(in srgb, var(--text) 1%, var(--surface));
+    background: var(--surface-inset);
     border: 1px solid var(--border);
     border-radius: var(--nd-radius);
 }
@@ -291,6 +335,374 @@
 
 .cms-privacy-notice ul li::marker {
     color: var(--text-muted);
+}
+
+/*
+ * Server features and commands pages: a two-column card grid for
+ * features and a compact definition-style list for commands. Both
+ * collapse to one column on narrow screens.
+ */
+.cms-feature-grid {
+    display: grid;
+    gap: 12px;
+    margin: 12px 0 16px;
+}
+
+.cms-feature-card {
+    padding: 16px;
+    background: var(--surface-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+}
+
+.cms-page__body .cms-feature-card > :first-child {
+    margin-top: 0;
+}
+
+.cms-page__body .cms-feature-card > :last-child {
+    margin-bottom: 0;
+}
+
+.cms-page__body .cms-feature-card h3 {
+    margin-top: 0;
+}
+
+.cms-command-tables {
+    display: block;
+}
+
+.cms-page__body .cms-command-list {
+    margin: 12px 0 16px;
+    padding: 0;
+    background: var(--surface-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    list-style: none;
+}
+
+.cms-page__body .cms-command-list li {
+    display: grid;
+    grid-template-columns: minmax(190px, 16rem) minmax(0, 1fr);
+    gap: 4px 20px;
+    align-items: baseline;
+    margin-top: 0;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+.cms-page__body .cms-command-list li:last-child {
+    border-bottom: 0;
+}
+
+.cms-page__body .cms-command-list .cms-command-block {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    box-sizing: border-box;
+    padding: 2px 4px 2px 6px;
+    background: var(--surface-page);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+}
+
+.cms-page__body .cms-command-list .cms-command-block > code {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+}
+
+.cms-command-copy {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    color: var(--text-muted);
+    background: transparent;
+    border: 0;
+    border-radius: var(--nd-radius);
+    cursor: pointer;
+}
+
+.cms-command-copy:hover {
+    color: var(--text);
+    background: var(--accent-soft);
+}
+
+.cms-command-copy:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+}
+
+.cms-command-copy__icon {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.cms-command-copy__icon--done {
+    display: none;
+}
+
+.cms-command-copy.is-copied .cms-command-copy__icon--copy {
+    display: none;
+}
+
+.cms-command-copy.is-copied .cms-command-copy__icon--done {
+    display: block;
+    color: var(--nd-ok);
+}
+
+.cms-command-list code {
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 720px) {
+    .cms-feature-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .cms-page__body .cms-command-list li {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@supports (grid-template-columns: subgrid) {
+    .cms-command-tables {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        column-gap: 20px;
+    }
+
+    .cms-command-tables > .cms-privacy-section {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: subgrid;
+        column-gap: 20px;
+    }
+
+    .cms-command-tables > .cms-privacy-section > * {
+        grid-column: 1 / -1;
+    }
+
+    .cms-command-tables .cms-command-list {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: subgrid;
+        column-gap: 20px;
+    }
+
+    .cms-page__body .cms-command-tables .cms-command-list li {
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+        column-gap: 20px;
+    }
+
+    .cms-page__body .cms-command-tables .cms-command-list > li > .cms-command-block {
+        width: 100%;
+    }
+
+    @media (max-width: 640px) {
+        .cms-command-tables {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .cms-page__body .cms-command-tables .cms-command-list li {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+}
+
+/*
+ * Downloads page: archive details card with download source rows,
+ * notes and recommended addon links.
+ */
+.cms-download__inner {
+    max-width: 768px;
+    margin: 0 auto;
+}
+
+.cms-download__header {
+    margin: 0 0 24px;
+}
+
+.cms-page.cms-download-page > .cms-page__body {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
+.cms-page__body .cms-download__description {
+    max-width: 640px;
+    margin: 12px 0 0;
+}
+
+.cms-download-card {
+    display: grid;
+    gap: 24px;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+}
+
+.cms-page__body .cms-download-item__title {
+    margin: 0;
+    font-size: 18px;
+    line-height: 28px;
+}
+
+.cms-download-meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 32px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.cms-download-meta dt {
+    color: var(--text-muted);
+}
+
+.cms-download-meta dd {
+    margin: 0;
+    color: var(--text);
+    text-align: right;
+}
+
+.cms-page__body .cms-download-meta code {
+    overflow-wrap: anywhere;
+}
+
+.cms-download-group,
+.cms-download-addons {
+    display: grid;
+    gap: 12px;
+}
+
+.cms-page__body .cms-download-group__title {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.cms-download-sources {
+    display: grid;
+    gap: 12px;
+}
+
+.cms-page__body .cms-download-source {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    box-sizing: border-box;
+    text-decoration: none;
+}
+
+.cms-page__body .cms-download-source:hover,
+.cms-page__body .cms-download-source:focus-visible,
+.cms-page__body .cms-download-source:active {
+    text-decoration: none;
+}
+
+.cms-download-source__description {
+    color: inherit;
+    font-size: 12px;
+    opacity: 0.72;
+    text-align: right;
+}
+
+.cms-download-notes {
+    display: grid;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.cms-page__body .cms-download-notes p {
+    margin: 0;
+}
+
+.cms-page__body .cms-download-addons__list {
+    display: grid;
+    gap: 8px 16px;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    list-style: none;
+}
+
+.cms-page__body .cms-download-addons__list li {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    margin: 0;
+}
+
+.cms-page__body .cms-download-addons__list .ui-button {
+    width: 100%;
+    text-decoration: none;
+}
+
+.cms-page__body .cms-download-addons__list .ui-button:hover,
+.cms-page__body .cms-download-addons__list .ui-button:focus-visible {
+    text-decoration: none;
+}
+
+.cms-download-addon__description {
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+    .cms-page__body .cms-download-addons__list li {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .cms-page__body .cms-download-addons__list .ui-button {
+        justify-self: start;
+        width: auto;
+    }
+}
+
+@media (max-width: 640px) {
+    .cms-download-meta {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+
+    .cms-download-meta dd {
+        margin-bottom: 10px;
+        text-align: left;
+    }
+
+    .cms-page__body .cms-download-source {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .cms-download-source__description {
+        text-align: left;
+    }
 }
 
 /*

@@ -13,7 +13,7 @@ Nadeshiko's CMS is a server-rendered Slim 4 and Twig application in `api/`. PHP 
 - OAuth providers are built only when enabled and configured.
 - Security headers wrap every response.
 
-Machine endpoints are `/healthz`, `/health`, `/ready` and `/status`. `api/openapi.yaml` documents those endpoints. Human pages cover sign-in, profile, armory, tools, announcements, boards, the Live Map and legal pages.
+Machine endpoints are `/healthz`, `/health`, `/ready` and `/status`. `api/openapi.yaml` documents those endpoints. Human pages cover sign-in, profile, armory, tools, announcements, boards, the Live Map, downloads, server features, server commands and legal pages.
 
 ## Trust boundaries
 

@@ -19,6 +19,7 @@ use App\App\Http\ArmorySearchHandler;
 use App\App\Http\AuditViewerHandler;
 use App\App\Http\CharacterDetailHandler;
 use App\App\Http\ClaimHandler;
+use App\App\Http\DownloadsHandler;
 use App\App\Http\EmailChangeHandler;
 use App\App\Http\GuildViewerHandler;
 use App\App\Http\HealthHandler;
@@ -36,6 +37,8 @@ use App\App\Http\ProfileSessionsHandler;
 use App\App\Http\ProfileSignInMethodsHandler;
 use App\App\Http\ProfileStepUpHandler;
 use App\App\Http\SecurityActivityHandler;
+use App\App\Http\ServerCommandsHandler;
+use App\App\Http\ServerFeaturesHandler;
 use App\App\Http\SitemapHandler;
 use App\App\Http\StatusHandler;
 use App\App\Http\StatusPageHandler;
@@ -82,6 +85,9 @@ final readonly class RouteHandlers
         public ?ProfileDataExportHandler $dataExport = null,
         public ?SitemapHandler $sitemap = null,
         public ?HomeHandler $home = null,
+        public ?DownloadsHandler $downloads = null,
+        public ?ServerFeaturesHandler $features = null,
+        public ?ServerCommandsHandler $commands = null,
     ) {
     }
 }

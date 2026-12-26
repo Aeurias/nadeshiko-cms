@@ -523,7 +523,23 @@
 
 @media (max-width: 640px) {
     .cms-page {
+        margin: 16px auto;
+    }
+
+    .cms-page__header {
+        padding: 0 16px;
+    }
+
+    .cms-page > .cms-page__body {
         padding: 24px 16px;
+    }
+
+    .cms-page.cms-download-page .cms-page__header {
+        padding: 0 16px;
+    }
+
+    .cms-page.cms-download-page > .cms-page__body {
+        padding: 0 16px;
     }
 
     .cms-page__title {
