@@ -55,20 +55,20 @@ final class PlayerMapProjectionTest extends TestCase
         );
     }
 
-    public function testProjectsEversongAsPartOfOutlandSheet(): void
+    public function testProjectsEversongOnAzerothSheet(): void
     {
         // x=6000, y=-2000 -> -4349, 4357 -> xpos -109, ypos 110.
         self::assertSame(
-            ['x' => 748, 'y' => 193, 'layer' => 1],
+            ['x' => 748, 'y' => 193, 'layer' => 0],
             PlayerMapProjection::project(530, 6000.0, -2000.0),
         );
     }
 
-    public function testProjectsAzuremystAsPartOfOutlandSheet(): void
+    public function testProjectsAzuremystOnAzerothSheet(): void
     {
         // x=-2500, y=-12000 -> 1461, 1931 -> xpos 37, ypos 49.
         self::assertSame(
-            ['x' => 54, 'y' => 224, 'layer' => 1],
+            ['x' => 54, 'y' => 224, 'layer' => 0],
             PlayerMapProjection::project(530, -2500.0, -12000.0),
         );
     }

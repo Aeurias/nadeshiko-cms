@@ -17,9 +17,9 @@ namespace App\App\Http;
  * markers land where the map art expects them: a per-continent scale
  * after a fixed offset, then the axes swapped when placed (the game
  * y axis runs across the image and x down it). Map 530 is split into
- * its Outland, Eversong and Azuremyst parts because each sits at its
- * own position on the Outland sheet, and the Scarlet Enclave (609)
- * shares the Eastern Kingdoms sheet.
+ * its Outland, Eversong and Azuremyst parts because each has its own
+ * offset. Eversong and Azuremyst belong to the Azeroth sheet, while
+ * the Scarlet Enclave (609) shares the Eastern Kingdoms sheet.
  */
 final class PlayerMapProjection
 {
@@ -73,8 +73,8 @@ final class PlayerMapProjection
         $ypos = (int) round($y * $scale);
 
         return match (true) {
-            $mapId === 530 && $where530 === 1 => ['x' => 858 - $ypos, 'y' => 84 - $xpos, 'layer' => 1],
-            $mapId === 530 && $where530 === 2 => ['x' => 103 - $ypos, 'y' => 261 - $xpos, 'layer' => 1],
+            $mapId === 530 && $where530 === 1 => ['x' => 858 - $ypos, 'y' => 84 - $xpos, 'layer' => 0],
+            $mapId === 530 && $where530 === 2 => ['x' => 103 - $ypos, 'y' => 261 - $xpos, 'layer' => 0],
             $mapId === 530 => ['x' => 684 - $ypos, 'y' => 229 - $xpos, 'layer' => 1],
             $mapId === 571 => ['x' => 505 - $ypos, 'y' => 642 - $xpos, 'layer' => 2],
             $mapId === 609 => ['x' => 896 - $ypos, 'y' => 232 - $xpos, 'layer' => 0],
