@@ -31,6 +31,9 @@ final class SitemapHandlerTest extends TestCase
         $body = (string) $response->getBody();
         self::assertStringContainsString('<loc>https://wow.example.com/</loc>', $body);
         self::assertStringContainsString('<loc>https://wow.example.com/connect</loc>', $body);
+        self::assertStringContainsString('<loc>https://wow.example.com/downloads</loc>', $body);
+        self::assertStringContainsString('<loc>https://wow.example.com/features</loc>', $body);
+        self::assertStringContainsString('<loc>https://wow.example.com/commands</loc>', $body);
         self::assertStringContainsString('<loc>https://wow.example.com/announcements</loc>', $body);
         self::assertStringContainsString('<loc>https://wow.example.com/privacy</loc>', $body);
         self::assertStringNotContainsString('wow.example.com//', $body);

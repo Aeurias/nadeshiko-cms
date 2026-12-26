@@ -1,0 +1,48 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Public server commands page at /commands. This is an example; a
+    deployment overlay replaces it with the realm's own commands.
+#}
+{% extends "layout/base.twig" %}
+
+{% block title %}{{ brand_name|default('Your Realm') }} - Server commands{% endblock %}
+
+{% block content %}
+    <article class="cms-page" aria-labelledby="server-commands-heading">
+        <header class="cms-page__header">
+            <h1 class="cms-page__title" id="server-commands-heading">Server commands</h1>
+            <p>
+                This page lists the chat commands players can use on your realm.
+                The entries below are examples to replace in your deployment theme.
+            </p>
+        </header>
+
+        <div class="cms-page__body">
+            <section aria-labelledby="commands-example-heading">
+                <h2 id="commands-example-heading">Example commands</h2>
+
+                <ul class="cms-command-list">
+                    <li><span class="cms-command-block"><code>/help</code><button type="button" class="cms-command-copy" aria-label="Copy command" title="Copy command"><svg class="cms-command-copy__icon cms-command-copy__icon--copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="cms-command-copy__icon cms-command-copy__icon--done" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l4 4L19 7"/></svg></button></span><span>Show the realm's in-game help message.</span></li>
+                    <li><span class="cms-command-block"><code>.example on</code><button type="button" class="cms-command-copy" aria-label="Copy command" title="Copy command"><svg class="cms-command-copy__icon cms-command-copy__icon--copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="cms-command-copy__icon cms-command-copy__icon--done" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l4 4L19 7"/></svg></button></span><span>Enable an example per-character option.</span></li>
+                    <li><span class="cms-command-block"><code>.example off</code><button type="button" class="cms-command-copy" aria-label="Copy command" title="Copy command"><svg class="cms-command-copy__icon cms-command-copy__icon--copy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="cms-command-copy__icon cms-command-copy__icon--done" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l4 4L19 7"/></svg></button></span><span>Disable that option again.</span></li>
+                </ul>
+            </section>
+
+            <section aria-labelledby="commands-related-heading">
+                <h2 id="commands-related-heading">Related pages</h2>
+
+                <ul>
+                    <li><a href="/features">Server features</a>: what each feature does.</li>
+                    <li><a href="/connect">Connect guide</a>: set up the client and realmlist.</li>
+                </ul>
+            </section>
+        </div>
+    </article>
+{% endblock %}
+
+{% block scripts %}
+    <script src="/assets/js/copy-command.js?v={{ asset_version }}" defer></script>
+{% endblock %}

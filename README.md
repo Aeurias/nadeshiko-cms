@@ -60,6 +60,20 @@ Players sign in with their game account and get profile pages, an armory, realm 
     <td><img width="640" src="docs/screenshots/armory-achievements.png" alt="Achievements page"></td>
     <td><img width="640" src="docs/screenshots/armory-guild.png" alt="Guild roster"></td>
   </tr>
+  <tr>
+    <th>Downloads page</th>
+    <th>Server features page</th>
+  </tr>
+  <tr>
+    <td><img width="640" src="docs/screenshots/downloads.webp" alt="Downloads page"></td>
+    <td><img width="640" src="docs/screenshots/features.webp" alt="Server features page"></td>
+  </tr>
+  <tr>
+    <th colspan="2">Server commands page</th>
+  </tr>
+  <tr>
+    <td colspan="2"><img width="640" src="docs/screenshots/commands.webp" alt="Server commands page"></td>
+  </tr>
 </table>
 
 </details>
