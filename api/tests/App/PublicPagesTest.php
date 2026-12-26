@@ -65,6 +65,8 @@ final class PublicPagesTest extends TestCase
         self::assertMatchesRegularExpression('/<h1[^>]*>\s*Download the game client/', $body);
         self::assertStringContainsString('Archive details', $body);
         self::assertStringContainsString('class="cms-download-card"', $body);
+        self::assertStringContainsString('data-download-source-label', $body);
+        self::assertStringContainsString('/assets/js/download-cooldown.js', $body);
     }
 
     public function testServerFeaturesPageRendersPublicly(): void

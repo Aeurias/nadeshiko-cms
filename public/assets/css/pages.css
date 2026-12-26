@@ -620,6 +620,10 @@
     text-decoration: none;
 }
 
+.cms-page__body .cms-download-source.is-cooling-down {
+    cursor: wait;
+}
+
 .cms-download-source__description {
     color: inherit;
     font-size: 12px;

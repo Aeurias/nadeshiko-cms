@@ -40,7 +40,7 @@
                     <h3 class="cms-download-group__title" id="download-options-heading">Download options</h3>
                     <div class="cms-download-sources">
                         <a class="ui-button cms-download-source" href="https://example.com/download" target="_blank" rel="noopener noreferrer" data-download-source="Example mirror">
-                            <span>Example mirror</span>
+                            <span data-download-source-label>Example mirror</span>
                             <span class="cms-download-source__description">Replace with your download link</span>
                         </a>
                     </div>
@@ -50,7 +50,7 @@
                     <h3 class="cms-download-group__title" id="download-alternatives-heading">Alternative options</h3>
                     <div class="cms-download-sources">
                         <a class="ui-button cms-download-source" href="https://example.com/alternative" target="_blank" rel="noopener noreferrer" data-download-source="Example alternative">
-                            <span>Example alternative</span>
+                            <span data-download-source-label>Example alternative</span>
                             <span class="cms-download-source__description">Replace or remove</span>
                         </a>
                     </div>
@@ -73,4 +73,8 @@
             </div>
         </div>
     </article>
+{% endblock %}
+
+{% block scripts %}
+    <script src="/assets/js/download-cooldown.js?v={{ asset_version }}" defer></script>
 {% endblock %}
