@@ -150,7 +150,9 @@ paths:
         name, race_id, class_id, zone_id]` in stage coordinates,
         with race, class and zone names interned in `dicts`.
         While the armory is gated, names collapse to race and class,
-        levels are 0, zones are blank and `is_bot` is always 0.
+        levels are 0, zones are blank and armory links are withheld.
+        The bot flag still ships for marker sizing, while bot labels
+        stay hidden client-side.
       operationId: getWorldMapData
       responses:
         '200':
