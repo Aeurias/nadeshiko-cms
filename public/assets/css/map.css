@@ -424,6 +424,10 @@
     transform: translate(-50%, calc(-100% - 6px));
 }
 
+.cms-map__tip--latched {
+    z-index: 5;
+}
+
 .cms-map__tip--canvas.is-below {
     transform: translate(-50%, 6px);
 }
