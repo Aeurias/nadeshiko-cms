@@ -22,28 +22,24 @@
         panels.forEach((panel) => panel.classList.toggle('is-hidden', panel.dataset.specPanel !== spec));
     };
 
+    const bindKeydown = (button, index) => {
+        button.addEventListener('keydown', (event) => {
+            const target = window.CmsTabNavigation.target(event.key, index, buttons.length, true);
+            if (target === null) {
+                return;
+            }
+            event.preventDefault();
+            show(buttons[target].dataset.spec);
+            buttons[target].focus();
+        });
+    };
+
     buttons.forEach((button) => {
         button.tabIndex = button.classList.contains('is-active') ? 0 : -1;
     });
 
     buttons.forEach((button, index) => {
         button.addEventListener('click', () => show(button.dataset.spec));
-        button.addEventListener('keydown', (event) => {
-            let target = null;
-            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-                target = buttons[(index + 1) % buttons.length];
-            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-                target = buttons[(index - 1 + buttons.length) % buttons.length];
-            } else if (event.key === 'Home') {
-                target = buttons[0];
-            } else if (event.key === 'End') {
-                target = buttons[buttons.length - 1];
-            }
-            if (target !== null) {
-                event.preventDefault();
-                show(target.dataset.spec);
-                target.focus();
-            }
-        });
+        bindKeydown(button, index);
     });
 })();
