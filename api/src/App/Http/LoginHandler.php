@@ -46,6 +46,8 @@ final class LoginHandler
 
     private readonly LoginPageRenderer $pageRenderer;
 
+    private readonly LoginResponses $responses;
+
     public function __construct(
         private readonly AccountRepositoryInterface $accounts,
         private readonly SessionService $sessions,
@@ -63,6 +65,7 @@ final class LoginHandler
         $this->securityEvents = new LoginSecurityEvents($securityEvents, $mailer, $storedEmailLookup);
         $this->cookies = new LoginSessionCookies($sessions);
         $this->pageRenderer = new LoginPageRenderer($http, $sessions, $pages, $oauthProvidersProvider);
+        $this->responses = new LoginResponses($http, $sessions, $this->cookies, $this->pageRenderer, $this->securityEvents);
     }
 
     public function loginPage(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
@@ -75,124 +78,46 @@ final class LoginHandler
         $values = $this->http->formValues($request);
         $failure = $this->http->requireCsrfAndTurnstile($request, $response, $values, 'login');
         if ($failure !== null) {
-            // A browser form gets the page back with a fresh token
-            // instead of a raw JSON line, whether the form had
-            // expired or the security check failed.
-            if ($failure->getStatusCode() === 400 && str_contains($request->getHeaderLine('Accept'), 'text/html')) {
-                return $this->pageRenderer->render(
-                    $request,
-                    $response,
-                    'The form expired or the security check failed. Please try again.',
-                    ['username' => LoginFormValues::from($values)->username],
-                );
-            }
-
-            return $failure;
+            return $this->responses->securityCheckFailureResponse($request, $response, $values, $failure);
         }
 
         $input = LoginFormValues::from($values);
         $username = $input->username;
-        $password = $input->password;
-
         $clientIp = $this->http->clientIp($request);
         $ipIdentifier = HttpSupport::rateLimitIpIdentifier($clientIp);
         $accountIdentifier = HttpSupport::rateLimitAccountIdentifier($username);
-        $ipDecision = $this->http->checkRateLimit(RateLimitScope::LoginIp->value, $ipIdentifier);
-        $accountDecision = $this->http->checkRateLimit(RateLimitScope::LoginAccount->value, $accountIdentifier);
-        if (!$ipDecision->allowed || !$accountDecision->allowed) {
-            // Rate-limit-denied attempts are not recorded as security
-            // events: an attacker flooding the login endpoint could
-            // otherwise fill security_events storage with denied rows
-            // before any credential check runs.
-            return HttpSupport::rateLimitedResponse(
-                $response,
-                max($ipDecision->retryAfterSeconds, $accountDecision->retryAfterSeconds),
-            );
+        $rateLimited = $this->responses->rateLimitResponse($response, $ipIdentifier, $accountIdentifier);
+        if ($rateLimited !== null) {
+            return $rateLimited;
         }
 
         $canonicalUsername = Srp6Verifier::asciiUpperOnlyLatin($username);
         $account = $this->accounts->findByUsername($canonicalUsername);
-
         $salt = $account === null ? self::dummySalt() : $account->salt;
         $expectedVerifier = $account === null ? self::dummyVerifier() : $account->verifier;
-        $passwordOk = Srp6Verifier::verify($canonicalUsername, $password, $salt, $expectedVerifier);
-
+        $passwordOk = Srp6Verifier::verify($canonicalUsername, $input->password, $salt, $expectedVerifier);
         if ($account === null || !$passwordOk) {
-            $this->http->recordRateLimitFailure(RateLimitScope::LoginIp->value, $ipIdentifier);
-            $this->http->recordRateLimitFailure(RateLimitScope::LoginAccount->value, $accountIdentifier);
-            $this->securityEvents->record(
-                $account?->id,
+            return $this->responses->invalidCredentialsResponse(
+                $request,
+                $response,
+                $username,
                 $canonicalUsername,
-                SecurityEventType::LoginFailure,
-                'password',
-                $this->http->clientIp($request),
-                HttpSupport::userAgent($request),
+                $account?->id,
+                $ipIdentifier,
+                $accountIdentifier,
             );
-
-            // A browser form gets the page back with one generic
-            // message, never a distinction between an unknown user and
-            // a wrong password. API posts keep the JSON answer.
-            if (str_contains($request->getHeaderLine('Accept'), 'text/html')) {
-                return $this->pageRenderer->render(
-                    $request,
-                    $response,
-                    'The username or password is incorrect.',
-                    ['username' => $username],
-                );
-            }
-
-            return HttpSupport::jsonResponse($response, 401, ['error' => 'invalid_credentials']);
         }
 
-        // A website ban is enforced here as well as on profile pages:
-        // otherwise a banned account signs in again and keeps acting
-        // through handlers that read the session directly. Checked
-        // only after the password verified, so it is not an oracle.
-        if ($this->websiteBans !== null
-            && $this->websiteBans->isBanned($account->id, new DateTimeImmutable('now', new DateTimeZone('UTC')))) {
-            $this->sessions->destroyAllForAccount($account->id);
-            $this->securityEvents->record(
-                $account->id,
-                $canonicalUsername,
-                SecurityEventType::LoginFailure,
-                'password',
-                $this->http->clientIp($request),
-                HttpSupport::userAgent($request),
-            );
-
-            return HttpSupport::jsonResponse($response, 403, ['error' => 'account_suspended']);
+        if ($this->isWebsiteBanned($account->id)) {
+            return $this->responses->bannedLoginResponse($request, $response, $account->id, $canonicalUsername);
         }
 
         // Success resets only the account bucket, never the shared
         // IP bucket: one good login must not clear failures other
         // accounts from the same address accumulated.
         $this->http->recordRateLimitSuccess(RateLimitScope::LoginAccount->value, $accountIdentifier);
-
-        // Revoke any prior session carried by this request before
-        // issuing the new one, so a planted or pre-login session
-        // token cannot survive authentication (fixation). An
-        // absent or invalid cookie is a no-op.
-        $priorSessionToken = $this->http->sessionTokenFromRequest($request);
-        if ($priorSessionToken !== '' && $this->sessions->find($priorSessionToken) !== null) {
-            $this->sessions->destroy($priorSessionToken);
-        }
-
-        // Claim restriction is decided before the session exists:
-        // an unverified CMS email yields a restricted session that
-        // profile pages refuse, while game login itself is never
-        // gated. Without a CMS repository (legacy wiring and tests)
-        // there is no verified-email state to restrict on, so the
-        // session stays unrestricted exactly as before.
-        $verified = true;
-        if ($this->cmsAccounts !== null) {
-            try {
-                $record = $this->cmsAccounts->ensureForAccount($account->id, CmsAccountSource::Claim);
-                $verified = $record->emailVerifiedAt !== null;
-            } catch (Throwable) {
-                $verified = false;
-            }
-        }
-
+        $this->destroyPriorSession($request);
+        $verified = $this->claimVerified($account->id);
         $created = $this->sessions->create(
             $account->id,
             'password',
@@ -215,29 +140,49 @@ final class LoginHandler
             $this->http->clientIp($request),
             HttpSupport::userAgent($request),
         );
-        $successResponse = $this->cookies->apply($response, $created);
 
-        // Browser form posts carry a return path: answer with a
-        // redirect to the sanitised local path (cookies still set
-        // above) instead of JSON. An unsafe candidate falls back
-        // to the safe default inside safeReturnPath(). A claim
-        // restricted session cannot open profile pages, so it goes
-        // to the claim form instead. Posts without the field keep
-        // the JSON answer unchanged.
-        if (array_key_exists('return', $values)) {
-            $destination = $created->record->claimRestricted
-                ? '/auth/claim'
-                : HttpSupport::safeReturnPath(HttpSupport::stringValue($values, 'return'));
+        return $this->responses->loginSuccessResponse($response, $values, $created);
+    }
 
-            return $successResponse
-                ->withStatus(303)
-                ->withHeader('Location', $destination);
+    private function isWebsiteBanned(int $accountId): bool
+    {
+        if ($this->websiteBans === null) {
+            return false;
         }
 
-        return HttpSupport::jsonResponse($successResponse, 200, [
-            'status' => 'ok',
-            'csrf_token' => $created->rawCsrfToken,
-        ]);
+        return $this->websiteBans->isBanned($accountId, new DateTimeImmutable('now', new DateTimeZone('UTC')));
+    }
+
+    private function destroyPriorSession(ServerRequestInterface $request): void
+    {
+        // Revoke any prior session carried by this request before
+        // issuing the new one, so a planted or pre-login session
+        // token cannot survive authentication (fixation). An
+        // absent or invalid cookie is a no-op.
+        $priorSessionToken = $this->http->sessionTokenFromRequest($request);
+        if ($priorSessionToken !== '' && $this->sessions->find($priorSessionToken) !== null) {
+            $this->sessions->destroy($priorSessionToken);
+        }
+    }
+
+    private function claimVerified(int $accountId): bool
+    {
+        // Claim restriction is decided before the session exists:
+        // an unverified CMS email yields a restricted session that
+        // profile pages refuse, while game login itself is never
+        // gated. Without a CMS repository (legacy wiring and tests)
+        // there is no verified-email state to restrict on, so the
+        // session stays unrestricted exactly as before.
+        if ($this->cmsAccounts === null) {
+            return true;
+        }
+
+        try {
+            $record = $this->cmsAccounts->ensureForAccount($accountId, CmsAccountSource::Claim);
+            return $record->emailVerifiedAt !== null;
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     public function logout(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface

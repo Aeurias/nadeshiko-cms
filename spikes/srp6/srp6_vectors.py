@@ -47,14 +47,14 @@ def upper_only_latin(value: str) -> str:
 def calculate_h1(username: str, password: str) -> bytes:
     """h1 = SHA1(UPPER(username) + ":" + UPPER(password)), raw bytes."""
     material = f"{upper_only_latin(username)}:{upper_only_latin(password)}".encode("utf-8")
-    return hashlib.sha1(material).digest()
+    return hashlib.sha1(material, usedforsecurity=False).digest()
 
 
 def calculate_h2(salt: bytes, h1: bytes) -> bytes:
     """h2 = SHA1(salt_bytes || h1_bytes), raw input bytes, raw digest out."""
     if len(salt) != SALT_LENGTH:
         raise ValueError(f"salt must be {SALT_LENGTH} bytes, got {len(salt)}")
-    return hashlib.sha1(salt + h1).digest()
+    return hashlib.sha1(salt + h1, usedforsecurity=False).digest()
 
 
 def calculate_verifier(username: str, password: str, salt: bytes) -> bytes:
