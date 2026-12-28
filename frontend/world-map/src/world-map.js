@@ -8,7 +8,7 @@
  * marker as an instanced quad, so pan and zoom stay on the display
  * refresh rate with thousands of players online. Marker data comes
  * from /map/data.json and refreshes in place every minute on /map.
- * Clustering is precomputed per zoom bucket from typed arrays; the
+ * Clustering is recomputed per zoom bucket from the player rows; the
  * only DOM tooltip is built lazily for the hovered or latched node.
  */
 (function () {
@@ -25,6 +25,9 @@
     var TEX_CACHE_MAX = 160;
     var UPLOADS_PER_FRAME = 2;
     var MAX_CONCURRENT_LOADS = 6;
+    var TILE_RETRY_MS = 30000;
+    var PLAYER_ROW_ESTIMATE = 33;
+    var PLAYER_WINDOW_BUFFER = 6;
 
     var LAYERS = {
         '0': {
@@ -56,6 +59,38 @@
 
     function prefersReducedMotion() {
         return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function cssEscape(value) {
+        var text = String(value);
+        if (window.CSS && typeof window.CSS.escape === 'function') {
+            return window.CSS.escape(text);
+        }
+        return text.replace(/["\\]/g, '\\$&');
+    }
+
+    function createListenerController() {
+        return typeof AbortController === 'function' ? new AbortController() : null;
+    }
+
+    function closeSource(source) {
+        if (source && source.close) {
+            source.close();
+        }
+    }
+
+    function prefixIndexAt(prefix, y) {
+        var lo = 0;
+        var hi = prefix.length - 1;
+        while (lo < hi) {
+            var mid = Math.floor((lo + hi + 1) / 2);
+            if (prefix[mid] <= y) {
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        return lo;
     }
 
     function compileShader(gl, type, source) {
@@ -153,6 +188,9 @@
         'uniform vec2 uScale;',
         'uniform float uInvScale;',
         'uniform float uPad;',
+        'uniform int uHoverInstance;',
+        'uniform int uLatchInstance;',
+        'uniform int uLatchCandidate;',
         'out vec2 vLocal;',
         'out vec3 vColor;',
         'out vec4 vInfo;',
@@ -161,9 +199,12 @@
         '  vec2 pos = aCenter + aCorner * extent * uInvScale;',
         '  vec2 d = pos - uCenter;',
         '  gl_Position = vec4(d.x * uScale.x, -d.y * uScale.y, 0.0, 1.0);',
+        '  float hl = 0.0;',
+        '  if (gl_InstanceID == uLatchInstance) { hl = 2.0; }',
+        '  else if (gl_InstanceID == uHoverInstance) { hl = uLatchCandidate > 0 ? 3.0 : 1.0; }',
         '  vLocal = aCorner * extent;',
         '  vColor = aColor;',
-        '  vInfo = aInfo;',
+        '  vInfo = vec4(aInfo.x, hl, aInfo.z, aInfo.w);',
         '}'
     ].join('\n');
 
@@ -221,10 +262,23 @@
         this.gl = null;
         this.tileProg = null;
         this.markerProg = null;
+        this.tileUniforms = null;
+        this.markerUniforms = null;
         this.tileVao = null;
         this.markerVao = null;
         this.tileBuf = null;
         this.markerBuf = null;
+        this.markerData = null;
+        this.frameWanted = new Set();
+        this.contextGeneration = 0;
+        this.contextListenersBound = false;
+        this.listenerController = createListenerController();
+        this.playerRowPxMeasured = 0;
+        this.playerRowHeights = [];
+        this.playerListEl = null;
+        this.playerListFrame = 0;
+        this.playerWindowStart = -1;
+        this.playerWindowEnd = -1;
         this.cssW = 0;
         this.cssH = 0;
         this.dpr = 1;
@@ -246,14 +300,17 @@
         this.latchStart = 0;
         this.closeTimer = 0;
         this.tipEl = null;
+        this.latchedTipEl = null;
         this.tipShownFor = null;
+        this.latchedShownFor = null;
+        this.tipScrollEl = null;
         this.listBuilt = false;
         this.listDirty = true;
         this.textures = new Map();
         this.pendingLoads = new Map();
         this.inFlight = new Set();
         this.readyKeys = new Set();
-        this.failedTiles = new Set();
+        this.failedTiles = new Map();
         this.uploadQueue = [];
         this.activeLoads = 0;
         this.singleTex = null;
@@ -347,6 +404,16 @@
         this.quadBuf = quadBuf;
     };
 
+    LayerState.prototype.listen = function (target, type, handler, options) {
+        if (!this.listenerController) {
+            target.addEventListener(type, handler, options);
+            return;
+        }
+        target.addEventListener(type, handler, Object.assign({}, options, {
+            signal: this.listenerController.signal
+        }));
+    };
+
     LayerState.prototype.hasCanvasSupport = function () {
         return Boolean(this.canvas) && typeof WebGL2RenderingContext !== 'undefined';
     };
@@ -359,6 +426,22 @@
         }
         this.tileProg = tileProg;
         this.markerProg = markerProg;
+        this.tileUniforms = {
+            center: gl.getUniformLocation(tileProg, 'uCenter'),
+            scale: gl.getUniformLocation(tileProg, 'uScale'),
+            tex: gl.getUniformLocation(tileProg, 'uTex')
+        };
+        this.markerUniforms = {
+            center: gl.getUniformLocation(markerProg, 'uCenter'),
+            scale: gl.getUniformLocation(markerProg, 'uScale'),
+            invScale: gl.getUniformLocation(markerProg, 'uInvScale'),
+            pad: gl.getUniformLocation(markerProg, 'uPad'),
+            latch: gl.getUniformLocation(markerProg, 'uLatchProgress'),
+            dpr: gl.getUniformLocation(markerProg, 'uDpr'),
+            hoverInstance: gl.getUniformLocation(markerProg, 'uHoverInstance'),
+            latchInstance: gl.getUniformLocation(markerProg, 'uLatchInstance'),
+            latchCandidate: gl.getUniformLocation(markerProg, 'uLatchCandidate')
+        };
         return true;
     };
 
@@ -367,7 +450,11 @@
         if (this.controlsEl) {
             this.controlsEl.hidden = false;
         }
-        this.canvas.addEventListener('webglcontextlost', this.onContextLost.bind(this));
+        if (!this.contextListenersBound) {
+            this.listen(this.canvas, 'webglcontextlost', this.onContextLost.bind(this));
+            this.listen(this.canvas, 'webglcontextrestored', this.onContextRestored.bind(this));
+            this.contextListenersBound = true;
+        }
     };
 
     LayerState.prototype.setupContext = function () {
@@ -410,14 +497,54 @@
         return true;
     };
 
-    LayerState.prototype.onContextLost = function (event) {
-        event.preventDefault();
+    LayerState.prototype.resetContextResources = function () {
+        this.contextGeneration++;
         this.stageEl.classList.remove('is-webgl');
         if (this.raf) {
             window.cancelAnimationFrame(this.raf);
             this.raf = 0;
         }
         this.gl = null;
+        this.inFlight.clear();
+        this.activeLoads = 0;
+        this.pendingLoads.clear();
+        this.uploadQueue.length = 0;
+        this.markerDirty = true;
+        this.markerData = null;
+    };
+
+    LayerState.prototype.onContextLost = function (event) {
+        event.preventDefault();
+        this.resetContextResources();
+    };
+
+    LayerState.prototype.clearGlCaches = function () {
+        this.textures.clear();
+        this.readyKeys.clear();
+        this.failedTiles.clear();
+        this.singleTex = null;
+        this.singleState = 0;
+        this.tileProg = null;
+        this.markerProg = null;
+        this.tileUniforms = null;
+        this.markerUniforms = null;
+        this.tileVao = null;
+        this.markerVao = null;
+        this.tileBuf = null;
+        this.markerBuf = null;
+        this.quadBuf = null;
+    };
+
+    LayerState.prototype.onContextRestored = function () {
+        if (this.destroyed) {
+            return;
+        }
+        this.clearGlCaches();
+        if (!this.initGL()) {
+            return;
+        }
+        this.bucket = null;
+        this.requestRender();
     };
 
     LayerState.prototype.setCanvasSize = function (w, h) {
@@ -452,6 +579,32 @@
         return w !== this.cssW || h !== this.cssH;
     };
 
+    LayerState.prototype.invalidateListAfterResize = function (sizeChanged) {
+        if (!sizeChanged) {
+            return;
+        }
+        this.playerRowHeights = [];
+        if (this.listBuilt) {
+            this.listDirty = true;
+        }
+    };
+
+    LayerState.prototype.syncSize = function (w, h, dpr) {
+        var dprChanged = dpr !== this.dpr;
+        var sizeChanged = this.sizeChanged(w, h);
+        var changed = sizeChanged || dprChanged;
+        this.cssW = w;
+        this.cssH = h;
+        this.dpr = dpr;
+        this.home = this.homeScale();
+        this.setCanvasSize(w, h);
+        if (dprChanged) {
+            this.markerDirty = true;
+        }
+        this.invalidateListAfterResize(sizeChanged);
+        return changed;
+    };
+
     LayerState.prototype.resize = function () {
         var rect = this.stageEl.getBoundingClientRect();
         var w = Math.round(rect.width);
@@ -459,12 +612,8 @@
         if (!hasPositiveSize(w, h)) {
             return false;
         }
-        var changed = this.sizeChanged(w, h);
         var wasHome = this.isHomeCamera();
-        this.cssW = w;
-        this.cssH = h;
-        this.home = this.homeScale();
-        this.setCanvasSize(w, h);
+        var changed = this.syncSize(w, h, devicePixelRatio());
         if (changed) {
             this.restoreCameraAfterResize(wasHome);
         }
@@ -475,18 +624,39 @@
         return this.pendingLoads.has(key) || this.inFlight.has(key);
     };
 
+    LayerState.prototype.tileStillCooling = function (key) {
+        if (!this.failedTiles.has(key)) {
+            return false;
+        }
+        if (performance.now() < this.failedTiles.get(key)) {
+            return true;
+        }
+        this.failedTiles.delete(key);
+        return false;
+    };
+
     LayerState.prototype.isTileDone = function (key) {
-        return this.textures.has(key) || this.readyKeys.has(key) || this.failedTiles.has(key);
+        return this.textures.has(key) || this.readyKeys.has(key) || this.tileStillCooling(key);
     };
 
     LayerState.prototype.scheduleTiles = function (level, want) {
         for (var i = 0; i < want.length; i++) {
             var key = level + '/' + want[i].col + '_' + want[i].row;
+            this.frameWanted.add(key);
             if (!this.isTileLoading(key) && !this.isTileDone(key)) {
                 this.pendingLoads.set(key, { level: level, col: want[i].col, row: want[i].row, dist: want[i].dist });
             }
         }
-        this.pumpLoads();
+    };
+
+    LayerState.prototype.prunePendingLoads = function () {
+        var pending = this.pendingLoads;
+        var wanted = this.frameWanted;
+        pending.forEach(function (job, key) {
+            if (!wanted.has(key)) {
+                pending.delete(key);
+            }
+        });
     };
 
     LayerState.prototype.startLoad = function (key, job) {
@@ -518,20 +688,29 @@
         return url + (url.indexOf('?') === -1 ? '?' : '&') + 'v=' + encodeURIComponent(this.assetVersion);
     };
 
+    LayerState.prototype.finishTileLoad = function (key, bitmap, generation) {
+        if (generation !== this.contextGeneration) {
+            closeSource(bitmap);
+            return;
+        }
+        this.activeLoads--;
+        this.inFlight.delete(key);
+        if (bitmap) {
+            this.readyKeys.add(key);
+            this.uploadQueue.push({ key: key, source: bitmap });
+            this.requestRender();
+        } else {
+            this.failedTiles.set(key, performance.now() + TILE_RETRY_MS);
+        }
+        this.pumpLoads();
+    };
+
     LayerState.prototype.loadTile = function (job, key) {
         var self = this;
+        var generation = this.contextGeneration;
         var url = this.assetUrl(this.config.pyramid.base + '/' + job.level + '/' + job.col + '_' + job.row + '.' + this.config.pyramid.format);
         loadImageSource(url, function (bitmap) {
-            self.activeLoads--;
-            self.inFlight.delete(key);
-            if (bitmap) {
-                self.readyKeys.add(key);
-                self.uploadQueue.push({ key: key, source: bitmap });
-                self.requestRender();
-            } else {
-                self.failedTiles.add(key);
-            }
-            self.pumpLoads();
+            self.finishTileLoad(key, bitmap, generation);
         });
     };
 
@@ -560,17 +739,28 @@
         }
     };
 
+    LayerState.prototype.finishSingleLoad = function (source, generation) {
+        if (generation !== this.contextGeneration) {
+            closeSource(source);
+            return;
+        }
+        if (source) {
+            this.uploadQueue.push({ key: 'single', source: source, single: true });
+            this.requestRender();
+        } else {
+            this.singleState = 0;
+        }
+    };
+
     LayerState.prototype.ensureSingleTexture = function () {
         if (this.singleState !== 0) {
             return;
         }
         this.singleState = 1;
         var self = this;
+        var generation = this.contextGeneration;
         loadImageSource(this.assetUrl(this.config.image), function (source) {
-            if (source) {
-                self.uploadQueue.push({ key: 'single', source: source, single: true });
-                self.requestRender();
-            }
+            self.finishSingleLoad(source, generation);
         });
     };
 
@@ -594,6 +784,7 @@
     LayerState.prototype.drawTiles = function () {
         var verts = [];
         var draws = [];
+        this.frameWanted = new Set();
         var addQuad = function (x0, y0, x1, y1, u0, vTop, u1, vBottom, tex) {
             draws.push({ tex: tex, at: (verts.length / 4) });
             verts.push(x0, y0, u0, vTop, x1, y0, u1, vTop, x0, y1, u0, vBottom, x1, y1, u1, vBottom);
@@ -601,6 +792,8 @@
 
         if (this.config.pyramid) {
             this.drawPyramidTiles(addQuad, verts, draws);
+            this.prunePendingLoads();
+            this.pumpLoads();
         } else {
             this.drawSingleTile(addQuad);
         }
@@ -718,7 +911,7 @@
     };
 
     LayerState.prototype.drawAncestorTiles = function (plan, quad) {
-        for (var a = plan.level - 1; a >= 0; a--) {
+        for (var a = 0; a < plan.level; a++) {
             this.drawAncestorLevel(plan, a, quad);
         }
     };
@@ -748,10 +941,11 @@
     LayerState.prototype.flushTileBatch = function (draws, verts) {
         var gl = this.gl;
         var cam = this.cam;
+        var u = this.tileUniforms;
         gl.useProgram(this.tileProg);
-        gl.uniform2f(gl.getUniformLocation(this.tileProg, 'uCenter'), cam.cx, cam.cy);
-        gl.uniform2f(gl.getUniformLocation(this.tileProg, 'uScale'), 2 * cam.s / this.cssW, 2 * cam.s / this.cssH);
-        gl.uniform1i(gl.getUniformLocation(this.tileProg, 'uTex'), 0);
+        gl.uniform2f(u.center, cam.cx, cam.cy);
+        gl.uniform2f(u.scale, 2 * cam.s / this.cssW, 2 * cam.s / this.cssH);
+        gl.uniform1i(u.tex, 0);
         gl.bindVertexArray(this.tileVao);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.tileBuf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
@@ -794,11 +988,11 @@
         this.latchedNode = this.findAnchorNode(anchors.latched);
         this.hoverNode = this.findAnchorNode(anchors.hover);
         if (this.latchedNode) {
-            this.showTooltip(this.latchedNode);
+            this.showLatchedTip();
             return;
         }
         if (this.hoverNode) {
-            this.showTooltip(this.hoverNode);
+            this.showHoverTip(this.hoverNode);
             return;
         }
         this.hideTooltip();
@@ -810,6 +1004,7 @@
         this.playerCount = players.length;
         this.bucket = null;
         this.listDirty = true;
+        this.playerRowHeights = [];
         this.hoverNode = null;
         this.tipShownFor = null;
         this.rebuildNodes(true);
@@ -911,11 +1106,11 @@
         grid.get(key).push(index);
     };
 
-    LayerState.prototype.addNode = function (nodes, grid, p, sx, sy) {
+    LayerState.prototype.addNode = function (nodes, grid, p, index, sx, sy) {
         var counts = playerFactionCounts(p);
         nodes.push({
             x: p.x, y: p.y, sumX: p.x, sumY: p.y, sumPx: sx, sumPy: sy,
-            members: [nodes.length],
+            members: [index],
             alliance: counts.alliance,
             horde: counts.horde,
             bots: counts.bots
@@ -947,7 +1142,7 @@
             this.mergeIntoNode(best, p, index, sx, sy);
             return;
         }
-        this.addNode(nodes, grid, p, sx, sy);
+        this.addNode(nodes, grid, p, index, sx, sy);
     };
 
     LayerState.prototype.buildNodeList = function () {
@@ -975,6 +1170,7 @@
     LayerState.prototype.restoreNodeAnchors = function (anchors) {
         this.hoverNode = this.findAnchorNode(anchors.hover);
         this.latchedNode = this.findAnchorNode(anchors.latched);
+        this.latchedShownFor = this.latchedNode;
         this.tipShownFor = this.findAnchorNode(anchors.tip);
         if (this.shouldHideOrphanedTip(anchors.tip)) {
             this.hideTooltip();
@@ -997,6 +1193,7 @@
             var nd = nodes[n];
             nd.x = nd.sumX / nd.members.length;
             nd.y = nd.sumY / nd.members.length;
+            nd.instanceIndex = n;
         }
         this.nodes = nodes;
         this.buildHitGrid();
@@ -1075,14 +1272,8 @@
         return COLOR_ALLIANCE;
     };
 
-    LayerState.prototype.markerHighlight = function (node) {
-        if (node === this.latchedNode) {
-            return 2;
-        }
-        if (node === this.hoverNode) {
-            return this.latchTimer ? 3 : 1;
-        }
-        return 0;
+    LayerState.prototype.instanceIndexOf = function (node) {
+        return node && typeof node.instanceIndex === 'number' ? node.instanceIndex : -1;
     };
 
     LayerState.prototype.packMarker = function (data, off, node) {
@@ -1093,10 +1284,26 @@
         data[off++] = color[1];
         data[off++] = color[2];
         data[off++] = markerHalfSize(node) * this.dpr;
-        data[off++] = this.markerHighlight(node);
+        data[off++] = 0;
         data[off++] = markerMixed(node);
         data[off++] = markerBotOnly(node) ? 1 : 0;
         return off;
+    };
+
+    LayerState.prototype.ensureMarkerData = function () {
+        var size = this.nodes.length * 9;
+        if (!this.markerData || this.markerData.length !== size) {
+            this.markerData = new Float32Array(size);
+            return false;
+        }
+        return true;
+    };
+
+    LayerState.prototype.packMarkers = function () {
+        var off = 0;
+        for (var i = 0; i < this.nodes.length; i++) {
+            off = this.packMarker(this.markerData, off, this.nodes[i]);
+        }
     };
 
     LayerState.prototype.uploadMarkers = function () {
@@ -1104,18 +1311,22 @@
         if (!gl || !this.nodes.length) {
             return;
         }
-        var data = new Float32Array(this.nodes.length * 9);
-        var off = 0;
-        for (var i = 0; i < this.nodes.length; i++) {
-            off = this.packMarker(data, off, this.nodes[i]);
-        }
+        var reused = this.ensureMarkerData();
+        this.packMarkers();
         gl.bindBuffer(gl.ARRAY_BUFFER, this.markerBuf);
-        gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+        if (reused) {
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.markerData);
+        } else {
+            gl.bufferData(gl.ARRAY_BUFFER, this.markerData, gl.DYNAMIC_DRAW);
+        }
         this.markerDirty = false;
     };
 
     LayerState.prototype.markerLatchProgress = function () {
         if (this.latchTimer && this.hoverNode) {
+            if (prefersReducedMotion()) {
+                return 1;
+            }
             return clamp((performance.now() - this.latchStart) / HOVER_LATCH_MS, 0, 1);
         }
         return 0;
@@ -1123,13 +1334,17 @@
 
     LayerState.prototype.drawMarkerBatch = function () {
         var gl = this.gl;
+        var u = this.markerUniforms;
         gl.useProgram(this.markerProg);
-        gl.uniform2f(gl.getUniformLocation(this.markerProg, 'uCenter'), this.cam.cx, this.cam.cy);
-        gl.uniform2f(gl.getUniformLocation(this.markerProg, 'uScale'), 2 * this.cam.s / this.cssW, 2 * this.cam.s / this.cssH);
-        gl.uniform1f(gl.getUniformLocation(this.markerProg, 'uInvScale'), 1 / (this.cam.s * this.dpr));
-        gl.uniform1f(gl.getUniformLocation(this.markerProg, 'uPad'), 10 * this.dpr);
-        gl.uniform1f(gl.getUniformLocation(this.markerProg, 'uLatchProgress'), this.markerLatchProgress());
-        gl.uniform1f(gl.getUniformLocation(this.markerProg, 'uDpr'), this.dpr);
+        gl.uniform2f(u.center, this.cam.cx, this.cam.cy);
+        gl.uniform2f(u.scale, 2 * this.cam.s / this.cssW, 2 * this.cam.s / this.cssH);
+        gl.uniform1f(u.invScale, 1 / (this.cam.s * this.dpr));
+        gl.uniform1f(u.pad, 10 * this.dpr);
+        gl.uniform1f(u.latch, this.markerLatchProgress());
+        gl.uniform1f(u.dpr, this.dpr);
+        gl.uniform1i(u.hoverInstance, this.instanceIndexOf(this.hoverNode));
+        gl.uniform1i(u.latchInstance, this.instanceIndexOf(this.latchedNode));
+        gl.uniform1i(u.latchCandidate, this.latchTimer ? 1 : 0);
         gl.bindVertexArray(this.markerVao);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -1148,26 +1363,42 @@
         this.drawMarkerBatch();
     };
 
+    LayerState.prototype.bindTipListeners = function (tip) {
+        var self = this;
+        this.listen(tip, 'pointerenter', function () {
+            self.cancelClose();
+            self.cancelLatch();
+        });
+        this.listen(tip, 'pointerleave', function () {
+            self.scheduleClosePreview();
+        });
+        this.listen(tip, 'wheel', function (event) {
+            self.onTipWheel(event);
+        }, { passive: false });
+    };
+
     LayerState.prototype.ensureTooltip = function () {
         if (!this.tipEl) {
             var tip = document.createElement('div');
             tip.className = 'cms-map__tip cms-map__tip--canvas';
             tip.setAttribute('role', 'tooltip');
-            var self = this;
-            tip.addEventListener('pointerenter', function () {
-                self.cancelClose();
-                self.cancelLatch();
-            });
-            tip.addEventListener('pointerleave', function () {
-                self.scheduleClosePreview();
-            });
-            tip.addEventListener('wheel', function (event) {
-                self.onTipWheel(event);
-            }, { passive: false });
+            this.bindTipListeners(tip);
             this.stageEl.appendChild(tip);
             this.tipEl = tip;
         }
         return this.tipEl;
+    };
+
+    LayerState.prototype.ensureLatchedTip = function () {
+        if (!this.latchedTipEl) {
+            var tip = document.createElement('div');
+            tip.className = 'cms-map__tip cms-map__tip--canvas cms-map__tip--latched';
+            tip.setAttribute('role', 'tooltip');
+            this.bindTipListeners(tip);
+            this.stageEl.appendChild(tip);
+            this.latchedTipEl = tip;
+        }
+        return this.latchedTipEl;
     };
 
     LayerState.prototype.playerLinkable = function (p) {
@@ -1191,7 +1422,7 @@
         var row = document.createElement(linkable ? 'a' : 'span');
         row.className = 'cms-map__tip-player';
         if (linkable) {
-            row.setAttribute('href', '/armory/character/' + p.guid);
+            row.setAttribute('href', '/armory/character/' + encodeURIComponent(p.guid));
         }
         if (linked) {
             var strong = document.createElement('strong');
@@ -1206,8 +1437,7 @@
         return row;
     };
 
-    LayerState.prototype.buildTipRows = function (node) {
-        var tip = this.ensureTooltip();
+    LayerState.prototype.buildTipRows = function (node, tip) {
         clearNode(tip);
         var linked = this.stageEl.getAttribute('data-link-characters') === '1';
         for (var i = 0; i < node.members.length; i++) {
@@ -1216,22 +1446,73 @@
         tip.scrollTop = 0;
     };
 
-    LayerState.prototype.showTooltip = function (node) {
-        var tip = this.ensureTooltip();
-        if (this.tipShownFor !== node) {
-            this.buildTipRows(node);
-            this.tipShownFor = node;
-        }
-        tip.classList.add('is-visible');
-        tip.classList.toggle('is-dimmed', Boolean(this.latchedNode && node !== this.latchedNode && this.hoverNode));
-        this.positionTooltip(node);
+    LayerState.prototype.shownForTip = function (tip) {
+        return tip === this.latchedTipEl ? this.latchedShownFor : this.tipShownFor;
     };
 
-    LayerState.prototype.hideTooltip = function () {
+    LayerState.prototype.setShownForTip = function (tip, node) {
+        if (tip === this.latchedTipEl) {
+            this.latchedShownFor = node;
+        } else {
+            this.tipShownFor = node;
+        }
+    };
+
+    LayerState.prototype.showTipIn = function (tip, node) {
+        if (this.shownForTip(tip) !== node) {
+            this.buildTipRows(node, tip);
+            this.setShownForTip(tip, node);
+        }
+        tip.classList.add('is-visible');
+        this.positionTooltip(node, tip);
+    };
+
+    LayerState.prototype.dimLatchedTipFor = function (node) {
+        if (!this.latchedNode || this.latchedNode === node) {
+            return;
+        }
+        var tip = this.ensureLatchedTip();
+        this.showTipIn(tip, this.latchedNode);
+        tip.classList.add('is-dimmed');
+    };
+
+    LayerState.prototype.showLatchedTip = function () {
+        if (!this.latchedNode) {
+            return;
+        }
+        var tip = this.ensureLatchedTip();
+        this.showTipIn(tip, this.latchedNode);
+        tip.classList.remove('is-dimmed');
+        this.hideHoverTip();
+    };
+
+    LayerState.prototype.showHoverTip = function (node) {
+        if (node === this.latchedNode) {
+            this.showLatchedTip();
+            return;
+        }
+        this.showTipIn(this.ensureTooltip(), node);
+        this.dimLatchedTipFor(node);
+    };
+
+    LayerState.prototype.hideHoverTip = function () {
         if (this.tipEl) {
             this.tipEl.classList.remove('is-visible');
         }
         this.tipShownFor = null;
+    };
+
+    LayerState.prototype.hideLatchedTip = function () {
+        if (this.latchedTipEl) {
+            this.latchedTipEl.classList.remove('is-visible');
+            this.latchedTipEl.classList.remove('is-dimmed');
+        }
+        this.latchedShownFor = null;
+    };
+
+    LayerState.prototype.hideTooltip = function () {
+        this.hideHoverTip();
+        this.hideLatchedTip();
     };
 
     LayerState.prototype.resetTipOffset = function (tip, sp) {
@@ -1241,8 +1522,8 @@
         tip.style.top = sp[1] + 'px';
     };
 
-    LayerState.prototype.tooltipAnchor = function (node) {
-        if (!this.tipEl || !node) {
+    LayerState.prototype.tooltipAnchor = function (node, tip) {
+        if (!tip || !node) {
             return null;
         }
         return this.stageToCss(node.x, node.y);
@@ -1256,12 +1537,11 @@
         return below ? sp[1] + 6 : sp[1] - tipRect.height - 6;
     }
 
-    LayerState.prototype.positionTooltip = function (node) {
-        var sp = this.tooltipAnchor(node);
+    LayerState.prototype.positionTooltip = function (node, tip) {
+        var sp = this.tooltipAnchor(node, tip);
         if (!sp) {
             return;
         }
-        var tip = this.tipEl;
         this.resetTipOffset(tip, sp);
         var tipRect = tip.getBoundingClientRect();
         if (!this.tipHasSize(tip)) {
@@ -1282,9 +1562,6 @@
             window.clearTimeout(this.latchTimer);
             this.latchTimer = 0;
         }
-        if (this.hoverNode) {
-            this.markerDirty = true;
-        }
     };
 
     LayerState.prototype.cancelClose = function () {
@@ -1302,11 +1579,10 @@
             self.closeTimer = 0;
             self.hoverNode = null;
             if (self.latchedNode) {
-                self.showTooltip(self.latchedNode);
+                self.showLatchedTip();
             } else {
                 self.hideTooltip();
             }
-            self.markerDirty = true;
             self.requestRender();
         }, HOVER_CLOSE_MS);
     };
@@ -1322,7 +1598,7 @@
     }
 
     LayerState.prototype.stepTipScroll = function () {
-        var tip = this.tipEl;
+        var tip = this.tipScrollEl;
         if (!tip) {
             this.tipScrollFrame = 0;
             return;
@@ -1337,7 +1613,8 @@
         this.tipScrollFrame = window.requestAnimationFrame(this.stepTipScroll.bind(this));
     };
 
-    LayerState.prototype.startTipScroll = function (target) {
+    LayerState.prototype.startTipScroll = function (target, tip) {
+        this.tipScrollEl = tip;
         if (this.tipScrollFrame) {
             this.tipScrollTarget = target;
             return;
@@ -1347,7 +1624,7 @@
     };
 
     LayerState.prototype.onTipWheel = function (event) {
-        var tip = this.tipEl;
+        var tip = event.currentTarget;
         if (!tip || tip.scrollHeight <= tip.clientHeight) {
             this.zoomFromWheel(event);
             return;
@@ -1359,12 +1636,12 @@
             tip.scrollTop = target;
             return;
         }
-        this.startTipScroll(target);
+        this.startTipScroll(target, tip);
     };
 
     LayerState.prototype.handleHoverCleared = function () {
         if (this.latchedNode) {
-            this.showTooltip(this.latchedNode);
+            this.showLatchedTip();
         } else {
             this.hideTooltip();
         }
@@ -1378,14 +1655,14 @@
             self.latchTimer = 0;
             if (self.hoverNode === node) {
                 self.latchedNode = node;
+                self.showLatchedTip();
             }
-            self.markerDirty = true;
             self.requestRender();
         }, HOVER_LATCH_MS);
     };
 
     LayerState.prototype.handleHoverNode = function (node) {
-        this.showTooltip(node);
+        this.showHoverTip(node);
         if (this.latchedNode === node || node.members.length === 1) {
             this.requestRender();
             return;
@@ -1404,7 +1681,6 @@
         }
         this.cancelLatch();
         this.hoverNode = node;
-        this.markerDirty = true;
         if (!node) {
             this.handleHoverCleared();
             return;
@@ -1414,8 +1690,7 @@
 
     LayerState.prototype.closeLatched = function () {
         this.latchedNode = null;
-        this.hideTooltip();
-        this.markerDirty = true;
+        this.hideLatchedTip();
         this.requestRender();
     };
 
@@ -1507,6 +1782,11 @@
         if (!this.target) {
             return false;
         }
+        if (prefersReducedMotion()) {
+            this.cam = { cx: this.target.cx, cy: this.target.cy, s: this.target.s };
+            this.target = null;
+            return false;
+        }
         var alpha = 1 - Math.exp(-dt / 90);
         this.cam.cx += (this.target.cx - this.cam.cx) * alpha;
         this.cam.cy += (this.target.cy - this.cam.cy) * alpha;
@@ -1528,7 +1808,7 @@
     LayerState.prototype.clearOrphanedLatch = function () {
         if (this.latchedNode && this.nodes.indexOf(this.latchedNode) === -1) {
             this.latchedNode = null;
-            this.hideTooltip();
+            this.hideLatchedTip();
         }
     };
 
@@ -1576,29 +1856,16 @@
         this.singleTex = bindBitmapTexture(this.gl, source);
     };
 
-    LayerState.prototype.tipVisible = function () {
-        return Boolean(this.tipEl) && this.tipEl.classList.contains('is-visible');
-    };
-
-    LayerState.prototype.latchedTipShown = function () {
-        return Boolean(this.latchedNode) && this.tipShownFor === this.latchedNode;
-    };
-
-    LayerState.prototype.openTooltipNode = function () {
-        if (!this.tipVisible()) {
-            return null;
+    LayerState.prototype.positionTipIfVisible = function (tip, node) {
+        if (!tip || !node || !tip.classList.contains('is-visible')) {
+            return;
         }
-        if (this.latchedTipShown()) {
-            return this.latchedNode;
-        }
-        return this.hoverNode;
+        this.positionTooltip(node, tip);
     };
 
     LayerState.prototype.repositionOpenTooltip = function () {
-        var shown = this.openTooltipNode();
-        if (shown) {
-            this.positionTooltip(shown);
-        }
+        this.positionTipIfVisible(this.latchedTipEl, this.latchedNode);
+        this.positionTipIfVisible(this.tipEl, this.hoverNode);
     };
 
     LayerState.prototype.updateAnimation = function (now) {
@@ -1716,12 +1983,7 @@
 
     LayerState.prototype.zoomFromWheel = function (event) {
         event.preventDefault();
-        var delta = event.deltaY;
-        if (event.deltaMode === 1) {
-            delta *= 16;
-        } else if (event.deltaMode === 2) {
-            delta *= this.cssH;
-        }
+        var delta = normalisedWheelDelta(event, this.cssH);
         var factor = Math.exp(-delta * 0.0015);
         var pos = this.canvasPos(event);
         this.zoomByAt(factor, pos[0], pos[1], true);
@@ -1730,7 +1992,7 @@
     LayerState.prototype.handleMiddleButton = function () {
         this.target = null;
         this.cancelLatch();
-        this.hideTooltip();
+        this.closeLatched();
         this.goHome();
     };
 
@@ -1783,17 +2045,35 @@
         this.canvas.style.cursor = 'grabbing';
     };
 
-    LayerState.prototype.handlePointerDown = function (event) {
-        if (event.button === 1) {
-            event.preventDefault();
-            this.handleMiddleButton();
-            return;
-        }
-        this.canvas.setPointerCapture(event.pointerId);
+    function isExtraMouseButton(event) {
+        return event.button !== 0 && event.button !== 2 && event.pointerType === 'mouse';
+    }
+
+    LayerState.prototype.registerPointer = function (event) {
         this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
         this.target = null;
         if (this.pointers.size === 2) {
             this.startPinch();
+            return true;
+        }
+        return false;
+    };
+
+    LayerState.prototype.handleSpecialButton = function (event) {
+        if (event.button === 1) {
+            event.preventDefault();
+            this.handleMiddleButton();
+            return true;
+        }
+        return isExtraMouseButton(event);
+    };
+
+    LayerState.prototype.handlePointerDown = function (event) {
+        if (this.handleSpecialButton(event)) {
+            return;
+        }
+        this.canvas.setPointerCapture(event.pointerId);
+        if (this.registerPointer(event)) {
             return;
         }
         if (event.button === 2) {
@@ -1898,7 +2178,7 @@
         if (!this.playerLinkable(p)) {
             return;
         }
-        window.location.href = '/armory/character/' + p.guid;
+        window.location.href = '/armory/character/' + encodeURIComponent(p.guid);
     };
 
     LayerState.prototype.activateDragNode = function (node) {
@@ -1913,8 +2193,7 @@
         this.cancelLatch();
         this.cancelClose();
         this.latchedNode = node;
-        this.markerDirty = true;
-        this.showTooltip(node);
+        this.showLatchedTip();
         this.requestRender();
     };
 
@@ -2006,7 +2285,10 @@
 
     LayerState.prototype.closeHoverTipIfAny = function () {
         if (this.tipShownFor && this.tipShownFor !== this.latchedNode) {
-            this.hideTooltip();
+            this.hideHoverTip();
+            if (this.latchedNode) {
+                this.showLatchedTip();
+            }
         }
     };
 
@@ -2054,34 +2336,34 @@
     LayerState.prototype.bindCanvasInput = function () {
         var self = this;
         var canvas = this.canvas;
-        canvas.addEventListener('pointerdown', function (event) { self.handlePointerDown(event); });
-        canvas.addEventListener('contextmenu', function (event) { event.preventDefault(); });
-        canvas.addEventListener('mousedown', function (event) {
+        this.listen(canvas, 'pointerdown', function (event) { self.handlePointerDown(event); });
+        this.listen(canvas, 'contextmenu', function (event) { event.preventDefault(); });
+        this.listen(canvas, 'mousedown', function (event) {
             if (event.button === 1 || event.button === 2) {
                 event.preventDefault();
             }
         });
-        canvas.addEventListener('auxclick', function (event) {
+        this.listen(canvas, 'auxclick', function (event) {
             if (event.button === 1) {
                 event.preventDefault();
             }
         });
-        canvas.addEventListener('pointermove', function (event) { self.handlePointerMove(event); });
-        canvas.addEventListener('pointerup', function (event) { self.handlePointerEnd(event); });
-        canvas.addEventListener('pointercancel', function (event) { self.handlePointerEnd(event); });
-        canvas.addEventListener('pointerleave', function () { self.handlePointerLeave(); });
-        canvas.addEventListener('wheel', function (event) { self.zoomFromWheel(event); }, { passive: false });
-        canvas.addEventListener('keydown', function (event) { self.handleKey(event); });
+        this.listen(canvas, 'pointermove', function (event) { self.handlePointerMove(event); });
+        this.listen(canvas, 'pointerup', function (event) { self.handlePointerEnd(event); });
+        this.listen(canvas, 'pointercancel', function (event) { self.handlePointerEnd(event); });
+        this.listen(canvas, 'pointerleave', function () { self.handlePointerLeave(); });
+        this.listen(canvas, 'wheel', function (event) { self.zoomFromWheel(event); }, { passive: false });
+        this.listen(canvas, 'keydown', function (event) { self.handleKey(event); });
     };
 
     LayerState.prototype.bindDocumentEvents = function () {
         var self = this;
-        document.addEventListener('keydown', function (event) { self.handleDocumentKey(event); });
-        document.addEventListener('pointerdown', function (event) {
+        this.listen(document, 'keydown', function (event) { self.handleDocumentKey(event); });
+        this.listen(document, 'pointerdown', function (event) {
             if (!self.stageEl.contains(event.target) && self.latchedNode) {
                 self.closeLatched();
             }
-        }, true);
+        }, { capture: true });
     };
 
     LayerState.prototype.bindControls = function () {
@@ -2089,7 +2371,7 @@
             return;
         }
         var self = this;
-        this.controlsEl.addEventListener('click', function (event) { self.handleZoomClick(event); });
+        this.listen(this.controlsEl, 'click', function (event) { self.handleZoomClick(event); });
     };
 
     LayerState.prototype.bindPlayerPanel = function () {
@@ -2098,16 +2380,23 @@
         if (!details) {
             return;
         }
-        details.addEventListener('toggle', function () {
+        this.listen(details, 'toggle', function () {
             if (details.open) {
                 self.buildPlayersList();
             }
         });
-        document.addEventListener('pointerdown', function (event) {
+        this.listen(document, 'pointerdown', function (event) {
             if (details.open && !details.contains(event.target)) {
                 details.open = false;
             }
         });
+        var list = this.stageEl.querySelector('[data-players-list]');
+        if (list) {
+            this.playerListEl = list;
+            this.listen(list, 'scroll', function () {
+                self.schedulePlayerWindow();
+            }, { passive: true });
+        }
     };
 
     LayerState.prototype.bindInput = function () {
@@ -2115,6 +2404,58 @@
         this.bindDocumentEvents();
         this.bindControls();
         this.bindPlayerPanel();
+    };
+
+    LayerState.prototype.cancelFrame = function (name) {
+        if (this[name]) {
+            window.cancelAnimationFrame(this[name]);
+            this[name] = 0;
+        }
+    };
+
+    LayerState.prototype.deleteGlResources = function (gl) {
+        this.textures.forEach(function (value) {
+            gl.deleteTexture(value.tex);
+        });
+        if (this.singleTex) {
+            gl.deleteTexture(this.singleTex);
+        }
+        [this.tileBuf, this.markerBuf, this.quadBuf].forEach(function (buffer) {
+            if (buffer) {
+                gl.deleteBuffer(buffer);
+            }
+        });
+        [this.tileVao, this.markerVao].forEach(function (vao) {
+            if (vao) {
+                gl.deleteVertexArray(vao);
+            }
+        });
+        [this.tileProg, this.markerProg].forEach(function (prog) {
+            if (prog) {
+                gl.deleteProgram(prog);
+            }
+        });
+    };
+
+    LayerState.prototype.destroy = function () {
+        this.destroyed = true;
+        this.contextGeneration++;
+        this.cancelFrame('raf');
+        this.cancelFrame('playerListFrame');
+        this.cancelFrame('tipScrollFrame');
+        this.cancelLatch();
+        this.cancelClose();
+        if (this.listenerController) {
+            this.listenerController.abort();
+            this.listenerController = null;
+        }
+        if (this.gl) {
+            this.deleteGlResources(this.gl);
+            this.gl = null;
+            this.textures.clear();
+            this.singleTex = null;
+        }
+        this.stageEl.classList.remove('is-webgl');
     };
 
     LayerState.prototype.playerListText = function (p, linked) {
@@ -2130,7 +2471,7 @@
         var textEl = document.createElement(linkable ? 'a' : 'span');
         textEl.className = 'ui-button cms-map__player-button';
         if (linkable) {
-            textEl.setAttribute('href', '/armory/character/' + p.guid);
+            textEl.setAttribute('href', '/armory/character/' + encodeURIComponent(p.guid));
         }
         textEl.setAttribute('data-no-prefetch', '');
         textEl.textContent = this.playerListText(p, linked);
@@ -2150,17 +2491,141 @@
         return this.listDirty || !this.listBuilt;
     };
 
+    LayerState.prototype.playerRowSize = function () {
+        return this.playerRowPxMeasured || PLAYER_ROW_ESTIMATE;
+    };
+
+    LayerState.prototype.playerPrefixSums = function () {
+        var prefix = new Float64Array(this.players.length + 1);
+        for (var i = 0; i < this.players.length; i++) {
+            prefix[i + 1] = prefix[i] + (this.playerRowHeights[i] || this.playerRowSize());
+        }
+        return prefix;
+    };
+
+    LayerState.prototype.playerWindowRange = function (list) {
+        var total = this.players.length;
+        var prefix = this.playerPrefixSums();
+        var scrollTop = list.scrollTop || 0;
+        var viewH = list.clientHeight || 600;
+        var start = clamp(prefixIndexAt(prefix, scrollTop) - PLAYER_WINDOW_BUFFER, 0, total);
+        var end = clamp(prefixIndexAt(prefix, scrollTop + viewH) + 1 + PLAYER_WINDOW_BUFFER, 0, total);
+        if (end < start) {
+            end = start;
+        }
+        return { start: start, end: end, topPx: prefix[start], bottomPx: prefix[total] - prefix[end] };
+    };
+
+    LayerState.prototype.playerSpacerItem = function (heightPx) {
+        var item = document.createElement('li');
+        item.setAttribute('aria-hidden', 'true');
+        item.style.height = heightPx + 'px';
+        return item;
+    };
+
+    LayerState.prototype.appendPlayerSpacerPx = function (frag, heightPx) {
+        if (heightPx > 0) {
+            frag.appendChild(this.playerSpacerItem(heightPx));
+        }
+    };
+
+    LayerState.prototype.recordPlayerRowHeight = function (index, heightPx) {
+        if (heightPx <= 0) {
+            return false;
+        }
+        var changed = Math.abs(heightPx - (this.playerRowHeights[index] || 0)) > 1;
+        this.playerRowHeights[index] = heightPx;
+        return changed;
+    };
+
+    LayerState.prototype.measureRenderedRows = function (list, range) {
+        var buttons = list.querySelectorAll('.cms-map__player-button');
+        var changed = false;
+        for (var k = 0; k < buttons.length; k++) {
+            if (this.recordPlayerRowHeight(range.start + k, buttons[k].parentNode.offsetHeight)) {
+                changed = true;
+            }
+        }
+        return changed;
+    };
+
+    LayerState.prototype.captureListFocus = function (list, start) {
+        var active = document.activeElement;
+        if (!active || !list.contains(active)) {
+            return -1;
+        }
+        var buttons = list.querySelectorAll('.cms-map__player-button');
+        var pos = Array.prototype.indexOf.call(buttons, active);
+        return pos >= 0 ? start + pos : -1;
+    };
+
+    LayerState.prototype.restoreListFocus = function (list, range, index) {
+        if (index < range.start || index >= range.end) {
+            return;
+        }
+        var btn = list.querySelectorAll('.cms-map__player-button')[index - range.start];
+        if (btn) {
+            btn.focus({ preventScroll: true });
+        }
+    };
+
+    LayerState.prototype.renderPlayerWindow = function (list, correcting) {
+        var focusIndex = this.captureListFocus(list, this.playerWindowStart);
+        var range = this.playerWindowRange(list);
+        var scrollTop = list.scrollTop;
+        var frag = document.createDocumentFragment();
+        this.appendPlayerSpacerPx(frag, range.topPx);
+        for (var i = range.start; i < range.end; i++) {
+            frag.appendChild(this.buildPlayerListItem(this.players[i]));
+        }
+        this.appendPlayerSpacerPx(frag, range.bottomPx);
+        clearNode(list);
+        list.appendChild(frag);
+        list.scrollTop = scrollTop;
+        this.playerWindowStart = range.start;
+        this.playerWindowEnd = range.end;
+        this.restoreListFocus(list, range, focusIndex);
+        if (!correcting && this.measureRenderedRows(list, range)) {
+            this.renderPlayerWindow(list, true);
+        }
+        return range;
+    };
+
+    LayerState.prototype.playerListReady = function () {
+        var list = this.playerListEl;
+        return Boolean(list && list.isConnected);
+    };
+
+    LayerState.prototype.playerWindowStale = function (list) {
+        var range = this.playerWindowRange(list);
+        return range.start !== this.playerWindowStart || range.end !== this.playerWindowEnd;
+    };
+
+    LayerState.prototype.schedulePlayerWindow = function () {
+        if (this.playerListFrame || this.destroyed) {
+            return;
+        }
+        var self = this;
+        this.playerListFrame = window.requestAnimationFrame(function () {
+            self.playerListFrame = 0;
+            if (!self.playerListReady()) {
+                return;
+            }
+            if (self.playerWindowStale(self.playerListEl)) {
+                self.renderPlayerWindow(self.playerListEl);
+            }
+        });
+    };
+
     LayerState.prototype.buildPlayersList = function () {
-        var list = this.stageEl.querySelector('[data-players-list]');
+        var list = this.playerListEl || this.stageEl.querySelector('[data-players-list]');
         if (!this.shouldBuildPlayerList(list)) {
             return;
         }
-        clearNode(list);
-        var frag = document.createDocumentFragment();
-        for (var i = 0; i < this.players.length; i++) {
-            frag.appendChild(this.buildPlayerListItem(this.players[i]));
-        }
-        list.appendChild(frag);
+        this.playerListEl = list;
+        this.playerWindowStart = -1;
+        this.playerWindowEnd = -1;
+        this.renderPlayerWindow(list, false);
         this.listBuilt = true;
         this.listDirty = false;
     };
@@ -2263,7 +2728,7 @@
 
     function applyLayerPayload(root, state, layerPayload, dicts) {
         state.setData(decodePlayers(layerPayload, dicts));
-        var countEl = root.querySelector('[data-tab-count="' + layerPayload.index + '"]');
+        var countEl = root.querySelector('[data-tab-count="' + cssEscape(layerPayload.index) + '"]');
         if (countEl) {
             countEl.textContent = tabCountText(layerPayload);
         }
@@ -2367,7 +2832,9 @@
     }
 
     function resizeStateOnTab(state) {
-        state.resize();
+        if (state.resize()) {
+            state.bucket = null;
+        }
         if (state.cssW > 0) {
             state.requestRender();
         }

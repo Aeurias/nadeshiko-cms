@@ -70,6 +70,39 @@ final class MapFrontendAssetsTest extends TestCase
         }
     }
 
+    public function testWorldMapRuntimeGuardsStayPresent(): void
+    {
+        $bundle = $this->read('public/assets/js/world-map.js');
+
+        self::assertStringContainsString('webglcontextrestored', $bundle);
+        self::assertStringContainsString('bufferSubData', $bundle);
+        self::assertStringContainsString('encodeURIComponent', $bundle);
+        self::assertStringContainsString('playerSpacerItem', $bundle);
+        self::assertStringContainsString('tileStillCooling', $bundle);
+        self::assertStringContainsString('AbortController', $bundle);
+        self::assertStringContainsString('gl_InstanceID', $bundle);
+        self::assertStringContainsString('showLatchedTip', $bundle);
+        self::assertStringContainsString('showHoverTip', $bundle);
+        self::assertStringContainsString('cms-map__tip--latched', $bundle);
+    }
+
+    public function testWorldMapBundleKeepsBoxZoomGuardAndMeasuredPlayerRows(): void
+    {
+        $bundle = $this->read('public/assets/js/world-map.js');
+
+        self::assertStringContainsString('playerRowHeights', $bundle);
+        self::assertStringContainsString('recordPlayerRowHeight', $bundle);
+        self::assertStringContainsString('measureRenderedRows', $bundle);
+        self::assertStringContainsString('captureListFocus', $bundle);
+        self::assertMatchesRegularExpression('/\.button!==0&&\w+\.button!==2&&\w+\.pointerType/', $bundle);
+
+        $guardPos = strpos($bundle, 'button!==2');
+        $boxPos = strpos($bundle, '.button===2');
+        self::assertNotFalse($guardPos);
+        self::assertNotFalse($boxPos);
+        self::assertTrue($guardPos < $boxPos);
+    }
+
     private function read(string $relativePath): string
     {
         $root = dirname(TemplatesDirectory::path());
