@@ -38,6 +38,7 @@
     }
 
     function bindHeaderButton(parts) {
+        parts.button.removeAttribute('hidden');
         parts.button.setAttribute('aria-expanded', 'false');
         parts.button.addEventListener('click', function () {
             setHeaderOpen(parts, !headerIsOpen(parts));
