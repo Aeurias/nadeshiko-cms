@@ -152,8 +152,6 @@ paths:
         While the armory is gated, names collapse to race and class,
         levels are 0, zones are blank, bot status is withheld and
         armory links are withheld.
-        The bot flag still ships for marker sizing, while bot labels
-        stay hidden client-side.
       operationId: getWorldMapData
       responses:
         '200':
