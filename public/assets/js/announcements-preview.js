@@ -46,47 +46,66 @@
         timeZone: "UTC"
     }).format(new Date());
 
-    for (const form of document.querySelectorAll("form[data-ann-form]")) {
+    const renderTitle = (titleSlot, title) => {
+        if (!titleSlot) return;
+        titleSlot.textContent = title?.value.trim() || "Entry title";
+    };
+
+    const renderBody = (bodySlot, body) => {
+        if (!bodySlot) return;
+        bodySlot.innerHTML = body ? formatInline(body.value) : "";
+    };
+
+    const footerText = (footer) => footer?.value.trim() ?? "";
+
+    const renderFooter = (footerSlot, footer) => {
+        if (!footerSlot) return;
+        const value = footerText(footer);
+        footerSlot.innerHTML = value ? formatInline(value) : "";
+        footerSlot.hidden = value === "";
+    };
+
+    const initEntryPreview = (form) => {
         const field = (name) => form.querySelector(`[name="${name}"]`);
         const slot = (part) => form.querySelector(`[data-ann-preview="${part}"]`);
         const title = field("title");
         const body = field("body");
         const footer = field("footer");
-
         const date = slot("date");
         if (date) date.textContent = today;
-
         const render = () => {
-            const titleSlot = slot("title");
-            if (titleSlot) titleSlot.textContent = title?.value.trim() || "Entry title";
-            const bodySlot = slot("body");
-            if (bodySlot) bodySlot.innerHTML = body ? formatInline(body.value) : "";
-            const footerSlot = slot("footer");
-            if (footerSlot) {
-                const value = footer?.value.trim() ?? "";
-                footerSlot.innerHTML = value ? formatInline(value) : "";
-                footerSlot.hidden = value === "";
-            }
+            renderTitle(slot("title"), title);
+            renderBody(slot("body"), body);
+            renderFooter(slot("footer"), footer);
         };
-
         for (const input of [title, body, footer]) input?.addEventListener("input", render);
         render();
-    }
+    };
 
-    const dialog = document.getElementById("ann-delete-dialog");
-    const dialogName = dialog?.querySelector("[data-ann-delete-name]");
-    let pendingDeleteForm = null;
+    const initPreviews = () => {
+        for (const form of document.querySelectorAll("form[data-ann-form]")) {
+            initEntryPreview(form);
+        }
+    };
 
-    for (const button of document.querySelectorAll("[data-ann-delete]")) {
-        button.addEventListener("click", () => {
+    const initDeleteDialog = () => {
+        const dialog = document.getElementById("ann-delete-dialog");
+        const dialogName = dialog?.querySelector("[data-ann-delete-name]");
+        let pendingDeleteForm = null;
+        const openDeleteDialog = (button) => {
             pendingDeleteForm = document.getElementById(button.dataset.annDelete ?? "");
             if (dialogName) dialogName.textContent = button.dataset.annDeleteTitle ?? "";
             dialog?.showModal();
+        };
+        for (const button of document.querySelectorAll("[data-ann-delete]")) {
+            button.addEventListener("click", () => openDeleteDialog(button));
+        }
+        dialog?.addEventListener("close", () => {
+            if (dialog.returnValue === "confirm" && pendingDeleteForm) pendingDeleteForm.requestSubmit();
+            pendingDeleteForm = null;
         });
-    }
+    };
 
-    dialog?.addEventListener("close", () => {
-        if (dialog.returnValue === "confirm" && pendingDeleteForm) pendingDeleteForm.requestSubmit();
-        pendingDeleteForm = null;
-    });
+    initPreviews();
+    initDeleteDialog();
 })();

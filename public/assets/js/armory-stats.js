@@ -27,28 +27,19 @@
         });
     };
 
-    buttons.forEach((button) => {
-        button.tabIndex = button.classList.contains('is-active') ? 0 : -1;
-    });
+    const handleKeydown = (event, index) => {
+        const target = window.CmsTabNavigation.target(event.key, index, buttons.length, true);
+        if (target === null) {
+            return;
+        }
+        event.preventDefault();
+        show(buttons[target]);
+        buttons[target].focus();
+    };
 
     buttons.forEach((button, index) => {
+        button.tabIndex = button.classList.contains('is-active') ? 0 : -1;
         button.addEventListener('click', () => show(button));
-        button.addEventListener('keydown', (event) => {
-            let target = null;
-            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-                target = buttons[(index + 1) % buttons.length];
-            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-                target = buttons[(index - 1 + buttons.length) % buttons.length];
-            } else if (event.key === 'Home') {
-                target = buttons[0];
-            } else if (event.key === 'End') {
-                target = buttons[buttons.length - 1];
-            }
-            if (target !== null) {
-                event.preventDefault();
-                show(target);
-                target.focus();
-            }
-        });
+        button.addEventListener('keydown', (event) => handleKeydown(event, index));
     });
 })();
