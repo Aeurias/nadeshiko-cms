@@ -169,14 +169,11 @@ final class StatusPageHandlerTest extends TestCase
 
         $data = $templates[0]['data'];
         self::assertSame(['Thrall'], array_column($data['online_players'], 'name'));
-        $markerNames = [];
+        $markerCount = 0;
         foreach ($data['map']['layers'] as $layer) {
-            foreach ($layer['markers'] as $marker) {
-                $markerNames = [...$markerNames, ...$marker['names']];
-            }
+            $markerCount += $layer['count'];
         }
-        sort($markerNames);
-        self::assertSame(['Botty', 'Thrall'], $markerNames);
+        self::assertSame(2, $markerCount);
     }
 
     public function testKeepsTheRealmStatusWhenTheOnlineLookupFails(): void

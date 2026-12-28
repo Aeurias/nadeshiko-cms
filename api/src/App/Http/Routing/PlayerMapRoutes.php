@@ -22,6 +22,7 @@ final class PlayerMapRoutes
     public static function register(SlimApplication $app, ?PlayerMapHandler $playerMap = null): void
     {
         if ($playerMap !== null) {
+            $app->get('/map/data.json', $playerMap->data(...));
             $app->get('/map', $playerMap->show(...));
         }
     }

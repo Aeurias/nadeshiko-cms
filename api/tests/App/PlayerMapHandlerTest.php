@@ -26,8 +26,9 @@ use Slim\Psr7\Factory\ServerRequestFactory;
 use Slim\Psr7\Response;
 
 /**
- * The map page reads the online list once, groups markers per layer
- * and lists instance players separately.
+ * The map page is a shell with per-layer counts; marker tuples come
+ * from the data endpoint, grouped per layer, with instance players
+ * listed separately.
  */
 final class PlayerMapHandlerTest extends TestCase
 {
@@ -69,33 +70,97 @@ final class PlayerMapHandlerTest extends TestCase
 
         $layers = $data['layers'];
         self::assertCount(3, $layers);
-        self::assertCount(2, $layers[0]['markers']);
-        self::assertSame(['Stormwind Hero'], $layers[0]['markers'][0]['names']);
-        self::assertSame(1, $layers[0]['markers'][0]['alliance']);
-        self::assertSame(['Durotar Grunt'], $layers[0]['markers'][1]['names']);
-        self::assertSame(1, $layers[0]['markers'][1]['horde']);
-        self::assertSame([], $layers[1]['markers']);
-        self::assertSame([], $layers[2]['markers']);
+        self::assertSame(2, $layers[0]['count']);
+        self::assertSame(0, $layers[1]['count']);
+        self::assertSame(0, $layers[2]['count']);
+        self::assertArrayNotHasKey('markers', $layers[0]);
 
         self::assertCount(1, $data['instances']);
         self::assertSame('Dungeon Crawler', $data['instances'][0]['name']);
     }
 
-    public function testNearbyMarkersCluster(): void
+    public function testDataEndpointReturnsUnclusteredTuplesPerLayer(): void
     {
         $characters = new HomeFakeCharacterRepository();
         $characters->online = [
             $this->character(1, 'First', 0, 1000.0, 1000.0, 1519),
             $this->character(2, 'Second', 0, 1010.0, 1000.0, 1519),
+            $this->character(3, 'Dungeon Crawler', 33, 100.0, 100.0, 3456),
         ];
         $templates = [];
         $handler = new PlayerMapHandler($this->renderer($templates), $characters, new OnlinePlayerList($this->assetsDir), settings: $this->publicMapSettings());
 
-        $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
+        $payload = $this->dataPayload($handler);
 
-        $markers = $templates[0]['data']['layers'][0]['markers'];
-        self::assertCount(1, $markers);
-        self::assertSame(['First', 'Second'], $markers[0]['names']);
+        self::assertTrue($payload['link_characters']);
+        self::assertSame(3, $payload['online_total']);
+        self::assertCount(2, $payload['layers'][0]['players']);
+        self::assertSame(2, $payload['layers'][0]['count']);
+
+        $first = $payload['layers'][0]['players'][0];
+        self::assertSame(1, $first[0]);
+        self::assertSame('First', $first[6]);
+        self::assertSame(80, $first[5]);
+        self::assertSame(0, $first[3]);
+        self::assertSame(['Human'], $payload['dicts']['races']);
+        self::assertSame(['Warrior'], $payload['dicts']['classes']);
+        self::assertCount(1, $payload['dicts']['zones']);
+        self::assertSame($payload['dicts']['zones'][0], 'Zone #1519');
+
+        self::assertCount(1, $payload['instances']);
+        self::assertSame('Dungeon Crawler', $payload['instances'][0]['name']);
+    }
+
+    public function testDataEndpointHidesIdentitiesWhileTheArmoryIsGated(): void
+    {
+        $settings = $this->publicMapSettings();
+        $settings->setPlain('armory.visibility', 'signed_in');
+        $botRepository = new ArmoryFakeBotExclusionRepository();
+        $botRepository->excludedGuids = [2];
+        $characters = new HomeFakeCharacterRepository();
+        $characters->online = [
+            $this->character(1, 'Stormwind Hero', 0, -8913.2, 554.6, 1519),
+            $this->character(2, 'Dungeon Bot', 0, 1629.4, -4373.4, 1637, 2),
+        ];
+        $templates = [];
+        $handler = new PlayerMapHandler(
+            $this->renderer($templates),
+            $characters,
+            new OnlinePlayerList($this->assetsDir, new BotExclusionService($botRepository, $settings)),
+            settings: $settings,
+        );
+
+        $settings->setPlain('bots.hide_map', '0');
+        $payload = $this->dataPayload($handler);
+
+        self::assertFalse($payload['link_characters']);
+        self::assertCount(2, $payload['layers'][0]['players']);
+        foreach ($payload['layers'][0]['players'] as $tuple) {
+            self::assertSame(0, $tuple[0]);
+            self::assertSame(0, $tuple[5]);
+            self::assertNotSame('Stormwind Hero', $tuple[6]);
+            self::assertNotSame('Dungeon Bot', $tuple[6]);
+        }
+        self::assertSame(0, $payload['layers'][0]['players'][0][4]);
+        self::assertSame(0, $payload['layers'][0]['players'][1][4]);
+        self::assertSame([''], $payload['dicts']['zones']);
+    }
+
+    public function testDataEndpointRequiresSignInWhileTheMapIsGated(): void
+    {
+        $repository = new AdminSettingsFakeSettingsRepository();
+        $settings = new SiteSettingsService(
+            $repository,
+            new SettingsEncryption(static fn (): string => str_repeat('k', 32)),
+        );
+        $templates = [];
+        $handler = new PlayerMapHandler($this->renderer($templates), settings: $settings);
+
+        $response = $handler->data((new ServerRequestFactory())->createServerRequest('GET', '/map/data.json'), new Response());
+
+        self::assertSame(401, $response->getStatusCode());
+        self::assertSame('private, no-store', $response->getHeaderLine('Cache-Control'));
+        self::assertStringContainsString('authentication_required', (string) $response->getBody());
     }
 
     public function testMapSurfaceHidesListedBotsUnlessShown(): void
@@ -115,23 +180,19 @@ final class PlayerMapHandlerTest extends TestCase
             new OnlinePlayerList($this->assetsDir, new BotExclusionService($botRepository, $settings)),
             settings: $settings,
         );
-        $request = (new ServerRequestFactory())->createServerRequest('GET', '/map');
 
-        $handler->show($request, new Response());
-
-        $markers = $templates[0]['data']['layers'][0]['markers'];
-        self::assertSame([['Stormwind Hero']], array_column($markers, 'names'));
+        $payload = $this->dataPayload($handler);
+        self::assertCount(1, $payload['layers'][0]['players']);
+        self::assertSame('Stormwind Hero', $payload['layers'][0]['players'][0][6]);
 
         $settings->setPlain('bots.hide_map', '0');
-        $handler->show($request, new Response());
+        $payload = $this->dataPayload($handler);
 
-        $markers = $templates[1]['data']['layers'][0]['markers'];
-        self::assertCount(2, $markers);
-        $botMarker = $markers[1];
-        self::assertSame(['Dungeon Bot'], $botMarker['names']);
-        self::assertSame(1, $botMarker['bots']);
-        self::assertTrue($botMarker['players'][0]['is_bot']);
-        self::assertFalse($templates[1]['data']['link_bots']);
+        self::assertCount(2, $payload['layers'][0]['players']);
+        $botTuple = $payload['layers'][0]['players'][1];
+        self::assertSame('Dungeon Bot', $botTuple[6]);
+        self::assertSame(1, $botTuple[4]);
+        self::assertFalse($payload['link_bots']);
     }
 
     public function testMapsShowEveryOnlinePlayerBeyondOnePage(): void
@@ -148,14 +209,35 @@ final class PlayerMapHandlerTest extends TestCase
             settings: $this->publicMapSettings(),
         );
 
-        $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
+        $payload = $this->dataPayload($handler);
 
-        self::assertSame(250, $templates[0]['data']['online_total']);
-        $names = [];
-        foreach ($templates[0]['data']['layers'][0]['markers'] as $marker) {
-            $names = array_merge($names, $marker['names']);
-        }
+        self::assertSame(250, $payload['online_total']);
+        $names = array_column($payload['layers'][0]['players'], 6);
         self::assertContains('Char250', $names);
+    }
+
+    public function testPageShellCountsEveryOnlinePlayerWithoutMarkerRows(): void
+    {
+        $characters = new HomeFakeCharacterRepository();
+        for ($guid = 1; $guid <= 250; $guid++) {
+            $characters->online[] = $this->character($guid, 'Char' . $guid, 0, 1000.0 + $guid, 1000.0, 1519);
+        }
+        $templates = [];
+        $handler = new PlayerMapHandler(
+            $this->renderer($templates),
+            $characters,
+            new OnlinePlayerList($this->assetsDir),
+            settings: $this->publicMapSettings(),
+        );
+
+        $response = $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(250, $templates[0]['data']['online_total']);
+        self::assertSame(250, $templates[0]['data']['online_limit']);
+        self::assertSame(250, $templates[0]['data']['layers'][0]['count']);
+        self::assertArrayNotHasKey('markers', $templates[0]['data']['layers'][0]);
+        self::assertArrayNotHasKey('players', $templates[0]['data']['layers'][0]);
     }
 
     public function testFailsSoftWhenTheLookupThrows(): void
@@ -179,6 +261,22 @@ final class PlayerMapHandlerTest extends TestCase
         $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
 
         self::assertSame(0, $templates[0]['data']['online_total']);
+        self::assertCount(3, $templates[0]['data']['layers']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function dataPayload(PlayerMapHandler $handler): array
+    {
+        $response = $handler->data((new ServerRequestFactory())->createServerRequest('GET', '/map/data.json'), new Response());
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('private, no-store', $response->getHeaderLine('Cache-Control'));
+
+        $decoded = json_decode((string) $response->getBody(), true);
+        self::assertIsArray($decoded);
+
+        return $decoded;
     }
 
     private function character(int $guid, string $name, int $mapId, float $x, float $y, int $zoneId, int $raceId = 1): CharacterRecord

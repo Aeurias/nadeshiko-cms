@@ -53,6 +53,18 @@ final class HomeFakeCharacterRepository implements CharacterRepositoryInterface
         return array_slice($this->online, $offset, $limit);
     }
 
+    /**
+     * @return list<CharacterRecord>
+     */
+    public function listOnlineAll(): array
+    {
+        if ($this->fail) {
+            throw new RuntimeException('Character database unavailable.');
+        }
+
+        return $this->online;
+    }
+
     public function listByAccountId(int $accountId): array
     {
         return [];

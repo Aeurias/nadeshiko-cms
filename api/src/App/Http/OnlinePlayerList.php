@@ -53,6 +53,14 @@ final class OnlinePlayerList
 
     private bool $botSetsLoaded = false;
 
+    /** @var array<string, bool> */
+    private array $assetCache = [];
+
+    /** @var null|array<int, string> */
+    private static ?array $zoneNamesCache = null;
+
+    private static ?string $zoneNamesCacheDir = null;
+
     /**
      * @param ?string $publicDir Docroot holding the bundled game art, resolved from this file when omitted
      * @param ?BotExclusionService $bots Operator bot lists; null keeps every row (tests and unwired pages)
@@ -124,7 +132,13 @@ final class OnlinePlayerList
         }
 
         if ($this->zoneNames === null) {
-            $this->zoneNames = $this->loadZoneNames();
+            if (self::$zoneNamesCacheDir === $this->publicDir && self::$zoneNamesCache !== null) {
+                $this->zoneNames = self::$zoneNamesCache;
+            } else {
+                $this->zoneNames = $this->loadZoneNames();
+                self::$zoneNamesCache = $this->zoneNames;
+                self::$zoneNamesCacheDir = $this->publicDir;
+            }
         }
 
         if (isset($this->zoneNames[$zoneId])) {
@@ -238,6 +252,10 @@ final class OnlinePlayerList
 
     private function assetExists(string $path): bool
     {
-        return is_file($this->publicDir . self::WOW_ASSET_PATH . $path);
+        if (!array_key_exists($path, $this->assetCache)) {
+            $this->assetCache[$path] = is_file($this->publicDir . self::WOW_ASSET_PATH . $path);
+        }
+
+        return $this->assetCache[$path];
     }
 }

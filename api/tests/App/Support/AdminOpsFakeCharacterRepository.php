@@ -74,6 +74,11 @@ final class AdminOpsFakeCharacterRepository implements CharacterRepositoryInterf
         return [];
     }
 
+    public function listOnlineAll(): array
+    {
+        return [];
+    }
+
     public function findByGuid(int $guid): ?CharacterRecord
     {
         foreach ($this->byName as $character) {

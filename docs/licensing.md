@@ -28,7 +28,7 @@ Composer dependencies keep their own licences. Before adding a dependency, check
 
 `api/composer.lock` pins the PHP packages. Recheck licences after dependency updates.
 
-Bundled JavaScript dependencies keep their own licences and are recorded in `NOTICE`, including the armory viewer bundle and the vendored OpenSeadragon library, whose BSD-3-Clause licence sits beside it in `public/assets/js/lib/`.
+Bundled JavaScript dependencies keep their own licences and are recorded in `NOTICE`, including the armory viewer bundle. The world map renderer has no runtime dependencies beyond browser APIs.
 
 ## Deployed licence page
 
