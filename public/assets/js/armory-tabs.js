@@ -65,7 +65,6 @@
             loadScript(src);
         }
         for (const src of [
-            '/assets/js/tab-navigation.js',
             '/assets/js/armory-icons.js',
             '/assets/js/armory-tooltips.js',
             '/assets/js/armory-stats.js',
