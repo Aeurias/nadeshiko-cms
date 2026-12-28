@@ -12,20 +12,6 @@
         return;
     }
 
-    const KEY_TARGETS = {
-        ArrowRight: (index, count) => (index + 1) % count,
-        ArrowDown: (index, count) => (index + 1) % count,
-        ArrowLeft: (index, count) => (index - 1 + count) % count,
-        ArrowUp: (index, count) => (index - 1 + count) % count,
-        Home: () => 0,
-        End: (index, count) => count - 1
-    };
-
-    const targetFor = (key, index, count) => {
-        const pick = KEY_TARGETS[key];
-        return pick ? pick(index, count) : null;
-    };
-
     const show = (spec) => {
         buttons.forEach((button) => {
             const selected = button.dataset.spec === spec;
@@ -38,7 +24,7 @@
 
     const bindKeydown = (button, index) => {
         button.addEventListener('keydown', (event) => {
-            const target = targetFor(event.key, index, buttons.length);
+            const target = window.CmsTabNavigation.target(event.key, index, buttons.length, true);
             if (target === null) {
                 return;
             }

@@ -12,6 +12,9 @@
  * a link can opt out with data-no-prefetch. The 3D model data comes
  * from the viewer's own code at runtime, so it is only warmed once the
  * page is actually opened.
+ *
+ * It also exposes the shared HTML response guard and tablist keyboard
+ * target lookup used by the other browser scripts.
  */
 (() => {
     // The page scripts re-run after each armory tab swap; keep one instance.
@@ -22,7 +25,7 @@
     const seen = new Set();
     const saveData = navigator.connection?.saveData === true;
     const skipped = /\/(auth\/logout|logout|sign-out)(\/|$)/;
-    const skippedPaths = ['/profile/data-export', '/auth/oauth/steam/start', '/auth/logout'];
+    const skippedPaths = ['/profile/data-export', '/auth/oauth/steam/start'];
 
     const prefetch = (url, as) => {
         if (saveData || seen.has(url)) {
@@ -44,8 +47,47 @@
 
     const isSameOrigin = (response) => new URL(response.url).origin === window.location.origin;
 
-    const isUsablePageResponse = (response) =>
-        response.ok && isSameOrigin(response) && hasHtmlType(response);
+    function isUsablePageResponse(response) {
+        return response.ok && isSameOrigin(response) && hasHtmlType(response);
+    }
+
+    window.__cmsUsablePageResponse = isUsablePageResponse;
+
+    var HORIZONTAL_STEPS = {
+        ArrowRight: 1,
+        ArrowLeft: -1
+    };
+    var ALL_ARROW_STEPS = {
+        ArrowRight: 1,
+        ArrowDown: 1,
+        ArrowLeft: -1,
+        ArrowUp: -1
+    };
+
+    function tabOffsetTarget(steps, key, index, count) {
+        var step = steps[key];
+        if (step === undefined) {
+            return null;
+        }
+        return (index + step + count) % count;
+    }
+
+    function tabEdgeTarget(key, count) {
+        if (key === 'Home') {
+            return 0;
+        }
+        if (key === 'End') {
+            return count - 1;
+        }
+        return null;
+    }
+
+    function tabTarget(key, index, count, vertical) {
+        var offset = tabOffsetTarget(vertical ? ALL_ARROW_STEPS : HORIZONTAL_STEPS, key, index, count);
+        return offset === null ? tabEdgeTarget(key, count) : offset;
+    }
+
+    window.CmsTabNavigation = { target: tabTarget };
 
     const warmImage = (image) => {
         if (imageBudget <= 0 || image.getAttribute('loading') === 'lazy') {

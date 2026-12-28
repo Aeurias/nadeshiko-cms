@@ -11,27 +11,6 @@
         return;
     }
 
-    const STEP = {
-        ArrowRight: 1,
-        ArrowDown: 1,
-        ArrowLeft: -1,
-        ArrowUp: -1
-    };
-
-    const gridTarget = (key, index, count) => {
-        const step = STEP[key];
-        if (step !== undefined) {
-            return (index + step + count) % count;
-        }
-        if (key === 'Home') {
-            return 0;
-        }
-        if (key === 'End') {
-            return count - 1;
-        }
-        return null;
-    };
-
     const show = (button) => {
         const group = button.closest('.cms-armory__stats');
         if (!group) {
@@ -49,7 +28,7 @@
     };
 
     const handleKeydown = (event, index) => {
-        const target = gridTarget(event.key, index, buttons.length);
+        const target = window.CmsTabNavigation.target(event.key, index, buttons.length, true);
         if (target === null) {
             return;
         }

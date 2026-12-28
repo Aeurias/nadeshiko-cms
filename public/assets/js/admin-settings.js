@@ -9,26 +9,6 @@
  */
 
 (function () {
-    function edgeTabTarget(key, count) {
-        if (key === 'Home') {
-            return 0;
-        }
-        if (key === 'End') {
-            return count - 1;
-        }
-        return null;
-    }
-
-    function keyTabTarget(key, index, count) {
-        if (key === 'ArrowRight') {
-            return (index + 1) % count;
-        }
-        if (key === 'ArrowLeft') {
-            return (index - 1 + count) % count;
-        }
-        return edgeTabTarget(key, count);
-    }
-
     function setTabAppearance(tab, active) {
         var selected = active ? 'true' : 'false';
         var stop = active ? '0' : '-1';
@@ -49,7 +29,7 @@
 
     function bindTabKey(tab, index, tabs, panels) {
         tab.addEventListener('keydown', function (event) {
-            var next = keyTabTarget(event.key, index, tabs.length);
+            var next = window.CmsTabNavigation.target(event.key, index, tabs.length, false);
             if (next !== null) {
                 event.preventDefault();
                 showTab(next, true, tabs, panels);

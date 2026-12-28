@@ -27,9 +27,7 @@
         }
     });
 
-    const isUsablePageResponse = (response) => response.ok
-        && new URL(response.url).origin === window.location.origin
-        && (response.headers.get('content-type') ?? '').includes('text/html');
+    const isUsablePageResponse = (response) => window.__cmsUsablePageResponse(response);
 
     const fetchPage = (url) =>
         fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } }).then((response) => {
@@ -56,6 +54,7 @@
     const loadScript = (src) => {
         const script = document.createElement('script');
         script.src = src;
+        script.async = false;
         script.defer = true;
         document.body.append(script);
     };
@@ -66,6 +65,7 @@
             loadScript(src);
         }
         for (const src of [
+            '/assets/js/tab-navigation.js',
             '/assets/js/armory-icons.js',
             '/assets/js/armory-tooltips.js',
             '/assets/js/armory-stats.js',

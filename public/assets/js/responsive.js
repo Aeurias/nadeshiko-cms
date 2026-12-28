@@ -173,6 +173,11 @@
     var scrollResizeTimer = null;
     var scrollListenerAdded = false;
 
+    function updateAllScrollRegions() {
+        var wrappers = document.querySelectorAll('.cms-table-wrap, .cms-status__table-wrap, .cms-home__table-wrap');
+        Array.prototype.forEach.call(wrappers, updateScrollRegion);
+    }
+
     function markScrollRegion(wrapper) {
         if (wrapper.hasAttribute('role') || wrapper.hasAttribute('aria-label')) {
             return;
@@ -206,17 +211,14 @@
         if (!wrappers.length) {
             return;
         }
-        var updateAll = function () {
-            Array.prototype.forEach.call(wrappers, updateScrollRegion);
-        };
-        updateAll();
+        updateAllScrollRegions();
         if (scrollListenerAdded) {
             return;
         }
         scrollListenerAdded = true;
         window.addEventListener('resize', function () {
             window.clearTimeout(scrollResizeTimer);
-            scrollResizeTimer = window.setTimeout(updateAll, 150);
+            scrollResizeTimer = window.setTimeout(updateAllScrollRegions, 150);
         });
     }
 

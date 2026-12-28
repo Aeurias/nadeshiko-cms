@@ -9,24 +9,6 @@
  */
 
 (function () {
-    var TAB_KEY_TARGETS = {
-        ArrowRight: function (index, count) { return (index + 1) % count; },
-        ArrowLeft: function (index, count) { return (index - 1 + count) % count; },
-        Home: function () { return 0; },
-        End: function (index, count) { return count - 1; }
-    };
-
-    function keyTabTarget(key, index, count) {
-        var target = TAB_KEY_TARGETS[key];
-        return target ? target(index, count) : null;
-    }
-
-    function setTabAppearance(tab, active) {
-        tab.classList.toggle('is-active', active);
-        tab.setAttribute('aria-selected', String(active));
-        tab.setAttribute('tabindex', active ? '0' : '-1');
-    }
-
     function updateBoardHash(id) {
         if (!window.history || !window.history.replaceState) {
             return;
@@ -36,8 +18,11 @@
 
     function selectBoardTab(tabs, panels, index, updateHash) {
         tabs.forEach(function (tab, tabIndex) {
-            setTabAppearance(tab, tabIndex === index);
-            panels[tabIndex].hidden = tabIndex !== index;
+            var active = tabIndex === index;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+            tab.setAttribute('tabindex', active ? '0' : '-1');
+            panels[tabIndex].hidden = !active;
         });
         window.__cmsResponsiveRefresh?.();
         if (updateHash) {
@@ -51,7 +36,7 @@
             selectBoardTab(tabs, panels, index, true);
         });
         tab.addEventListener('keydown', function (event) {
-            var next = keyTabTarget(event.key, index, tabs.length);
+            var next = window.CmsTabNavigation.target(event.key, index, tabs.length, false);
             if (next === null) {
                 return;
             }
