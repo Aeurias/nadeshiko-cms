@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS cms_accounts (
     pending_email VARCHAR(254) DEFAULT NULL,
     email_verified_at DATETIME DEFAULT NULL,
     verified_email VARCHAR(254)
-        GENERATED ALWAYS AS (CASE WHEN email_verified_at IS NOT NULL THEN email ELSE NULL END) STORED,
+        GENERATED ALWAYS AS (CASE WHEN email_verified_at IS NOT NULL THEN email END) STORED,
     created_at DATETIME NOT NULL,
     claimed_at DATETIME DEFAULT NULL,
     last_login_at DATETIME DEFAULT NULL,
