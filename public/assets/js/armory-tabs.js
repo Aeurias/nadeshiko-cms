@@ -27,10 +27,11 @@
         }
     });
 
+    const isUsablePageResponse = (response) => window.__cmsUsablePageResponse(response);
+
     const fetchPage = (url) =>
         fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } }).then((response) => {
-            if (!response.ok || new URL(response.url).origin !== window.location.origin
-                || !(response.headers.get('content-type') ?? '').includes('text/html')) {
+            if (!isUsablePageResponse(response)) {
                 throw new Error(`unusable response for ${url}`);
             }
             return response.text();
@@ -53,6 +54,7 @@
     const loadScript = (src) => {
         const script = document.createElement('script');
         script.src = src;
+        script.async = false;
         script.defer = true;
         document.body.append(script);
     };
@@ -74,42 +76,75 @@
         }
     };
 
-    const swapPage = (html, url, push) => {
+    const extractArmoryPage = (html) => {
         const doc = new DOMParser().parseFromString(html, 'text/html');
-        const next = doc.querySelector('.cms-armory');
-        const current = document.querySelector('.cms-armory');
-        if (next === null || current === null) {
-            window.location.href = url;
-            return;
-        }
-        // Capture before replaceWith moves the node out of the parsed
-        // document; afterwards it can no longer be queried there.
-        const scriptSrcs = [...next.querySelectorAll('script[src]')].map((script) => script.getAttribute('src'));
-        // Keep the live 3D viewer across swaps: park its container, put
-        // it back when the next page has one, and skip re-loading the
-        // viewer bundle then. One WebGL context, no reload, instant 3D.
-        const targetModel = next.querySelector('#model');
+        return { doc, next: doc.querySelector('.cms-armory') };
+    };
+
+    const scriptSources = (next) => [...next.querySelectorAll('script[src]')].map((script) => script.getAttribute('src'));
+
+    const parkModelViewer = (current) => {
         const keptModel = current.querySelector('#model') ?? modelHolder.querySelector('#model');
         if (keptModel !== null) {
             modelHolder.append(keptModel);
             window.__armoryViewerPause?.();
         }
+        return keptModel;
+    };
+
+    const restoreModelViewer = (next, keptModel) => {
+        const targetModel = next.querySelector('#model');
         const reuseViewer = targetModel !== null && keptModel !== null;
         if (reuseViewer) {
             targetModel.replaceWith(keptModel);
             window.__armoryViewerResume?.();
         }
-        current.replaceWith(next);
-        document.title = doc.title;
+        return reuseViewer;
+    };
+
+    const scriptsToLoad = (scriptSrcs, reuseViewer) => {
+        if (!reuseViewer) {
+            return scriptSrcs;
+        }
+        return scriptSrcs.filter((src) => !src.includes('wotlk-armory.js'));
+    };
+
+    const focusActiveTab = (next) => {
+        next.querySelector('a.cms-armory__tab[aria-current="page"]')?.focus({ preventScroll: true });
+    };
+
+    const armoryPageUsable = (next, current) => next !== null && current !== null;
+
+    const pushHistoryIf = (push, url) => {
         if (push) {
             history.pushState({}, '', url);
         }
+    };
+
+    const swapPage = (html, url, push) => {
+        const { doc, next } = extractArmoryPage(html);
+        const current = document.querySelector('.cms-armory');
+        if (!armoryPageUsable(next, current)) {
+            window.location.href = url;
+            return;
+        }
+        // Capture before replaceWith moves the node out of the parsed
+        // document; afterwards it can no longer be queried there.
+        const scriptSrcs = scriptSources(next);
+        // Keep the live 3D viewer across swaps: park its container, put
+        // it back when the next page has one, and skip re-loading the
+        // viewer bundle then. One WebGL context, no reload, instant 3D.
+        const keptModel = parkModelViewer(current);
+        const reuseViewer = restoreModelViewer(next, keptModel);
+        current.replaceWith(next);
+        document.title = doc.title;
+        pushHistoryIf(push, url);
         window.scrollTo(0, 0);
         window.__cmsResponsiveRefresh?.();
-        initPageScripts(reuseViewer ? scriptSrcs.filter((src) => !src.includes('wotlk-armory.js')) : scriptSrcs);
+        initPageScripts(scriptsToLoad(scriptSrcs, reuseViewer));
         // The focused tab was inside the replaced subtree; put focus
         // back on the active tab so keyboard users stay oriented.
-        next.querySelector('a.cms-armory__tab[aria-current="page"]')?.focus({ preventScroll: true });
+        focusActiveTab(next);
     };
 
     const navigate = async (url, push) => {
@@ -121,17 +156,24 @@
         }
     };
 
-    document.addEventListener('click', (event) => {
-        const link = event.target.closest('a.cms-armory__tab');
-        if (link === null || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
-            return;
-        }
-        if (link.getAttribute('aria-current') === 'page' || link.href === window.location.href) {
+    const tabLinkFromEvent = (event) => event.target.closest?.('a.cms-armory__tab') ?? null;
+
+    const isPlainClick = (event) =>
+        !event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0;
+
+    const isCurrentTab = (link) =>
+        link.getAttribute('aria-current') === 'page' || link.href === window.location.href;
+
+    const handleTabClick = (event) => {
+        const link = tabLinkFromEvent(event);
+        if (link === null || !isPlainClick(event) || isCurrentTab(link)) {
             return;
         }
         event.preventDefault();
         void navigate(link.href, true);
-    });
+    };
+
+    document.addEventListener('click', handleTabClick);
 
     const preloadFrom = (event) => {
         const link = event.target.closest('a.cms-armory__tab');

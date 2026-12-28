@@ -48,33 +48,30 @@
         }
     }
 
+    var ERROR_MESSAGES = {
+        step_up_required: 'Please confirm your password again, then try adding or managing your passkey again.',
+        passkey_verification_failed: 'That passkey check failed. Try again.',
+        csrf_failed: 'This page has gone stale. Reload the page, then try again.',
+        authentication_required: 'You are signed out. Sign in again, then try again.',
+        credential_not_found: 'That passkey could not be found. Reload the page to see your current passkeys.',
+        invalid_name: 'Choose a name of 64 characters or fewer.'
+    };
+
     function messageForCode(code) {
-        switch (code) {
-            case 'step_up_required':
-                return 'Please confirm your password again, then try adding or managing your passkey again.';
-            case 'passkey_verification_failed':
-                return 'That passkey check failed. Try again.';
-            case 'csrf_failed':
-                return 'This page has gone stale. Reload the page, then try again.';
-            case 'authentication_required':
-                return 'You are signed out. Sign in again, then try again.';
-            case 'credential_not_found':
-                return 'That passkey could not be found. Reload the page to see your current passkeys.';
-            case 'invalid_name':
-                return 'Choose a name of 64 characters or fewer.';
-            default:
-                return 'Something went wrong. Try again.';
-        }
+        return Object.prototype.hasOwnProperty.call(ERROR_MESSAGES, code)
+            ? ERROR_MESSAGES[code]
+            : 'Something went wrong. Try again.';
+    }
+
+    function errorText(error) {
+        return error && typeof error.message === 'string' ? error.message : '';
     }
 
     function messageForError(error) {
         if (error && error.name === 'AbortError') {
             return 'That was cancelled.';
         }
-        if (error && typeof error.message === 'string' && error.message !== '') {
-            return error.message;
-        }
-        return 'Something went wrong. Try again.';
+        return errorText(error) || 'Something went wrong. Try again.';
     }
 
     function base64UrlToArrayBuffer(value) {
@@ -97,49 +94,49 @@
         return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     }
 
+    var RESPONSE_FIELDS = ['clientDataJSON', 'attestationObject', 'authenticatorData', 'signature', 'userHandle'];
+
+    function encodeResponseFields(response) {
+        var encoded = {};
+        RESPONSE_FIELDS.forEach(function (field) {
+            if (response[field]) {
+                encoded[field] = arrayBufferToBase64Url(response[field]);
+            }
+        });
+        return encoded;
+    }
+
     function credentialToJson(credential) {
         if (typeof credential.toJSON === 'function') {
             return credential.toJSON();
         }
         var response = credential.response || {};
-        var result = {
+        return {
             id: credential.id,
             rawId: arrayBufferToBase64Url(credential.rawId),
             type: credential.type,
-            response: {}
+            response: encodeResponseFields(response)
         };
-        if (response.clientDataJSON) {
-            result.response.clientDataJSON = arrayBufferToBase64Url(response.clientDataJSON);
+    }
+
+    function decodeId(holder) {
+        if (holder && typeof holder.id === 'string') {
+            holder.id = base64UrlToArrayBuffer(holder.id);
         }
-        if (response.attestationObject) {
-            result.response.attestationObject = arrayBufferToBase64Url(response.attestationObject);
+    }
+
+    function decodeDescriptors(descriptors) {
+        if (Array.isArray(descriptors)) {
+            descriptors.forEach(decodeId);
         }
-        if (response.authenticatorData) {
-            result.response.authenticatorData = arrayBufferToBase64Url(response.authenticatorData);
-        }
-        if (response.signature) {
-            result.response.signature = arrayBufferToBase64Url(response.signature);
-        }
-        if (response.userHandle) {
-            result.response.userHandle = arrayBufferToBase64Url(response.userHandle);
-        }
-        return result;
     }
 
     function decodeCreationOptions(options) {
         if (typeof options.challenge === 'string') {
             options.challenge = base64UrlToArrayBuffer(options.challenge);
         }
-        if (options.user && typeof options.user.id === 'string') {
-            options.user.id = base64UrlToArrayBuffer(options.user.id);
-        }
-        if (Array.isArray(options.excludeCredentials)) {
-            options.excludeCredentials.forEach(function (descriptor) {
-                if (descriptor && typeof descriptor.id === 'string') {
-                    descriptor.id = base64UrlToArrayBuffer(descriptor.id);
-                }
-            });
-        }
+        decodeId(options.user);
+        decodeDescriptors(options.excludeCredentials);
         return options;
     }
 
@@ -147,14 +144,21 @@
         if (typeof options.challenge === 'string') {
             options.challenge = base64UrlToArrayBuffer(options.challenge);
         }
-        if (Array.isArray(options.allowCredentials)) {
-            options.allowCredentials.forEach(function (descriptor) {
-                if (descriptor && typeof descriptor.id === 'string') {
-                    descriptor.id = base64UrlToArrayBuffer(descriptor.id);
-                }
-            });
-        }
+        decodeDescriptors(options.allowCredentials);
         return options;
+    }
+
+    async function readJson(response) {
+        try {
+            return await response.json();
+        } catch (ignored) {
+            return null;
+        }
+    }
+
+    function responseError(data) {
+        var code = data && typeof data.error === 'string' ? data.error : '';
+        return new Error(messageForCode(code));
     }
 
     async function postJson(url, payload) {
@@ -167,23 +171,26 @@
             credentials: 'same-origin',
             body: JSON.stringify(payload)
         });
-        var data = null;
-        try {
-            data = await response.json();
-        } catch (ignored) {
-            data = null;
-        }
+        var data = await readJson(response);
         if (!response.ok) {
-            var code = data && typeof data.error === 'string' ? data.error : '';
-            throw new Error(messageForCode(code));
+            throw responseError(data);
         }
         return data;
     }
 
+    function hasCredentialMethod(name) {
+        return navigator.credentials && typeof navigator.credentials[name] === 'function';
+    }
+
+    function hasPasskeySupport() {
+        if (!window.PublicKeyCredential || !navigator.credentials) {
+            return false;
+        }
+        return hasCredentialMethod('create') && hasCredentialMethod('get');
+    }
+
     function passkeysAvailable() {
-        if (!window.PublicKeyCredential || !navigator.credentials
-            || typeof navigator.credentials.create !== 'function'
-            || typeof navigator.credentials.get !== 'function') {
+        if (!hasPasskeySupport()) {
             showError('Passkeys are not available in this browser. Use a browser with passkey support on a secure connection.');
             return false;
         }
@@ -216,6 +223,13 @@
         }
     }
 
+    async function finishPasskeySignIn(credential) {
+        var result = await postJson(AUTHENTICATION_FINISH_URL, credentialToJson(credential));
+        return result && typeof result.redirect === 'string'
+            ? result.redirect
+            : AFTER_SIGN_IN_URL;
+    }
+
     async function signInWithPasskey() {
         if (!passkeysAvailable()) {
             return;
@@ -228,12 +242,28 @@
             if (!credential) {
                 throw new Error('No passkey sign-in was completed. Try again.');
             }
-            var result = await postJson(AUTHENTICATION_FINISH_URL, credentialToJson(credential));
-            window.location.href = result && typeof result.redirect === 'string'
-                ? result.redirect
-                : AFTER_SIGN_IN_URL;
+            window.location.href = await finishPasskeySignIn(credential);
         } catch (error) {
             showStatus('');
+            showError(messageForError(error));
+        }
+    }
+
+    async function submitPasskeyForm(form) {
+        clearError();
+        try {
+            var response = await window.fetch(form.action, {
+                method: form.method || 'POST',
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                body: new FormData(form)
+            });
+            var data = await readJson(response);
+            if (!response.ok) {
+                throw responseError(data);
+            }
+            window.location.reload();
+        } catch (error) {
             showError(messageForError(error));
         }
     }
@@ -251,30 +281,9 @@
     }
 
     document.querySelectorAll('form[data-passkey-action]').forEach(function (form) {
-        form.addEventListener('submit', async function (event) {
+        form.addEventListener('submit', function (event) {
             event.preventDefault();
-            clearError();
-            try {
-                var response = await window.fetch(form.action, {
-                    method: form.method || 'POST',
-                    headers: { 'Accept': 'application/json' },
-                    credentials: 'same-origin',
-                    body: new FormData(form)
-                });
-                var data = null;
-                try {
-                    data = await response.json();
-                } catch (ignored) {
-                    data = null;
-                }
-                if (!response.ok) {
-                    var code = data && typeof data.error === 'string' ? data.error : '';
-                    throw new Error(messageForCode(code));
-                }
-                window.location.reload();
-            } catch (error) {
-                showError(messageForError(error));
-            }
+            submitPasskeyForm(form);
         });
     });
 })();
