@@ -45,4 +45,26 @@ services:
     # the shell only when a root .env or `--env-file` is in use.
     environment:
       APP_ENV: "${APP_ENV:-local}"
+      # Local development only: the built-in server defaults to one
+      # process, so concurrent asset, data and prefetch requests queue,
+      # and OPcache is off for the CLI SAPI. Workers and OPcache for CLI
+      # keep local page loads responsive; production uses PHP-FPM.
+      PHP_CLI_SERVER_WORKERS: "6"
+    command:
+      - php
+      - -d
+      - opcache.enable_cli=1
+      - -d
+      - opcache.memory_consumption=128
+      - -d
+      - opcache.interned_strings_buffer=16
+      - -d
+      - opcache.validate_timestamps=1
+      - -d
+      - opcache.revalidate_freq=1
+      - -S
+      - 0.0.0.0:8080
+      - -t
+      - public
+      - public/index.php
     restart: unless-stopped

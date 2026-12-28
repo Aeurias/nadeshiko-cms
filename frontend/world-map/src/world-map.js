@@ -110,14 +110,16 @@
         'uniform vec2 uCenter;',
         'uniform vec2 uScale;',
         'uniform float uInvScale;',
+        'uniform float uPad;',
         'out vec2 vLocal;',
         'out vec3 vColor;',
         'out vec4 vInfo;',
         'void main(){',
-        '  vec2 pos = aCenter + aCorner * aInfo.x * uInvScale;',
+        '  float extent = aInfo.x + uPad;',
+        '  vec2 pos = aCenter + aCorner * extent * uInvScale;',
         '  vec2 d = pos - uCenter;',
         '  gl_Position = vec4(d.x * uScale.x, -d.y * uScale.y, 0.0, 1.0);',
-        '  vLocal = aCorner * aInfo.x;',
+        '  vLocal = aCorner * extent;',
         '  vColor = aColor;',
         '  vInfo = aInfo;',
         '}'
@@ -130,35 +132,40 @@
         'in vec3 vColor;',
         'in vec4 vInfo;',
         'uniform float uLatchProgress;',
+        'uniform float uDpr;',
         'out vec4 fragColor;',
         'void main(){',
         '  float halfSize = vInfo.x;',
         '  float d = length(vLocal);',
         '  float r = halfSize;',
+        '  float border = vInfo.w > 0.5 ? r * 0.25 : uDpr;',
         '  float hl = vInfo.y;',
         '  vec3 col = vColor;',
         '  if (vInfo.z > 0.5 && vLocal.x > 0.0) { col = vec3(1.0, 0.353, 0.306); }',
-        '  bool inRing = d > r + 0.75 && d <= r + 4.5;',
-        '  if (d > r) {',
-        '    if (inRing && hl >= 0.5) {',
-        '      if (hl > 2.5) {',
-        '        float frac = atan(vLocal.x, -vLocal.y) / 6.2831853;',
-        '        if (frac < 0.0) frac += 1.0;',
-        '        if (frac > uLatchProgress) discard;',
-        '        fragColor = vec4(vec3(0.63, 0.63, 0.67), 1.0);',
-        '        return;',
-        '      }',
-        '      fragColor = vec4(vec3(0.96), 1.0);',
+        '  float aa = max(fwidth(d), 0.0001) * 0.65;',
+        '  float cover = 1.0 - smoothstep(r - aa, r + aa, d);',
+        '  if (hl >= 0.5) {',
+        '    float band = smoothstep(r + 2.0 * uDpr - aa, r + 2.0 * uDpr + aa, d) * (1.0 - smoothstep(r + 4.0 * uDpr - aa, r + 4.0 * uDpr + aa, d));',
+        '    if (hl > 2.5) {',
+        '      float frac = atan(vLocal.x, -vLocal.y) / 6.2831853;',
+        '      if (frac < 0.0) frac += 1.0;',
+        '      if (frac > uLatchProgress) band = 0.0;',
+        '      if (band > 0.003) { fragColor = vec4(vec3(0.631, 0.631, 0.659), band); return; }',
+        '    } else if (hl > 1.5 && band > 0.003) {',
+        '      fragColor = vec4(vec3(0.631, 0.631, 0.659), band);',
         '      return;',
         '    }',
-        '    float halo = smoothstep(r + 4.5, r, d) * 0.35;',
-        '    if (halo <= 0.003) discard;',
-        '    fragColor = vec4(col, halo);',
+        '  }',
+        '  if (d <= r + aa) {',
+        '    float fill = 1.0 - smoothstep(r - border - aa, r - border + aa, d);',
+        '    vec3 dotCol = mix(vec3(0.0), col, fill);',
+        '    if (cover <= 0.003) discard;',
+        '    fragColor = vec4(dotCol, cover);',
         '    return;',
         '  }',
-        '  float edge = smoothstep(r, r - 1.25, d);',
-        '  col = mix(vec3(0.0), col, edge);',
-        '  fragColor = vec4(col, 1.0);',
+        '  float shade = 0.5 * (1.0 - smoothstep(r + border - aa, r + border + aa, d));',
+        '  if (shade <= 0.003) discard;',
+        '  fragColor = vec4(vec3(0.0), shade);',
         '}'
     ].join('\n');
 
@@ -166,6 +173,7 @@
         this.stageEl = stageEl;
         this.index = stageEl.getAttribute('data-map-layer') || '0';
         this.config = LAYERS[this.index] || LAYERS['0'];
+        this.assetVersion = stageEl.getAttribute('data-asset-version') || '';
         this.canvas = stageEl.querySelector('.cms-map__canvas');
         this.controlsEl = stageEl.querySelector('.cms-map__zoom');
         this.gl = null;
@@ -211,6 +219,7 @@
         this.pointers = new Map();
         this.drag = null;
         this.pinch = null;
+        this.boxEl = null;
         this.destroyed = false;
     }
 
@@ -233,12 +242,12 @@
         cam.s = clamp(cam.s, home, home * MAX_SCALE);
         var visW = this.cssW / cam.s;
         var visH = this.cssH / cam.s;
-        var loX = STAGE_W - (this.cssW / 2 - m.right) / cam.s;
-        var hiX = (this.cssW / 2 - m.left) / cam.s;
-        var loY = STAGE_H - (this.cssH / 2 - m.bottom) / cam.s;
-        var hiY = (this.cssH / 2 - m.top) / cam.s;
-        cam.cx = hiX < loX ? (loX + hiX) / 2 : clamp(cam.cx, loX, hiX);
-        cam.cy = hiY < loY ? (loY + hiY) / 2 : clamp(cam.cy, loY, hiY);
+        var minX = (this.cssW / 2 - m.left) / cam.s;
+        var maxX = STAGE_W - (this.cssW / 2 - m.right) / cam.s;
+        var minY = (this.cssH / 2 - m.top) / cam.s;
+        var maxY = STAGE_H - (this.cssH / 2 - m.bottom) / cam.s;
+        cam.cx = minX > maxX ? (minX + maxX) / 2 : clamp(cam.cx, minX, maxX);
+        cam.cy = minY > maxY ? (minY + maxY) / 2 : clamp(cam.cy, minY, maxY);
         return cam;
     };
 
@@ -283,7 +292,10 @@
         this.gl = gl;
         this.tileProg = tileProg;
         this.markerProg = markerProg;
-        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        // Render at 2x minimum so the canvas is supersampled on 1x
+        // displays: circle edges stay round and tiles stay crisp after
+        // the browser downscales the canvas to its CSS size.
+        this.dpr = 2;
 
         this.tileBuf = gl.createBuffer();
         this.tileVao = gl.createVertexArray();
@@ -392,9 +404,16 @@
         }
     };
 
+    LayerState.prototype.assetUrl = function (url) {
+        if (!this.assetVersion) {
+            return url;
+        }
+        return url + (url.indexOf('?') === -1 ? '?' : '&') + 'v=' + encodeURIComponent(this.assetVersion);
+    };
+
     LayerState.prototype.loadTile = function (job, key) {
         var self = this;
-        var url = this.config.pyramid.base + '/' + job.level + '/' + job.col + '_' + job.row + '.' + this.config.pyramid.format;
+        var url = this.assetUrl(this.config.pyramid.base + '/' + job.level + '/' + job.col + '_' + job.row + '.' + this.config.pyramid.format);
         var done = function (bitmap) {
             self.activeLoads--;
             self.inFlight.delete(key);
@@ -425,14 +444,11 @@
         var gl = this.gl;
         var tex = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, entry.source);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.generateMipmap(gl.TEXTURE_2D);
         if (entry.source.close) {
             entry.source.close();
         }
@@ -466,7 +482,7 @@
             }
         };
         if (typeof createImageBitmap === 'function' && window.fetch) {
-            window.fetch(this.config.image, { credentials: 'same-origin' })
+            window.fetch(this.assetUrl(this.config.image), { credentials: 'same-origin' })
                 .then(function (r) { return r.ok ? r.blob() : null; })
                 .then(function (blob) { return blob ? createImageBitmap(blob) : null; })
                 .then(done)
@@ -475,15 +491,16 @@
             var img = new Image();
             img.onload = function () { done(img); };
             img.onerror = function () { done(null); };
-            img.src = this.config.image;
+            img.src = this.assetUrl(this.config.image);
         }
     };
 
     LayerState.prototype.pyramidLevel = function (maxLevel) {
         var p = this.config.pyramid;
-        var ratio = (p.width / STAGE_W) / Math.max(this.cam.s, 0.0001);
-        var level = maxLevel - Math.round(Math.log2(Math.max(ratio, 1)));
-        return clamp(level, 0, maxLevel);
+        var renderedWidth = STAGE_W * Math.max(this.cam.s, 0.0001) * this.dpr;
+        var ratio = p.width / Math.max(renderedWidth, 1);
+        var shift = Math.floor(Math.log2(Math.max(ratio / 0.95, 1)));
+        return clamp(maxLevel - shift, 0, maxLevel);
     };
 
     LayerState.prototype.levelDims = function (level, maxLevel) {
@@ -561,12 +578,10 @@
                             var aentry = this.textures.get(a + '/' + ac + '_' + ar);
                             if (aentry) {
                                 aentry.used = performance.now();
-                                var atw = Math.min(TILE, adims.w - ac * TILE);
-                                var ath = Math.min(TILE, adims.h - ar * TILE);
                                 quad(
                                     ac * TILE * (STAGE_W / adims.w), ar * TILE * (STAGE_H / adims.h),
                                     Math.min((ac + 1) * TILE, adims.w) * (STAGE_W / adims.w), Math.min((ar + 1) * TILE, adims.h) * (STAGE_H / adims.h),
-                                    0, 1, atw / TILE, 1 - ath / TILE,
+                                    0, 0, 1, 1,
                                     aentry.tex
                                 );
                             }
@@ -584,12 +599,10 @@
                         continue;
                     }
                     entry2.used = performance.now();
-                    var tw2 = Math.min(TILE, dims.w - c2 * TILE);
-                    var th2 = Math.min(TILE, dims.h - r2 * TILE);
                     quad(
                         c2 * TILE * (STAGE_W / dims.w), r2 * TILE * (STAGE_H / dims.h),
                         Math.min((c2 + 1) * TILE, dims.w) * (STAGE_W / dims.w), Math.min((r2 + 1) * TILE, dims.h) * (STAGE_H / dims.h),
-                        0, 1, tw2 / TILE, 1 - th2 / TILE,
+                        0, 0, 1, 1,
                         entry2.tex
                     );
                 }
@@ -597,7 +610,7 @@
         } else {
             this.ensureSingleTexture();
             if (this.singleTex) {
-                quad(0, 0, STAGE_W, STAGE_H, 0, 1, 1, 0, this.singleTex);
+                quad(0, 0, STAGE_W, STAGE_H, 0, 0, 1, 1, this.singleTex);
             }
         }
 
@@ -636,28 +649,31 @@
     };
 
     LayerState.prototype.setData = function (players) {
-        var savedAnchor = null;
-        var savedSize = 0;
-        if (this.latchedNode) {
-            savedAnchor = this.players[this.latchedNode.members[0]] ? this.players[this.latchedNode.members[0]].guid : 0;
-            savedSize = this.latchedNode.members.length;
-        }
+        var anchorFor = function (node) {
+            if (!node || !node.members.length) {
+                return null;
+            }
+            var player = this.players[node.members[0]];
+            return player ? { guid: player.guid, size: node.members.length } : null;
+        }.bind(this);
+        var latchedAnchor = anchorFor(this.latchedNode);
+        var hoverAnchor = anchorFor(this.hoverNode);
         this.players = players;
         this.playerCount = players.length;
         this.bucket = null;
         this.listDirty = true;
+        this.hoverNode = null;
+        this.tipShownFor = null;
         this.rebuildNodes(true);
         this.uploadMarkersSoon();
-        if (savedAnchor) {
-            var reopened = this.findNodeByAnchor(savedAnchor, savedSize);
-            if (reopened) {
-                this.latchedNode = reopened;
-                this.tipShownFor = null;
-                this.showTooltip(reopened);
-            } else {
-                this.latchedNode = null;
-                this.hideTooltip();
-            }
+        this.latchedNode = latchedAnchor ? this.findNodeByAnchor(latchedAnchor.guid, latchedAnchor.size) : null;
+        this.hoverNode = hoverAnchor ? this.findNodeByAnchor(hoverAnchor.guid, hoverAnchor.size) : null;
+        if (this.latchedNode) {
+            this.showTooltip(this.latchedNode);
+        } else if (this.hoverNode) {
+            this.showTooltip(this.hoverNode);
+        } else {
+            this.hideTooltip();
         }
         this.requestRender();
     };
@@ -833,7 +849,7 @@
         for (var i = 0; i < this.nodes.length; i++) {
             var node = this.nodes[i];
             var botOnly = node.bots === node.members.length && node.members.length > 0;
-            var half = botOnly ? 2.35 : 3.5;
+            var half = botOnly ? 2.8 : 4.2;
             var mixed = node.alliance > 0 && node.horde > 0 ? 1 : 0;
             var hl = 0;
             if (node === this.latchedNode) {
@@ -857,7 +873,7 @@
             data[off++] = half * this.dpr;
             data[off++] = hl;
             data[off++] = mixed;
-            data[off++] = node.horde > 0 ? 1 : 0;
+            data[off++] = botOnly ? 1 : 0;
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, this.markerBuf);
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
@@ -876,11 +892,13 @@
         gl.uniform2f(gl.getUniformLocation(this.markerProg, 'uCenter'), this.cam.cx, this.cam.cy);
         gl.uniform2f(gl.getUniformLocation(this.markerProg, 'uScale'), 2 * this.cam.s / this.cssW, 2 * this.cam.s / this.cssH);
         gl.uniform1f(gl.getUniformLocation(this.markerProg, 'uInvScale'), 1 / (this.cam.s * this.dpr));
+        gl.uniform1f(gl.getUniformLocation(this.markerProg, 'uPad'), 10 * this.dpr);
         var progress = 0;
         if (this.latchTimer && this.hoverNode) {
             progress = clamp((performance.now() - this.latchStart) / HOVER_LATCH_MS, 0, 1);
         }
         gl.uniform1f(gl.getUniformLocation(this.markerProg, 'uLatchProgress'), progress);
+        gl.uniform1f(gl.getUniformLocation(this.markerProg, 'uDpr'), this.dpr);
         gl.bindVertexArray(this.markerVao);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -943,7 +961,7 @@
             var meta = document.createElement('span');
             meta.className = 'cms-map__tip-meta';
             if (linked) {
-                meta.textContent = 'Level ' + p.level + ' · ' + p.race + ' ' + p.cls + ' · ' + p.zone + (p.isBot ? ' · bot' : '');
+                meta.textContent = 'Lvl ' + p.level + ' · ' + p.race + ' ' + p.cls + ' · ' + p.zone + (linked && p.isBot ? ' · bot' : '');
             } else {
                 meta.textContent = p.race + ' ' + p.cls;
             }
@@ -1035,6 +1053,7 @@
     LayerState.prototype.onTipWheel = function (event) {
         var tip = this.tipEl;
         if (!tip || tip.scrollHeight <= tip.clientHeight) {
+            this.zoomFromWheel(event);
             return;
         }
         var delta = event.deltaY;
@@ -1076,9 +1095,6 @@
 
     LayerState.prototype.setHover = function (node, cssX, cssY) {
         if (node === this.hoverNode) {
-            if (node) {
-                this.positionTooltip(node);
-            }
             return;
         }
         if (this.closeTimer) {
@@ -1166,15 +1182,23 @@
         if (!this.controlsEl) {
             return;
         }
+        if (!this.zoomButtons) {
+            this.zoomButtons = Array.prototype.slice.call(this.controlsEl.querySelectorAll('.cms-map__zoom-btn'));
+        }
         var cam = this.target || this.cam;
         var home = this.homeScale();
         var atHome = cam.s <= home * 1.0001;
         var atMax = cam.s >= home * MAX_SCALE * 0.9999;
-        this.controlsEl.querySelectorAll('.cms-map__zoom-btn').forEach(function (btn) {
+        if (atHome === this.lastAtHome && atMax === this.lastAtMax) {
+            return;
+        }
+        this.lastAtHome = atHome;
+        this.lastAtMax = atMax;
+        this.zoomButtons.forEach(function (btn) {
             var action = btn.getAttribute('data-map-zoom');
             if (action === 'in') {
                 btn.disabled = atMax;
-            } else {
+            } else if (action === 'out' || action === 'reset') {
                 btn.disabled = atHome;
             }
         });
@@ -1220,7 +1244,7 @@
                 }
             }
         }
-        if (!this.resize() && this.cssW <= 0) {
+        if (this.cssW <= 0 && !this.resize()) {
             return;
         }
         this.clampCamera(this.cam);
@@ -1235,14 +1259,11 @@
                 if (entry.single) {
                     var tex = gl.createTexture();
                     gl.bindTexture(gl.TEXTURE_2D, tex);
-                    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
                     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, entry.source);
-                    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
                     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
                     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
                     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-                    gl.generateMipmap(gl.TEXTURE_2D);
                     if (entry.source.close) {
                         entry.source.close();
                     }
@@ -1286,15 +1307,89 @@
         return [event.clientX - rect.left, event.clientY - rect.top];
     };
 
+    LayerState.prototype.selectBoxEl = function () {
+        if (!this.boxEl) {
+            this.boxEl = document.createElement('div');
+            this.boxEl.className = 'cms-map__select';
+            this.boxEl.setAttribute('aria-hidden', 'true');
+            this.stageEl.appendChild(this.boxEl);
+        }
+        return this.boxEl;
+    };
+
+    LayerState.prototype.showSelectBox = function (x0, y0, x1, y1) {
+        var el = this.selectBoxEl();
+        el.style.left = Math.min(x0, x1) + 'px';
+        el.style.top = Math.min(y0, y1) + 'px';
+        el.style.width = Math.abs(x1 - x0) + 'px';
+        el.style.height = Math.abs(y1 - y0) + 'px';
+        el.classList.add('is-visible');
+    };
+
+    LayerState.prototype.hideSelectBox = function () {
+        if (this.boxEl) {
+            this.boxEl.classList.remove('is-visible');
+        }
+    };
+
+    LayerState.prototype.zoomToSelection = function (x0, y0, x1, y1) {
+        var left = Math.min(x0, x1);
+        var top = Math.min(y0, y1);
+        var right = Math.max(x0, x1);
+        var bottom = Math.max(y0, y1);
+        if (right - left < 6 || bottom - top < 6) {
+            return false;
+        }
+        var p0 = this.cssToStage(left, top);
+        var p1 = this.cssToStage(right, bottom);
+        var width = Math.max(p1[0] - p0[0], 1e-6);
+        var height = Math.max(p1[1] - p0[1], 1e-6);
+        var home = this.homeScale();
+        var next = {
+            cx: (p0[0] + p1[0]) / 2,
+            cy: (p0[1] + p1[1]) / 2,
+            s: clamp(Math.min(this.cssW / width, this.cssH / height), home, home * MAX_SCALE)
+        };
+        this.clampCamera(next);
+        this.target = next;
+        this.requestRender();
+        return true;
+    };
+
+    LayerState.prototype.zoomFromWheel = function (event) {
+        event.preventDefault();
+        var delta = event.deltaY;
+        if (event.deltaMode === 1) {
+            delta *= 16;
+        } else if (event.deltaMode === 2) {
+            delta *= this.cssH;
+        }
+        var factor = Math.exp(-delta * 0.0015);
+        var pos = this.canvasPos(event);
+        this.zoomByAt(factor, pos[0], pos[1], true);
+    };
+
     LayerState.prototype.bindInput = function () {
         var self = this;
         var canvas = this.canvas;
 
         canvas.addEventListener('pointerdown', function (event) {
+            if (event.button === 1) {
+                event.preventDefault();
+                self.target = null;
+                self.cancelLatch();
+                self.hideTooltip();
+                self.goHome();
+                return;
+            }
             canvas.setPointerCapture(event.pointerId);
             self.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
             self.target = null;
             if (self.pointers.size === 2) {
+                if (self.drag && self.drag.mode === 'box') {
+                    self.drag = null;
+                    self.hideSelectBox();
+                }
                 var pts = Array.from(self.pointers.values());
                 var rect = canvas.getBoundingClientRect();
                 var midCss = [(pts[0].x + pts[1].x) / 2 - rect.left, (pts[0].y + pts[1].y) / 2 - rect.top];
@@ -1308,6 +1403,23 @@
                 self.cancelLatch();
                 return;
             }
+            if (event.button === 2) {
+                event.preventDefault();
+                var start = self.canvasPos(event);
+                self.cancelLatch();
+                self.hideTooltip();
+                self.drag = {
+                    mode: 'box',
+                    startX: start[0],
+                    startY: start[1],
+                    lastX: start[0],
+                    lastY: start[1],
+                    moved: 0
+                };
+                self.showSelectBox(start[0], start[1], start[0], start[1]);
+                canvas.style.cursor = 'crosshair';
+                return;
+            }
             self.drag = {
                 startX: event.clientX,
                 startY: event.clientY,
@@ -1318,6 +1430,22 @@
                 node: self.hitTest(self.canvasPos(event)[0], self.canvasPos(event)[1])
             };
             canvas.style.cursor = 'grabbing';
+        });
+
+        canvas.addEventListener('contextmenu', function (event) {
+            event.preventDefault();
+        });
+
+        canvas.addEventListener('mousedown', function (event) {
+            if (event.button === 1 || event.button === 2) {
+                event.preventDefault();
+            }
+        });
+
+        canvas.addEventListener('auxclick', function (event) {
+            if (event.button === 1) {
+                event.preventDefault();
+            }
         });
 
         canvas.addEventListener('pointermove', function (event) {
@@ -1339,6 +1467,15 @@
                     self.clampCamera(self.cam);
                     self.requestRender();
                 }
+                return;
+            }
+            if (self.drag && self.drag.mode === 'box' && self.pointers.size === 1) {
+                var boxDx = pos[0] - self.drag.lastX;
+                var boxDy = pos[1] - self.drag.lastY;
+                self.drag.moved += Math.abs(boxDx) + Math.abs(boxDy);
+                self.drag.lastX = pos[0];
+                self.drag.lastY = pos[1];
+                self.showSelectBox(self.drag.startX, self.drag.startY, pos[0], pos[1]);
                 return;
             }
             if (self.drag && self.pointers.size === 1) {
@@ -1374,6 +1511,16 @@
                 var drag = self.drag;
                 self.drag = null;
                 if (!drag || wasPinch) {
+                    self.hideSelectBox();
+                    return;
+                }
+                if (drag.mode === 'box') {
+                    self.hideSelectBox();
+                    self.cancelLatch();
+                    if (event.type !== 'pointercancel') {
+                        var end = self.canvasPos(event);
+                        self.zoomToSelection(drag.startX, drag.startY, end[0], end[1]);
+                    }
                     return;
                 }
                 if (drag.moved <= 3 && drag.node) {
@@ -1409,16 +1556,7 @@
         });
 
         canvas.addEventListener('wheel', function (event) {
-            event.preventDefault();
-            var delta = event.deltaY;
-            if (event.deltaMode === 1) {
-                delta *= 16;
-            } else if (event.deltaMode === 2) {
-                delta *= this.cssH;
-            }
-            var factor = Math.exp(-delta * 0.0015);
-            var pos = self.canvasPos(event);
-            self.zoomByAt(factor, pos[0], pos[1], true);
+            self.zoomFromWheel(event);
         }, { passive: false });
 
         canvas.addEventListener('keydown', function (event) {
@@ -1461,6 +1599,10 @@
             if (event.key === 'Escape' && self.tipShownFor && self.tipShownFor !== self.latchedNode) {
                 self.hideTooltip();
             }
+            if (event.key === 'Escape' && self.drag && self.drag.mode === 'box') {
+                self.drag = null;
+                self.hideSelectBox();
+            }
         });
 
         document.addEventListener('pointerdown', function (event) {
@@ -1493,6 +1635,11 @@
                     self.buildPlayersList();
                 }
             });
+            document.addEventListener('pointerdown', function (event) {
+                if (details.open && !details.contains(event.target)) {
+                    details.open = false;
+                }
+            });
         }
     };
 
@@ -1509,12 +1656,15 @@
         for (var i = 0; i < this.players.length; i++) {
             var p = this.players[i];
             var item = document.createElement('li');
-            var textEl = document.createElement(this.playerLinkable(p) ? 'a' : 'span');
-            if (this.playerLinkable(p)) {
+            var linkable = this.playerLinkable(p);
+            var textEl = document.createElement(linkable ? 'a' : 'span');
+            textEl.className = 'ui-button cms-map__player-button';
+            if (linkable) {
                 textEl.setAttribute('href', '/armory/character/' + p.guid);
             }
+            textEl.setAttribute('data-no-prefetch', '');
             if (linked) {
-                textEl.textContent = p.name + ' — Level ' + p.level + ' ' + p.race + ' ' + p.cls + ', ' + p.zone + (p.isBot ? ' (bot)' : '');
+                textEl.textContent = p.name + ' · Lvl ' + p.level + ' ' + p.race + ' ' + p.cls + ', ' + p.zone + (linked && p.isBot ? ' (bot)' : '');
             } else {
                 textEl.textContent = p.race + ' ' + p.cls;
             }
@@ -1620,12 +1770,6 @@
                     li.appendChild(zone);
                     instancesList.appendChild(li);
                 });
-            }
-            var statusLine = document.querySelector('.cms-map__sub[role="status"]');
-            if (statusLine && typeof data.online_total === 'number') {
-                var total = data.online_total;
-                statusLine.textContent = total + (total === 1 ? ' player' : ' players')
-                    + ' online. Hover a marker to see who is there. Click a grouped marker to keep its list open and choose a character.';
             }
         };
 

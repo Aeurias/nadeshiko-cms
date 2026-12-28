@@ -137,11 +137,12 @@ final class PlayerMapHandlerTest extends TestCase
         self::assertCount(2, $payload['layers'][0]['players']);
         foreach ($payload['layers'][0]['players'] as $tuple) {
             self::assertSame(0, $tuple[0]);
-            self::assertSame(0, $tuple[4]);
             self::assertSame(0, $tuple[5]);
             self::assertNotSame('Stormwind Hero', $tuple[6]);
             self::assertNotSame('Dungeon Bot', $tuple[6]);
         }
+        self::assertSame(0, $payload['layers'][0]['players'][0][4]);
+        self::assertSame(1, $payload['layers'][0]['players'][1][4]);
         self::assertSame([''], $payload['dicts']['zones']);
     }
 
@@ -213,6 +214,30 @@ final class PlayerMapHandlerTest extends TestCase
         self::assertSame(250, $payload['online_total']);
         $names = array_column($payload['layers'][0]['players'], 6);
         self::assertContains('Char250', $names);
+    }
+
+    public function testPageShellCountsEveryOnlinePlayerWithoutMarkerRows(): void
+    {
+        $characters = new HomeFakeCharacterRepository();
+        for ($guid = 1; $guid <= 250; $guid++) {
+            $characters->online[] = $this->character($guid, 'Char' . $guid, 0, 1000.0 + $guid, 1000.0, 1519);
+        }
+        $templates = [];
+        $handler = new PlayerMapHandler(
+            $this->renderer($templates),
+            $characters,
+            new OnlinePlayerList($this->assetsDir),
+            settings: $this->publicMapSettings(),
+        );
+
+        $response = $handler->show((new ServerRequestFactory())->createServerRequest('GET', '/map'), new Response());
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame(250, $templates[0]['data']['online_total']);
+        self::assertSame(250, $templates[0]['data']['online_limit']);
+        self::assertSame(250, $templates[0]['data']['layers'][0]['count']);
+        self::assertArrayNotHasKey('markers', $templates[0]['data']['layers'][0]);
+        self::assertArrayNotHasKey('players', $templates[0]['data']['layers'][0]);
     }
 
     public function testFailsSoftWhenTheLookupThrows(): void

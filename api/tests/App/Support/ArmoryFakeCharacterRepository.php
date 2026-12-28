@@ -84,6 +84,14 @@ final class ArmoryFakeCharacterRepository implements CharacterRepositoryInterfac
         return [];
     }
 
+    /**
+     * @return list<CharacterRecord>
+     */
+    public function listOnlineAll(): array
+    {
+        return [];
+    }
+
     public function findByGuid(int $guid): ?CharacterRecord
     {
         $this->lastFindByGuid = $guid;

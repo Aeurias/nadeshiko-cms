@@ -36,6 +36,11 @@ final class ExportFakeCharacters implements CharacterRepositoryInterface
         return [];
     }
 
+    public function listOnlineAll(): array
+    {
+        return [];
+    }
+
     public function findByGuid(int $guid): ?CharacterRecord
     {
         return null;

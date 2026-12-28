@@ -67,11 +67,12 @@ final class PlayerMapHandler
 
         if ($this->characters !== null && $this->showOnlinePlayers()) {
             try {
-                $points = $this->collectPoints($data['link_characters']);
-                $data['layers'] = self::layerCounts($points);
-                $data['instances'] = $points['instances'];
-                $data['online_total'] = $points['online_total'];
-                $data['online_limit'] = $points['online_total'];
+                $rows = $this->players->players($this->characters->listOnlineAll(), 'map');
+                $summary = $this->markers->summary($rows, $this->visibilityGate->canViewArmory($request));
+                $data['layers'] = $summary['layers'];
+                $data['instances'] = $summary['instances'];
+                $data['online_total'] = count($rows);
+                $data['online_limit'] = count($rows);
             } catch (Throwable) {
             }
         }
@@ -124,33 +125,14 @@ final class PlayerMapHandler
      */
     private function collectPoints(bool $linkCharacters): array
     {
-        $rows = $this->players->collectAll(
-            fn (int $limit, int $offset): array => $this->characters?->listOnline($limit, $offset) ?? [],
+        $rows = $this->players->players(
+            $this->characters?->listOnlineAll() ?? [],
             'map',
         );
         $points = $this->markers->points($rows, $linkCharacters);
         $points['online_total'] = count($rows);
 
         return $points;
-    }
-
-    /**
-     * @param array{layers: list<array{index: int, name: string, players: list<mixed>}>, instances: list<mixed>, online_total: int} $points
-     *
-     * @return list<array{index: int, name: string, count: int}>
-     */
-    private static function layerCounts(array $points): array
-    {
-        $layers = [];
-        foreach ($points['layers'] as $layer) {
-            $layers[] = [
-                'index' => $layer['index'],
-                'name' => $layer['name'],
-                'count' => count($layer['players']),
-            ];
-        }
-
-        return $layers;
     }
 
     /**

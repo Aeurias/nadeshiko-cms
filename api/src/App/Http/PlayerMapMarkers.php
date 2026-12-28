@@ -52,8 +52,10 @@ final class PlayerMapMarkers
      * The unclustered shaped points per layer for the client renderer.
      *
      * The privacy shaping matches build() exactly: while the armory
-     * is gated, names collapse to race and class, levels and zones
-     * are blanked and bot membership is never exposed.
+     * is gated, names collapse to race and class and levels and
+     * zones are blanked. The bot flag still ships so bot markers
+     * render smaller; bot labels are withheld client-side while
+     * identities are hidden.
      *
      * @param list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool}> $players
      *
@@ -77,7 +79,7 @@ final class PlayerMapMarkers
                         'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
                         'zone' => $player['zone_name'] ?? 'Unknown zone',
                         'faction' => $player['faction'],
-                        'is_bot' => $linkCharacters && ($player['is_bot'] ?? false),
+                        'is_bot' => $player['is_bot'] ?? false,
                     ];
                 }
 
@@ -105,6 +107,62 @@ final class PlayerMapMarkers
     }
 
     /**
+     * Layer counts and instance rows without shaping every marker, for
+     * the page shell that only needs the initial tab counts.
+     *
+     * @param list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool}> $players
+     *
+     * @return array{layers: list<array{index: int, name: string, count: int}>, instances: list<array{name: string, zone: string, faction: string, is_bot: bool}>}
+     */
+    public function summary(array $players, bool $linkCharacters = true): array
+    {
+        $counts = [];
+        $instances = [];
+        foreach ($players as $player) {
+            $position = $player['map_id'] === null || $player['x'] === null || $player['y'] === null
+                ? null
+                : PlayerMapProjection::project($player['map_id'], $player['x'], $player['y']);
+
+            if ($position === null) {
+                if ($player['map_id'] !== null) {
+                    $instances[] = $this->instanceRow($player, $linkCharacters);
+                }
+
+                continue;
+            }
+
+            $counts[$position['layer']] = ($counts[$position['layer']] ?? 0) + 1;
+        }
+
+        $layers = [];
+        foreach (PlayerMapProjection::LAYERS as $index => $name) {
+            $layers[] = ['index' => $index, 'name' => $name, 'count' => $counts[$index] ?? 0];
+        }
+
+        usort(
+            $instances,
+            static fn (array $left, array $right): int => strcmp($left['zone'] . $left['name'], $right['zone'] . $right['name']),
+        );
+
+        return ['layers' => $layers, 'instances' => $instances];
+    }
+
+    /**
+     * @param array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool} $player
+     *
+     * @return array{name: string, zone: string, faction: string, is_bot: bool}
+     */
+    private function instanceRow(array $player, bool $linkCharacters): array
+    {
+        return [
+            'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
+            'zone' => $player['zone_name'] ?? 'Unknown zone',
+            'faction' => $player['faction'],
+            'is_bot' => $player['is_bot'] ?? false,
+        ];
+    }
+
+    /**
      * @param array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool} $player
      * @param array{x: int, y: int, layer: int} $position
      *
@@ -120,9 +178,10 @@ final class PlayerMapMarkers
             'class' => $player['class_name'],
             'zone' => $linkCharacters ? ($player['zone_name'] ?? 'Unknown zone') : '',
             'faction' => $player['faction'],
-            // Bot membership is identity-adjacent: never expose
-            // it while names are hidden behind the armory gate.
-            'is_bot' => $linkCharacters && ($player['is_bot'] ?? false),
+            // The bot flag always ships: it drives the smaller
+            // bot marker size only. Bot labels stay hidden
+            // client-side while names are behind the armory gate.
+            'is_bot' => $player['is_bot'] ?? false,
             'x' => $position['x'],
             'y' => $position['y'],
         ];

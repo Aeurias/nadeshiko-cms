@@ -170,6 +170,29 @@ final class PdoCharacterRepositoryIntegrationTest extends TestCase
         self::assertSame([60, 30, 30], array_map(static fn (CharacterRecord $record): int => $record->level, $records));
     }
 
+    public function testListOnlineAllReturnsEveryOnlineRowInTheSameOrder(): void
+    {
+        $insert = $this->pdo->prepare(
+            'INSERT INTO characters (guid, account, name, level, class, race, gender, online, totaltime) VALUES (?, 100, ?, 30, 1, 1, 0, 1, 0)',
+        );
+        for ($i = 1; $i <= 205; $i++) {
+            $insert->bindValue(1, 1000 + $i, PDO::PARAM_INT);
+            $insert->bindValue(2, sprintf('Online%03d', $i), PDO::PARAM_STR);
+            $insert->execute();
+        }
+        $this->insertCharacter(2000, 'Offline', 99, 0);
+
+        $records = $this->repository->listOnlineAll();
+
+        self::assertCount(205, $records);
+        self::assertSame('Online001', $records[0]->name);
+        self::assertSame('Online205', $records[204]->name);
+        self::assertSame(
+            array_map(static fn (CharacterRecord $record): string => $record->name, $this->repository->listOnline(200)),
+            array_map(static fn (CharacterRecord $record): string => $record->name, array_slice($records, 0, 200)),
+        );
+    }
+
     public function testListOnlineHonoursTheLimit(): void
     {
         $this->insertCharacter(1, 'Alpha', 10, 1);

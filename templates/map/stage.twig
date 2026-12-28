@@ -47,7 +47,8 @@
              data-map-layer="{{ layer.index }}"
              data-link-characters="{{ link_characters ? '1' : '0' }}"
              data-link-bots="{{ (link_bots|default(false)) ? '1' : '0' }}"
-             data-data-url="/map/data.json">
+             data-data-url="/map/data.json"
+             data-asset-version="{{ asset_version|default('') }}">
             <img class="cms-map__fallback-img" src="{{ fallback_sheets[layer.index]|default(fallback_sheets[0]) }}"
                  alt="{{ layer.name }} map" width="966" height="732" loading="lazy" decoding="async">
             <canvas class="cms-map__canvas" tabindex="0" role="img"

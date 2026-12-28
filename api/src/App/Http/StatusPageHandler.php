@@ -65,23 +65,15 @@ final class StatusPageHandler
                 if ($this->showStatusMap()) {
                     // The embedded map follows the map surface, which
                     // can differ from the online list's switches.
-                    $mapPlayers = $this->players->collectAll(
-                        fn (int $limit, int $offset): array => $this->characters->listOnline($limit, $offset),
+                    $mapPlayers = $this->players->players(
+                        $this->characters->listOnlineAll(),
                         'map',
                     );
                     if ($mapPlayers !== []) {
                         $data['link_characters'] = $this->visibilityGate->armoryPublic();
                         $data['link_bots'] = $this->visibilityGate->armoryShowsBots();
-                        $points = $this->markers->points($mapPlayers, $data['link_characters']);
-                        $layers = [];
-                        foreach ($points['layers'] as $layer) {
-                            $layers[] = [
-                                'index' => $layer['index'],
-                                'name' => $layer['name'],
-                                'count' => count($layer['players']),
-                            ];
-                        }
-                        $data['map'] = ['layers' => $layers];
+                        $summary = $this->markers->summary($mapPlayers, $data['link_characters']);
+                        $data['map'] = ['layers' => $summary['layers']];
                     }
                 }
             } catch (Throwable) {

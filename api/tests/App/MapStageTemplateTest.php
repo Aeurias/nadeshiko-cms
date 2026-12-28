@@ -31,11 +31,39 @@ final class MapStageTemplateTest extends TestCase
         self::assertStringContainsString('data-link-bots="0"', $html);
         self::assertStringContainsString('data-data-url="/map/data.json"', $html);
         self::assertStringContainsString('data-tab-count="0"', $html);
+        self::assertStringContainsString('data-map-zoom="out"', $html);
         self::assertStringContainsString('data-map-zoom="in"', $html);
+        self::assertStringContainsString('data-map-zoom="reset"', $html);
+        self::assertStringNotContainsString('data-map-zoom="box"', $html);
         self::assertStringContainsString('Players on this map', $html);
         self::assertStringNotContainsString('cms-map__marker', $html);
         self::assertStringNotContainsString('cms-map__tip', $html);
         self::assertStringNotContainsString('openseadragon', $html);
+    }
+
+    public function testMapPageOmitsTheSubtitleLine(): void
+    {
+        $view = Twig::create(TemplatesDirectory::path(), [
+            'cache' => false,
+            'autoescape' => 'html',
+        ]);
+        $html = $view->render((new ResponseFactory())->createResponse(), 'map.twig', [
+            'asset_version' => 'test',
+            'layers' => [
+                ['index' => 0, 'name' => 'Azeroth', 'count' => 2],
+                ['index' => 1, 'name' => 'Outland', 'count' => 0],
+                ['index' => 2, 'name' => 'Northrend', 'count' => 0],
+            ],
+            'instances' => [],
+            'online_total' => 2,
+            'link_characters' => true,
+            'link_bots' => false,
+        ])->getBody()->__toString();
+
+        self::assertStringNotContainsString('cms-map__sub', $html);
+        self::assertStringNotContainsString('Hover a marker to see who is there', $html);
+        self::assertStringContainsString('World Map', $html);
+        self::assertStringContainsString('class="cms-map__stage"', $html);
     }
 
     public function testLinkFlagsFollowTheGate(): void

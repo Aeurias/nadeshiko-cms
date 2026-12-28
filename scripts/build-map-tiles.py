@@ -17,7 +17,7 @@ SOURCE = MAPS_DIR / "azeroth-hd.webp"
 OUTPUT_DIR = MAPS_DIR / "azeroth-hd_files"
 DZI = MAPS_DIR / "azeroth-hd.dzi"
 TILE_SIZE = 512
-QUALITY = 85
+QUALITY = 92
 
 
 def main() -> int:
