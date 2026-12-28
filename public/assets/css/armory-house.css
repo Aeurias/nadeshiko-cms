@@ -916,7 +916,7 @@
 }
 
 @media (max-width: 359px) {
-    .cms-armory__sheet {
+    .cms-armory__sheet:not(.cms-armory__sheet--no-model) {
         grid-template-columns: 44px minmax(0, 1fr) 44px;
     }
 

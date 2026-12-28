@@ -31,8 +31,72 @@ final class ArmoryMobileLayoutStylesheetTest extends TestCase
             "grid-template-columns: 44px minmax(0, 1fr) 44px;",
             $armory
         );
-        self::assertStringNotContainsString('.cms-armory__sheet', $responsive);
-        self::assertStringNotContainsString('.cms-armory__slots', $responsive);
+
+        $mobile = $this->mediaBlock($armory, '720px');
+        foreach ([
+            '.cms-armory {',
+            '.cms-armory__head {',
+            '.cms-armory__tabs {',
+            '.cms-armory__tabs .ui-button {',
+            '.cms-armory__name {',
+            '.cms-armory__sheet,',
+            '.cms-armory__sheet--no-model {',
+            '.cms-armory__slots,',
+            '.cms-armory__slots--left {',
+            '.cms-armory__slots--right {',
+            '.cms-armory__slots--bottom {',
+            '.cms-armory__model {',
+            '.cms-armory__model-error {',
+            '.cms-armory__stats {',
+            '.cms-armory__stats-tabs {',
+            '.cms-armory__trees {',
+            '.cms-armory__achievement {',
+            '.cms-armory__progress {',
+        ] as $selector) {
+            self::assertStringContainsString($selector, $mobile);
+        }
+
+        self::assertStringContainsString(
+            ".cms-armory__sheet--no-model {\n"
+            . "        grid-template-columns: 44px 44px;",
+            $mobile
+        );
+
+        $narrow = $this->mediaBlock($armory, '359px');
+        self::assertStringContainsString(
+            '.cms-armory__sheet:not(.cms-armory__sheet--no-model) {',
+            $narrow
+        );
+        self::assertStringNotContainsString('.cms-armory__sheet {', $narrow);
+
+        foreach ([
+            '.cms-armory {',
+            '.cms-armory__head',
+            '.cms-armory__tabs',
+            '.cms-armory__name',
+            '.cms-armory__sheet',
+            '.cms-armory__slots',
+            '.cms-armory__model',
+            '.cms-armory__stats {',
+            '.cms-armory__stats-tabs {',
+            '.cms-armory__trees',
+            '.cms-armory__achievement',
+            '.cms-armory__progress',
+        ] as $selector) {
+            self::assertStringNotContainsString($selector, $responsive);
+        }
+    }
+
+    private function mediaBlock(string $css, string $breakpoint): string
+    {
+        $pattern = '/@media \(max-width: ' . preg_quote($breakpoint, '/') . '\) \{\n(.*?)\n\}/s';
+        self::assertSame(
+            1,
+            preg_match($pattern, $css, $matches),
+            'Missing media query for max-width: ' . $breakpoint
+        );
+
+        return $matches[1];
     }
 
     private function publicFile(string $relativePath): string
