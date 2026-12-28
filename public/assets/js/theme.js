@@ -13,30 +13,58 @@
 
 (function () {
     var root = document.documentElement;
-    var preference = (root.getAttribute('data-theme-preference') || '').toLowerCase();
-    if (!preference) {
-        return;
+
+    function isExplicitTheme(preference) {
+        return preference === 'light' || preference === 'dark';
     }
 
-    var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    function systemTheme(media) {
+        return media && media.matches ? 'dark' : 'light';
+    }
 
-    var apply = function () {
-        var theme = preference;
-        if (theme !== 'light' && theme !== 'dark') {
-            theme = media && media.matches ? 'dark' : 'light';
+    function resolveTheme(preference, media) {
+        if (isExplicitTheme(preference)) {
+            return preference;
         }
-        root.dataset.theme = theme;
-    };
-
-    apply();
-
-    if (preference !== 'system' || !media) {
-        return;
+        return systemTheme(media);
     }
 
-    if (typeof media.addEventListener === 'function') {
-        media.addEventListener('change', apply);
-    } else if (typeof media.addListener === 'function') {
-        media.addListener(apply);
+    function listenThemeChange(media, apply) {
+        if (!media) {
+            return;
+        }
+        if (typeof media.addEventListener === 'function') {
+            media.addEventListener('change', apply);
+            return;
+        }
+        if (typeof media.addListener === 'function') {
+            media.addListener(apply);
+        }
     }
+
+    function readPreference() {
+        return (root.getAttribute('data-theme-preference') || '').toLowerCase();
+    }
+
+    function themeMedia() {
+        return window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    }
+
+    function initTheme() {
+        var preference = readPreference();
+        if (!preference) {
+            return;
+        }
+        var media = themeMedia();
+        var apply = function () {
+            root.dataset.theme = resolveTheme(preference, media);
+        };
+        apply();
+        if (preference !== 'system') {
+            return;
+        }
+        listenThemeChange(media, apply);
+    }
+
+    initTheme();
 }());

@@ -9,211 +9,301 @@
  */
 
 (function () {
-    var tabBar = document.querySelector('[data-settings-tabs]');
-    if (tabBar) {
+    function edgeTabTarget(key, count) {
+        if (key === 'Home') {
+            return 0;
+        }
+        if (key === 'End') {
+            return count - 1;
+        }
+        return null;
+    }
+
+    function keyTabTarget(key, index, count) {
+        if (key === 'ArrowRight') {
+            return (index + 1) % count;
+        }
+        if (key === 'ArrowLeft') {
+            return (index - 1 + count) % count;
+        }
+        return edgeTabTarget(key, count);
+    }
+
+    function setTabAppearance(tab, active) {
+        var selected = active ? 'true' : 'false';
+        var stop = active ? '0' : '-1';
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', selected);
+        tab.setAttribute('tabindex', stop);
+    }
+
+    function showTab(index, moveFocus, tabs, panels) {
+        tabs.forEach(function (tab, tabIndex) {
+            setTabAppearance(tab, tabIndex === index);
+            panels[tabIndex].hidden = tabIndex !== index;
+        });
+        if (moveFocus) {
+            tabs[index].focus();
+        }
+    }
+
+    function bindTabKey(tab, index, tabs, panels) {
+        tab.addEventListener('keydown', function (event) {
+            var next = keyTabTarget(event.key, index, tabs.length);
+            if (next !== null) {
+                event.preventDefault();
+                showTab(next, true, tabs, panels);
+            }
+        });
+    }
+
+    function wireTabs(tabBar, tabs, panels) {
+        tabBar.setAttribute('role', 'tablist');
+        tabs.forEach(function (tab, index) {
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', panels[index].id);
+            panels[index].setAttribute('role', 'tabpanel');
+            panels[index].setAttribute('aria-labelledby', tab.id);
+            tab.addEventListener('click', function (event) {
+                event.preventDefault();
+                showTab(index, false, tabs, panels);
+            });
+            bindTabKey(tab, index, tabs, panels);
+        });
+        showTab(0, false, tabs, panels);
+    }
+
+    function tabsUsable(tabs, panels) {
+        return tabs.length > 0 && panels.every(function (panel) {
+            return panel !== null;
+        });
+    }
+
+    function initTabs() {
+        var tabBar = document.querySelector('[data-settings-tabs]');
+        if (!tabBar) {
+            return;
+        }
         var tabs = Array.prototype.slice.call(tabBar.querySelectorAll('a[href^="#settings-"]'));
         var panels = tabs.map(function (tab) {
             return document.querySelector(tab.getAttribute('href'));
         });
-        var usable = tabs.every(function (tab, index) {
-            return panels[index] !== null;
-        });
-
-        if (usable && tabs.length > 0) {
-            tabBar.setAttribute('role', 'tablist');
-            tabs.forEach(function (tab, index) {
-                tab.setAttribute('role', 'tab');
-                tab.setAttribute('aria-controls', panels[index].id);
-                panels[index].setAttribute('role', 'tabpanel');
-                panels[index].setAttribute('aria-labelledby', tab.id);
-            });
-
-            var select = function (index, moveFocus) {
-                tabs.forEach(function (tab, tabIndex) {
-                    var active = tabIndex === index;
-                    tab.classList.toggle('is-active', active);
-                    tab.setAttribute('aria-selected', active ? 'true' : 'false');
-                    tab.setAttribute('tabindex', active ? '0' : '-1');
-                    panels[tabIndex].hidden = !active;
-                });
-                if (moveFocus) {
-                    tabs[index].focus();
-                }
-            };
-
-            tabs.forEach(function (tab, index) {
-                tab.addEventListener('click', function (event) {
-                    event.preventDefault();
-                    select(index, false);
-                });
-                tab.addEventListener('keydown', function (event) {
-                    var next = null;
-                    if (event.key === 'ArrowRight') {
-                        next = (index + 1) % tabs.length;
-                    } else if (event.key === 'ArrowLeft') {
-                        next = (index - 1 + tabs.length) % tabs.length;
-                    } else if (event.key === 'Home') {
-                        next = 0;
-                    } else if (event.key === 'End') {
-                        next = tabs.length - 1;
-                    }
-                    if (next !== null) {
-                        event.preventDefault();
-                        select(next, true);
-                    }
-                });
-            });
-
-            select(0, false);
+        if (!tabsUsable(tabs, panels)) {
+            return;
         }
+        wireTabs(tabBar, tabs, panels);
     }
 
-    Array.prototype.forEach.call(document.querySelectorAll('[data-secret-toggle]'), function (button) {
+    function toggleSecretField(button, input, label) {
+        var reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        button.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+        button.setAttribute('aria-label', (reveal ? 'Hide ' : 'Show ') + label);
+    }
+
+    function bindSecretToggle(button) {
         var input = document.getElementById(button.getAttribute('data-secret-toggle'));
         if (!input) {
             return;
         }
         var label = button.getAttribute('data-secret-label') || 'password';
         button.addEventListener('click', function () {
-            var reveal = input.type === 'password';
-            input.type = reveal ? 'text' : 'password';
-            button.setAttribute('aria-pressed', reveal ? 'true' : 'false');
-            button.setAttribute('aria-label', (reveal ? 'Hide ' : 'Show ') + label);
-        });
-    });
-
-    /*
-     * OAuth setup dialog: the Enable button opens the provider's setup
-     * instructions, then the second step carries that provider's own
-     * config fields (moved into the dialog, staying inside the form).
-     */
-    var setupDialog = document.getElementById('oauth-setup-dialog');
-    if (setupDialog) {
-        var stepOne = setupDialog.querySelector('[data-oauth-step="1"]');
-        var stepTwo = setupDialog.querySelector('[data-oauth-step="2"]');
-        var instructionsSlot = setupDialog.querySelector('[data-oauth-instructions]');
-        var fieldsSlot = setupDialog.querySelector('[data-oauth-fields]');
-        var callbackInput = setupDialog.querySelector('[data-oauth-callback]');
-        var title = setupDialog.querySelector('#oauth-setup-title');
-        var stepOneLabel = setupDialog.querySelector('[data-oauth-step-label="1"]');
-        var stepTwoLabel = setupDialog.querySelector('[data-oauth-step-label="2"]');
-        var callbackLabel = setupDialog.querySelector('[data-oauth-callback-label]');
-        var markerOne = setupDialog.querySelector('[data-oauth-step-marker="1"]');
-        var markerTwo = setupDialog.querySelector('[data-oauth-step-marker="2"]');
-        var nextButton = setupDialog.querySelector('[data-oauth-next]');
-        var backButton = setupDialog.querySelector('[data-oauth-back]');
-        var enableButton = setupDialog.querySelector('[data-oauth-enable]');
-        var appUrl = setupDialog.getAttribute('data-app-url') || '';
-        var config = null;
-        var configHome = null;
-        var configWasHidden = false;
-        var providerId = null;
-
-        var showStep = function (step) {
-            stepOne.hidden = step !== 1;
-            stepTwo.hidden = step !== 2;
-            markerOne.classList.toggle('is-current', step === 1);
-            markerTwo.classList.toggle('is-current', step === 2);
-        };
-
-        var closeDialog = function () {
-            if (config && configHome && config.parentNode !== configHome) {
-                configHome.appendChild(config);
-                config.hidden = configWasHidden;
-            }
-            setupDialog.close();
-        };
-
-        Array.prototype.forEach.call(document.querySelectorAll('[data-oauth-setup]'), function (button) {
-            button.addEventListener('click', function () {
-                providerId = button.getAttribute('data-oauth-setup');
-                var name = button.getAttribute('data-oauth-name') || providerId;
-                var path = button.getAttribute('data-oauth-path') || '';
-                var instructions = document.getElementById('oauth-instructions-' + providerId);
-                config = document.querySelector('[data-oauth-config="' + providerId + '"]');
-                configHome = config ? config.parentNode : null;
-                configWasHidden = config ? config.hidden : false;
-
-                title.textContent = 'Enable ' + name;
-                var isSteam = providerId === 'steam';
-                stepOneLabel.textContent = isSteam ? 'No registration' : 'Create Application';
-                stepTwoLabel.textContent = isSteam ? 'OpenID Config' : 'OAuth Config';
-                callbackLabel.textContent = isSteam ? 'Steam return URL' : 'Callback URL';
-                instructionsSlot.innerHTML = instructions ? instructions.innerHTML : '';
-                callbackInput.value = appUrl + path;
-                if (config) {
-                    config.hidden = false;
-                    fieldsSlot.appendChild(config);
-                }
-                showStep(1);
-                setupDialog.showModal();
-            });
-        });
-
-        nextButton.addEventListener('click', function () {
-            showStep(2);
-            var first = fieldsSlot.querySelector('input, select');
-            if (first) {
-                first.focus();
-            }
-        });
-
-        backButton.addEventListener('click', function () {
-            showStep(1);
-        });
-
-        setupDialog.querySelector('[data-oauth-close]').addEventListener('click', closeDialog);
-
-        setupDialog.addEventListener('close', function () {
-            if (config && configHome && config.parentNode !== configHome) {
-                configHome.appendChild(config);
-                config.hidden = configWasHidden;
-            }
-        });
-
-        setupDialog.addEventListener('cancel', function (event) {
-            event.preventDefault();
-            closeDialog();
-        });
-
-        var copyButton = setupDialog.querySelector('[data-oauth-copy]');
-        copyButton.addEventListener('click', function () {
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(callbackInput.value);
-            }
-            callbackInput.select();
-        });
-
-        enableButton.addEventListener('click', function () {
-            if (!providerId) {
-                return;
-            }
-            var field = document.querySelector(
-                'input[name="oauth_' + providerId + '_enabled"]'
-            );
-            if (field) {
-                field.value = '1';
-                if (field.type === 'checkbox') {
-                    field.checked = true;
-                }
-            }
+            toggleSecretField(button, input, label);
         });
     }
 
-    Array.prototype.forEach.call(document.querySelectorAll('[data-oauth-disable]'), function (button) {
-        button.addEventListener('click', function () {
-            var provider = button.getAttribute('data-oauth-disable');
-            var field = document.querySelector('input[name="oauth_' + provider + '_enabled"]');
-            if (field) {
-                field.value = '0';
-                if (field.type === 'checkbox') {
-                    field.checked = false;
-                }
-            }
-            var form = button.closest('form');
-            if (form && form.requestSubmit) {
-                form.requestSubmit();
-            }
+    function initSecretToggles() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-secret-toggle]'), bindSecretToggle);
+    }
+
+    function createOAuthContext(dialog) {
+        return {
+            dialog: dialog,
+            stepOne: dialog.querySelector('[data-oauth-step="1"]'),
+            stepTwo: dialog.querySelector('[data-oauth-step="2"]'),
+            instructionsSlot: dialog.querySelector('[data-oauth-instructions]'),
+            fieldsSlot: dialog.querySelector('[data-oauth-fields]'),
+            callbackInput: dialog.querySelector('[data-oauth-callback]'),
+            title: dialog.querySelector('#oauth-setup-title'),
+            stepOneLabel: dialog.querySelector('[data-oauth-step-label="1"]'),
+            stepTwoLabel: dialog.querySelector('[data-oauth-step-label="2"]'),
+            callbackLabel: dialog.querySelector('[data-oauth-callback-label]'),
+            markerOne: dialog.querySelector('[data-oauth-step-marker="1"]'),
+            markerTwo: dialog.querySelector('[data-oauth-step-marker="2"]'),
+            nextButton: dialog.querySelector('[data-oauth-next]'),
+            backButton: dialog.querySelector('[data-oauth-back]'),
+            enableButton: dialog.querySelector('[data-oauth-enable]'),
+            copyButton: dialog.querySelector('[data-oauth-copy]'),
+            closeButton: dialog.querySelector('[data-oauth-close]'),
+            appUrl: dialog.getAttribute('data-app-url') || '',
+            config: null,
+            configHome: null,
+            configWasHidden: false,
+            providerId: null
+        };
+    }
+
+    function showOAuthStep(context, step) {
+        context.stepOne.hidden = step !== 1;
+        context.stepTwo.hidden = step !== 2;
+        context.markerOne.classList.toggle('is-current', step === 1);
+        context.markerTwo.classList.toggle('is-current', step === 2);
+    }
+
+    function isConfigElsewhere(context) {
+        if (!context.config || !context.configHome) {
+            return false;
+        }
+        return context.config.parentNode !== context.configHome;
+    }
+
+    function restoreConfig(context) {
+        if (!isConfigElsewhere(context)) {
+            return;
+        }
+        context.configHome.appendChild(context.config);
+        context.config.hidden = context.configWasHidden;
+    }
+
+    function closeOAuthDialog(context) {
+        restoreConfig(context);
+        context.dialog.close();
+    }
+
+    function attrOr(element, name, fallback) {
+        return element.getAttribute(name) || fallback;
+    }
+
+    function oauthLabels(isSteam) {
+        return isSteam
+            ? { stepOne: 'No registration', stepTwo: 'OpenID Config', callback: 'Steam return URL' }
+            : { stepOne: 'Create Application', stepTwo: 'OAuth Config', callback: 'Callback URL' };
+    }
+
+    function applyOAuthLabels(context, providerId, name) {
+        var labels = oauthLabels(providerId === 'steam');
+        context.title.textContent = 'Enable ' + name;
+        context.stepOneLabel.textContent = labels.stepOne;
+        context.stepTwoLabel.textContent = labels.stepTwo;
+        context.callbackLabel.textContent = labels.callback;
+    }
+
+    function mountOAuthConfig(context, config) {
+        context.config = config;
+        context.configHome = config ? config.parentNode : null;
+        context.configWasHidden = Boolean(config && config.hidden);
+        if (config) {
+            config.hidden = false;
+            context.fieldsSlot.appendChild(config);
+        }
+    }
+
+    function openOAuthSetup(button, context) {
+        var providerId = button.getAttribute('data-oauth-setup');
+        var name = attrOr(button, 'data-oauth-name', providerId);
+        var path = attrOr(button, 'data-oauth-path', '');
+        var instructions = document.getElementById('oauth-instructions-' + providerId);
+        var config = document.querySelector('[data-oauth-config="' + providerId + '"]');
+        context.providerId = providerId;
+        mountOAuthConfig(context, config);
+        applyOAuthLabels(context, providerId, name);
+        context.instructionsSlot.innerHTML = instructions ? instructions.innerHTML : '';
+        context.callbackInput.value = context.appUrl + path;
+        showOAuthStep(context, 1);
+        context.dialog.showModal();
+    }
+
+    function focusFirstConfigField(context) {
+        showOAuthStep(context, 2);
+        var first = context.fieldsSlot.querySelector('input, select');
+        if (first) {
+            first.focus();
+        }
+    }
+
+    function copyCallbackUrl(context) {
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(context.callbackInput.value);
+        }
+        context.callbackInput.select();
+    }
+
+    function setOAuthField(providerId, value, checked) {
+        var field = document.querySelector('input[name="oauth_' + providerId + '_enabled"]');
+        if (!field) {
+            return;
+        }
+        field.value = value;
+        if (field.type === 'checkbox') {
+            field.checked = checked;
+        }
+    }
+
+    function enableSelectedProvider(context) {
+        if (!context.providerId) {
+            return;
+        }
+        setOAuthField(context.providerId, '1', true);
+    }
+
+    function bindOAuthSetupButtons(context) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-oauth-setup]'), function (button) {
+            button.addEventListener('click', function () {
+                openOAuthSetup(button, context);
+            });
         });
-    });
+    }
+
+    function initOAuthSetup() {
+        var dialog = document.getElementById('oauth-setup-dialog');
+        if (!dialog) {
+            return;
+        }
+        var context = createOAuthContext(dialog);
+        bindOAuthSetupButtons(context);
+        context.nextButton.addEventListener('click', function () {
+            focusFirstConfigField(context);
+        });
+        context.backButton.addEventListener('click', function () {
+            showOAuthStep(context, 1);
+        });
+        context.closeButton.addEventListener('click', function () {
+            closeOAuthDialog(context);
+        });
+        dialog.addEventListener('close', function () {
+            restoreConfig(context);
+        });
+        dialog.addEventListener('cancel', function (event) {
+            event.preventDefault();
+            closeOAuthDialog(context);
+        });
+        context.copyButton.addEventListener('click', function () {
+            copyCallbackUrl(context);
+        });
+        context.enableButton.addEventListener('click', function () {
+            enableSelectedProvider(context);
+        });
+    }
+
+    function disableOAuthProvider(button) {
+        var provider = button.getAttribute('data-oauth-disable');
+        setOAuthField(provider, '0', false);
+        var form = button.closest('form');
+        if (form && form.requestSubmit) {
+            form.requestSubmit();
+        }
+    }
+
+    function initOAuthDisable() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-oauth-disable]'), function (button) {
+            button.addEventListener('click', function () {
+                disableOAuthProvider(button);
+            });
+        });
+    }
+
+    initTabs();
+    initSecretToggles();
+    initOAuthSetup();
+    initOAuthDisable();
 }());

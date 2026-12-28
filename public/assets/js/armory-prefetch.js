@@ -22,6 +22,7 @@
     const seen = new Set();
     const saveData = navigator.connection?.saveData === true;
     const skipped = /\/(auth\/logout|logout|sign-out)(\/|$)/;
+    const skippedPaths = ['/profile/data-export', '/auth/oauth/steam/start', '/auth/logout'];
 
     const prefetch = (url, as) => {
         if (saveData || seen.has(url)) {
@@ -39,41 +40,62 @@
 
     let imageBudget = 20;
 
-    const warm = async (url) => {
-        const response = await fetch(url, { credentials: 'same-origin' });
-        if (!response.ok || new URL(response.url).origin !== window.location.origin
-            || !(response.headers.get('content-type') ?? '').includes('text/html')) {
+    const hasHtmlType = (response) => (response.headers.get('content-type') ?? '').includes('text/html');
+
+    const isSameOrigin = (response) => new URL(response.url).origin === window.location.origin;
+
+    const isUsablePageResponse = (response) =>
+        response.ok && isSameOrigin(response) && hasHtmlType(response);
+
+    const warmImage = (image) => {
+        if (imageBudget <= 0 || image.getAttribute('loading') === 'lazy') {
             return;
         }
-        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        imageBudget -= 1;
+        prefetch(image.getAttribute('src'), 'image');
+    };
+
+    const warmDocument = (doc) => {
         doc.querySelectorAll('script[src]').forEach((script) => prefetch(script.getAttribute('src'), 'script'));
         doc.querySelectorAll('link[rel=stylesheet]').forEach((style) => prefetch(style.getAttribute('href'), 'style'));
-        doc.querySelectorAll('img[src]').forEach((image) => {
-            if (imageBudget > 0 && image.getAttribute('loading') !== 'lazy') {
-                imageBudget -= 1;
-                prefetch(image.getAttribute('src'), 'image');
-            }
-        });
+        doc.querySelectorAll('img[src]').forEach(warmImage);
+    };
+
+    const warm = async (url) => {
+        const response = await fetch(url, { credentials: 'same-origin' });
+        if (!isUsablePageResponse(response)) {
+            return;
+        }
+        warmDocument(new DOMParser().parseFromString(await response.text(), 'text/html'));
     };
     window.__armoryWarm = warm;
 
+    const isOptOutLink = (link) =>
+        link.dataset.noPrefetch !== undefined
+        || link.classList.contains('cms-armory__tab')
+        || link.target === '_blank'
+        || link.hasAttribute('download');
+
+    const isSkippedPath = (link) =>
+        skipped.test(link.pathname) || skippedPaths.includes(link.pathname);
+
+    const isInternalLink = (link) =>
+        link.origin === window.location.origin && !isSkippedPath(link);
+
+    const sameDocumentLink = (link) =>
+        link.href.split('#')[0] === window.location.href.split('#')[0];
+
+    const shouldSkipLink = (link) =>
+        isOptOutLink(link)
+        || sameDocumentLink(link)
+        || !isInternalLink(link)
+        || seen.has(link.href);
+
+    const linkFromEvent = (event) => event.target.closest?.('a[href]') ?? null;
+
     const fromEvent = (event) => {
-        const link = event.target.closest?.('a[href]');
-        if (link === null || link === undefined) {
-            return;
-        }
-        const sameDocument = link.href.split('#')[0] === window.location.href.split('#')[0];
-        if (link.dataset.noPrefetch !== undefined
-            || link.classList.contains('cms-armory__tab')
-            || sameDocument
-            || link.target === '_blank'
-            || link.hasAttribute('download')
-            || link.origin !== window.location.origin
-            || skipped.test(link.pathname)
-            || seen.has(link.href)) {
-            return;
-        }
-        if (['/profile/data-export', '/auth/oauth/steam/start', '/auth/logout'].includes(link.pathname)) {
+        const link = linkFromEvent(event);
+        if (link === null || shouldSkipLink(link)) {
             return;
         }
         seen.add(link.href);

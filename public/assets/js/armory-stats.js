@@ -11,6 +11,27 @@
         return;
     }
 
+    const STEP = {
+        ArrowRight: 1,
+        ArrowDown: 1,
+        ArrowLeft: -1,
+        ArrowUp: -1
+    };
+
+    const gridTarget = (key, index, count) => {
+        const step = STEP[key];
+        if (step !== undefined) {
+            return (index + step + count) % count;
+        }
+        if (key === 'Home') {
+            return 0;
+        }
+        if (key === 'End') {
+            return count - 1;
+        }
+        return null;
+    };
+
     const show = (button) => {
         const group = button.closest('.cms-armory__stats');
         if (!group) {
@@ -27,28 +48,19 @@
         });
     };
 
-    buttons.forEach((button) => {
-        button.tabIndex = button.classList.contains('is-active') ? 0 : -1;
-    });
+    const handleKeydown = (event, index) => {
+        const target = gridTarget(event.key, index, buttons.length);
+        if (target === null) {
+            return;
+        }
+        event.preventDefault();
+        show(buttons[target]);
+        buttons[target].focus();
+    };
 
     buttons.forEach((button, index) => {
+        button.tabIndex = button.classList.contains('is-active') ? 0 : -1;
         button.addEventListener('click', () => show(button));
-        button.addEventListener('keydown', (event) => {
-            let target = null;
-            if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-                target = buttons[(index + 1) % buttons.length];
-            } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-                target = buttons[(index - 1 + buttons.length) % buttons.length];
-            } else if (event.key === 'Home') {
-                target = buttons[0];
-            } else if (event.key === 'End') {
-                target = buttons[buttons.length - 1];
-            }
-            if (target !== null) {
-                event.preventDefault();
-                show(target);
-                target.focus();
-            }
-        });
+        button.addEventListener('keydown', (event) => handleKeydown(event, index));
     });
 })();
