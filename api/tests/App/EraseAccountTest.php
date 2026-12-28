@@ -53,6 +53,56 @@ final class EraseAccountTest extends TestCase
         /** @phpstan-ignore function.notFound */
         \eraseAllPasskeys($passkeys, 42);
     }
+
+    public function testParsesConfirmFlagAndTrimmedUsername(): void
+    {
+        /** @phpstan-ignore function.notFound */
+        $parsed = \parseEraseAccountArguments(['--confirm', ' PlayerOne '], 'Usage');
+
+        self::assertSame(['username' => 'PlayerOne', 'confirm' => true], $parsed);
+    }
+
+    public function testRejectsUnknownOptionsAndInvalidUsernames(): void
+    {
+        foreach ([['PlayerOne', '--unknown'], ['bad:name']] as $arguments) {
+            [$status, $stdout, $stderr] = $this->runEraseAccount($arguments);
+
+            self::assertSame(2, $status);
+            self::assertSame('', $stdout);
+            self::assertStringContainsString('Usage: php bin/erase-account.php', $stderr);
+        }
+    }
+
+    public function testHelpPrintsUsageAndReturnsZero(): void
+    {
+        [$status, $stdout, $stderr] = $this->runEraseAccount(['--help']);
+
+        self::assertSame(0, $status);
+        self::assertStringContainsString('Usage: php bin/erase-account.php', $stdout);
+        self::assertSame('', $stderr);
+    }
+
+    /**
+     * @param list<string> $arguments
+     * @return array{int, string, string}
+     */
+    private function runEraseAccount(array $arguments): array
+    {
+        $script = dirname(__DIR__, 2) . '/bin/erase-account.php';
+        $process = proc_open(
+            [PHP_BINARY, $script, ...$arguments],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes,
+        );
+        self::assertIsResource($process);
+
+        $stdout = (string) stream_get_contents($pipes[1]);
+        $stderr = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+
+        return [proc_close($process), $stdout, $stderr];
+    }
 }
 
 final class CappedPasskeyRepository implements PasskeyCredentialRepositoryInterface

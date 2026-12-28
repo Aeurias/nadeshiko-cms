@@ -56,7 +56,7 @@ services:
 
   # One-shot: minifies the engine CSS in the served volume after assets copies it.
   minify:
-    image: node:22-alpine
+    image: node:26-alpine
     user: "0:0"
     entrypoint: ["/bin/sh", "-c"]
     command:

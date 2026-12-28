@@ -663,12 +663,6 @@
     color: var(--nd-pink);
 }
 
-[data-theme="dark"] .cms-auth-submit:active {
-    background: var(--nd-pink);
-    border-color: var(--nd-pink);
-    color: var(--nd-ink);
-}
-
 /* Remember me: the native box is kept for keyboard and screen readers
    but drawn by the label, so the checked state can be the house pink
    with an ink tick in either theme. */

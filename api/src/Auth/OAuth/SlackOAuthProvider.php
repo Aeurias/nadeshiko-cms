@@ -76,73 +76,112 @@ final class SlackOAuthProvider implements OAuthProviderInterface
             },
             static function (string $code, ?string $codeVerifier) use ($clientId, $clientSecret, $redirectUri, $transport): OAuthUserProfile {
                 try {
-                    $tokenBody = $transport(
-                        'https://slack.com/api/oauth.v2.access',
-                        http_build_query([
-                            'code' => $code,
-                            'client_id' => $clientId,
-                            'client_secret' => $clientSecret,
-                            'redirect_uri' => $redirectUri,
-                        ]),
-                        ['Content-type' => 'application/x-www-form-urlencoded'],
-                    );
-                    $tokenData = $tokenBody === null ? null : json_decode($tokenBody, true);
-                    if (!is_array($tokenData) || ($tokenData['ok'] ?? false) !== true) {
-                        throw new OAuthExchangeException('OAuth exchange failed.');
-                    }
-
-                    $authedUser = $tokenData['authed_user'] ?? null;
-                    $userToken = is_array($authedUser) ? ($authedUser['access_token'] ?? null) : null;
-                    if (!is_string($userToken) || $userToken === '') {
-                        throw new OAuthExchangeException('OAuth exchange failed.');
-                    }
-
-                    $userId = $authedUser['id'] ?? null;
-                    if (!is_string($userId) || $userId === '') {
-                        throw new OAuthExchangeException('OAuth exchange failed.');
-                    }
-
-                    $team = $tokenData['team'] ?? null;
-                    $teamId = is_array($team) ? ($team['enterprise_id'] ?? $team['id'] ?? null) : null;
-                    if (!is_string($teamId) || $teamId === '') {
-                        throw new OAuthExchangeException('OAuth exchange failed.');
-                    }
-
-                    $infoBody = $transport(
-                        'https://slack.com/api/users.info?user=' . rawurlencode($userId),
-                        null,
-                        ['Authorization' => 'Bearer ' . $userToken],
-                    );
-                    $infoData = $infoBody === null ? null : json_decode($infoBody, true);
-                    if (!is_array($infoData) || ($infoData['ok'] ?? false) !== true) {
-                        throw new OAuthExchangeException('OAuth exchange failed.');
-                    }
-
-                    $user = $infoData['user'] ?? null;
-                    if (!is_array($user) || ($user['id'] ?? null) !== $userId) {
-                        throw new OAuthExchangeException('OAuth exchange failed.');
-                    }
-
-                    $profile = $user['profile'] ?? [];
-                    $profile = is_array($profile) ? $profile : [];
-
-                    $providerUserId = $teamId . ':' . $userId;
-
-                    $rawEmail = $profile['email'] ?? null;
-                    $email = is_string($rawEmail) ? $rawEmail : null;
-
-                    $rawDisplayName = $profile['display_name'] ?? null;
-                    $rawName = $user['name'] ?? null;
-                    $displayName = is_string($rawDisplayName) && trim($rawDisplayName) !== ''
-                        ? $rawDisplayName
-                        : (is_string($rawName) ? $rawName : null);
-
-                    return new OAuthUserProfile($providerUserId, $email, $displayName);
+                    return self::exchangeSlackCode($transport, $code, $clientId, $clientSecret, $redirectUri);
                 } catch (Throwable) {
                     throw new OAuthExchangeException('OAuth exchange failed.');
                 }
             },
         );
+    }
+
+    private static function exchangeSlackCode(
+        Closure $transport,
+        string $code,
+        string $clientId,
+        string $clientSecret,
+        string $redirectUri,
+    ): OAuthUserProfile {
+        $tokenData = self::slackTokenResponse($transport, $code, $clientId, $clientSecret, $redirectUri);
+        $authedUser = $tokenData['authed_user'] ?? null;
+        $authedUser = is_array($authedUser) ? $authedUser : [];
+        $userToken = self::requiredString($authedUser['access_token'] ?? null);
+        $userId = self::requiredString($authedUser['id'] ?? null);
+        $team = $tokenData['team'] ?? null;
+        $team = is_array($team) ? $team : [];
+        $teamId = self::requiredString($team['enterprise_id'] ?? $team['id'] ?? null);
+        $user = self::slackUser($transport, $userToken, $userId);
+
+        return self::slackProfile($user, $userId, $teamId);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function slackTokenResponse(
+        Closure $transport,
+        string $code,
+        string $clientId,
+        string $clientSecret,
+        string $redirectUri,
+    ): array {
+        $tokenBody = $transport(
+            'https://slack.com/api/oauth.v2.access',
+            http_build_query([
+                'code' => $code,
+                'client_id' => $clientId,
+                'client_secret' => $clientSecret,
+                'redirect_uri' => $redirectUri,
+            ]),
+            ['Content-type' => 'application/x-www-form-urlencoded'],
+        );
+        $tokenData = $tokenBody === null ? null : json_decode($tokenBody, true);
+        if (!is_array($tokenData) || ($tokenData['ok'] ?? false) !== true) {
+            throw new OAuthExchangeException('OAuth exchange failed.');
+        }
+
+        return $tokenData;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function slackUser(Closure $transport, string $userToken, string $userId): array
+    {
+        $infoBody = $transport(
+            'https://slack.com/api/users.info?user=' . rawurlencode($userId),
+            null,
+            ['Authorization' => 'Bearer ' . $userToken],
+        );
+        $infoData = $infoBody === null ? null : json_decode($infoBody, true);
+        if (!is_array($infoData) || ($infoData['ok'] ?? false) !== true) {
+            throw new OAuthExchangeException('OAuth exchange failed.');
+        }
+
+        $user = $infoData['user'] ?? null;
+        if (!is_array($user) || ($user['id'] ?? null) !== $userId) {
+            throw new OAuthExchangeException('OAuth exchange failed.');
+        }
+
+        return $user;
+    }
+
+    private static function requiredString(mixed $value): string
+    {
+        if (!is_string($value) || $value === '') {
+            throw new OAuthExchangeException('OAuth exchange failed.');
+        }
+
+        return $value;
+    }
+
+    /**
+     * @param array<string, mixed> $user
+     */
+    private static function slackProfile(array $user, string $userId, string $teamId): OAuthUserProfile
+    {
+        $profile = $user['profile'] ?? [];
+        $profile = is_array($profile) ? $profile : [];
+
+        $rawEmail = $profile['email'] ?? null;
+        $email = is_string($rawEmail) ? $rawEmail : null;
+
+        $rawDisplayName = $profile['display_name'] ?? null;
+        $rawName = $user['name'] ?? null;
+        $displayName = is_string($rawDisplayName) && trim($rawDisplayName) !== ''
+            ? $rawDisplayName
+            : (is_string($rawName) ? $rawName : null);
+
+        return new OAuthUserProfile($teamId . ':' . $userId, $email, $displayName);
     }
 
     /**
