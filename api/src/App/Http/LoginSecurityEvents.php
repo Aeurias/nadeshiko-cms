@@ -30,6 +30,8 @@ use Throwable;
  */
 final class LoginSecurityEvents
 {
+    private readonly AuthSecurityEventRecorder $recorder;
+
     /**
      * @param null|Closure(string): ?string $storedEmailLookup
      */
@@ -38,6 +40,7 @@ final class LoginSecurityEvents
         private readonly ?MailerInterface $mailer,
         private readonly ?Closure $storedEmailLookup,
     ) {
+        $this->recorder = new AuthSecurityEventRecorder($securityEvents);
     }
 
     public function record(
@@ -48,24 +51,7 @@ final class LoginSecurityEvents
         ?string $ipAddress,
         ?string $userAgent,
     ): void {
-        if ($this->securityEvents === null) {
-            return;
-        }
-
-        try {
-            $this->securityEvents->record(
-                $accountId,
-                $canonicalUsername,
-                $type,
-                $authMethod,
-                $ipAddress,
-                $userAgent,
-            );
-        } catch (Throwable) {
-            // Best-effort: security-event storage must never change
-            // the authentication answer, and event contents are
-            // never logged here.
-        }
+        $this->recorder->record($accountId, $canonicalUsername, $type, $authMethod, $ipAddress, $userAgent);
     }
 
     /**
