@@ -513,110 +513,119 @@
     };
 
     LayerState.prototype.drawTiles = function () {
-        var gl = this.gl;
-        var cam = this.cam;
-        var vis = this.visibleStageRect();
         var verts = [];
         var draws = [];
-
-        function quad(x0, y0, x1, y1, u0, vTop, u1, vBottom, tex) {
+        var addQuad = function (x0, y0, x1, y1, u0, vTop, u1, vBottom, tex) {
             draws.push({ tex: tex, at: (verts.length / 4) });
             verts.push(x0, y0, u0, vTop, x1, y0, u1, vTop, x0, y1, u0, vBottom, x1, y1, u1, vBottom);
-        }
+        }.bind(this);
 
         if (this.config.pyramid) {
-            var p = this.config.pyramid;
-            var maxLevel = Math.ceil(Math.log2(Math.max(p.width, p.height)));
-            var level = this.pyramidLevel(maxLevel);
-            var dims = this.levelDims(level, maxLevel);
-            var cols = Math.ceil(dims.w / TILE);
-            var rows = Math.ceil(dims.h / TILE);
-            var toImgX = dims.w / STAGE_W;
-            var toImgY = dims.h / STAGE_H;
-            var ix0 = Math.max(0, vis.x0 * toImgX);
-            var iy0 = Math.max(0, vis.y0 * toImgY);
-            var ix1 = Math.min(dims.w, vis.x1 * toImgX);
-            var iy1 = Math.min(dims.h, vis.y1 * toImgY);
-            var c0 = clamp(Math.floor(ix0 / TILE), 0, cols - 1);
-            var c1 = clamp(Math.floor(Math.max(ix1 - 1, ix0) / TILE), 0, cols - 1);
-            var r0 = clamp(Math.floor(iy0 / TILE), 0, rows - 1);
-            var r1 = clamp(Math.floor(Math.max(iy1 - 1, iy0) / TILE), 0, rows - 1);
-            var cxImg = (vis.x0 + vis.x1) / 2 * toImgX;
-            var cyImg = (vis.y0 + vis.y1) / 2 * toImgY;
-            var want = [];
-            var missing = [];
-            for (var r = r0; r <= r1; r++) {
-                for (var c = c0; c <= c1; c++) {
-                    var tcx = c * TILE + TILE / 2;
-                    var tcy = r * TILE + TILE / 2;
-                    var dist = (tcx - cxImg) * (tcx - cxImg) + (tcy - cyImg) * (tcy - cyImg);
-                    want.push({ col: c, row: r, dist: dist });
-                    if (!this.textures.has(level + '/' + c + '_' + r)) {
-                        missing.push({ col: c, row: r });
-                    }
-                }
-            }
-            this.scheduleTiles(level, want);
-            if (missing.length) {
-                for (var a = level - 1; a >= 0; a--) {
-                    var factor = Math.pow(2, level - a);
-                    var adims = this.levelDims(a, maxLevel);
-                    var acols = Math.ceil(adims.w / TILE);
-                    var arows = Math.ceil(adims.h / TILE);
-                    var ax0 = ix0 / factor;
-                    var ay0 = iy0 / factor;
-                    var ax1 = ix1 / factor;
-                    var ay1 = iy1 / factor;
-                    var acol0 = clamp(Math.floor(ax0 / TILE), 0, acols - 1);
-                    var acol1 = clamp(Math.floor(Math.max(ax1 - 1, ax0) / TILE), 0, acols - 1);
-                    var arow0 = clamp(Math.floor(ay0 / TILE), 0, arows - 1);
-                    var arow1 = clamp(Math.floor(Math.max(ay1 - 1, ay0) / TILE), 0, arows - 1);
-                    var awant = [];
-                    for (var ar = arow0; ar <= arow1; ar++) {
-                        for (var ac = acol0; ac <= acol1; ac++) {
-                            awant.push({ col: ac, row: ar, dist: 1e12 });
-                            var aentry = this.textures.get(a + '/' + ac + '_' + ar);
-                            if (aentry) {
-                                aentry.used = performance.now();
-                                quad(
-                                    ac * TILE * (STAGE_W / adims.w), ar * TILE * (STAGE_H / adims.h),
-                                    Math.min((ac + 1) * TILE, adims.w) * (STAGE_W / adims.w), Math.min((ar + 1) * TILE, adims.h) * (STAGE_H / adims.h),
-                                    0, 0, 1, 1,
-                                    aentry.tex
-                                );
-                            }
-                        }
-                    }
-                    if (a === level - 1) {
-                        this.scheduleTiles(a, awant);
-                    }
-                }
-            }
-            for (var r2 = r0; r2 <= r1; r2++) {
-                for (var c2 = c0; c2 <= c1; c2++) {
-                    var entry2 = this.textures.get(level + '/' + c2 + '_' + r2);
-                    if (!entry2) {
-                        continue;
-                    }
-                    entry2.used = performance.now();
-                    quad(
-                        c2 * TILE * (STAGE_W / dims.w), r2 * TILE * (STAGE_H / dims.h),
-                        Math.min((c2 + 1) * TILE, dims.w) * (STAGE_W / dims.w), Math.min((r2 + 1) * TILE, dims.h) * (STAGE_H / dims.h),
-                        0, 0, 1, 1,
-                        entry2.tex
-                    );
-                }
-            }
+            this.drawPyramidTiles(addQuad, verts, draws);
         } else {
-            this.ensureSingleTexture();
-            if (this.singleTex) {
-                quad(0, 0, STAGE_W, STAGE_H, 0, 0, 1, 1, this.singleTex);
+            this.drawSingleTile(addQuad);
+        }
+        if (draws.length) {
+            this.flushTileBatch(draws, verts);
+        }
+    };
+
+    LayerState.prototype.drawPyramidTiles = function (quad, verts, draws) {
+        var p = this.config.pyramid;
+        var maxLevel = Math.ceil(Math.log2(Math.max(p.width, p.height)));
+        var level = this.pyramidLevel(maxLevel);
+        var dims = this.levelDims(level, maxLevel);
+        var cols = Math.ceil(dims.w / TILE);
+        var rows = Math.ceil(dims.h / TILE);
+        var vis = this.visibleStageRect();
+        var toImgX = dims.w / STAGE_W;
+        var toImgY = dims.h / STAGE_H;
+        var ix0 = Math.max(0, vis.x0 * toImgX);
+        var iy0 = Math.max(0, vis.y0 * toImgY);
+        var ix1 = Math.min(dims.w, vis.x1 * toImgX);
+        var iy1 = Math.min(dims.h, vis.y1 * toImgY);
+        var c0 = clamp(Math.floor(ix0 / TILE), 0, cols - 1);
+        var c1 = clamp(Math.floor(Math.max(ix1 - 1, ix0) / TILE), 0, cols - 1);
+        var r0 = clamp(Math.floor(iy0 / TILE), 0, rows - 1);
+        var r1 = clamp(Math.floor(Math.max(iy1 - 1, iy0) / TILE), 0, rows - 1);
+        var cxImg = (vis.x0 + vis.x1) / 2 * toImgX;
+        var cyImg = (vis.y0 + vis.y1) / 2 * toImgY;
+        var want = [];
+        var missing = [];
+        for (var r = r0; r <= r1; r++) {
+            for (var c = c0; c <= c1; c++) {
+                var tcx = c * TILE + TILE / 2;
+                var tcy = r * TILE + TILE / 2;
+                var dist = (tcx - cxImg) * (tcx - cxImg) + (tcy - cyImg) * (tcy - cyImg);
+                want.push({ col: c, row: r, dist: dist });
+                if (!this.textures.has(level + '/' + c + '_' + r)) {
+                    missing.push({ col: c, row: r });
+                }
             }
         }
+        this.scheduleTiles(level, want);
+        if (missing.length) {
+            this.drawAncestorTiles(level, maxLevel, ix0, iy0, ix1, iy1, quad);
+        }
+        for (var r2 = r0; r2 <= r1; r2++) {
+            for (var c2 = c0; c2 <= c1; c2++) {
+                this.drawTile(level, c2, r2, dims, quad);
+            }
+        }
+    };
 
-        if (!draws.length) {
+    LayerState.prototype.drawAncestorTiles = function (level, maxLevel, ix0, iy0, ix1, iy1, quad) {
+        for (var a = level - 1; a >= 0; a--) {
+            var factor = Math.pow(2, level - a);
+            var adims = this.levelDims(a, maxLevel);
+            var acols = Math.ceil(adims.w / TILE);
+            var arows = Math.ceil(adims.h / TILE);
+            var ax0 = ix0 / factor;
+            var ay0 = iy0 / factor;
+            var ax1 = ix1 / factor;
+            var ay1 = iy1 / factor;
+            var acol0 = clamp(Math.floor(ax0 / TILE), 0, acols - 1);
+            var acol1 = clamp(Math.floor(Math.max(ax1 - 1, ax0) / TILE), 0, acols - 1);
+            var arow0 = clamp(Math.floor(ay0 / TILE), 0, arows - 1);
+            var arow1 = clamp(Math.floor(Math.max(ay1 - 1, ay0) / TILE), 0, arows - 1);
+            var awant = [];
+            for (var ar = arow0; ar <= arow1; ar++) {
+                for (var ac = acol0; ac <= acol1; ac++) {
+                    awant.push({ col: ac, row: ar, dist: 1e12 });
+                    this.drawTile(a, ac, ar, adims, quad);
+                }
+            }
+            if (a === level - 1) {
+                this.scheduleTiles(a, awant);
+            }
+        }
+    };
+
+    LayerState.prototype.drawTile = function (level, col, row, dims, quad) {
+        var entry = this.textures.get(level + '/' + col + '_' + row);
+        if (!entry) {
             return;
         }
+        entry.used = performance.now();
+        quad(
+            col * TILE * (STAGE_W / dims.w), row * TILE * (STAGE_H / dims.h),
+            Math.min((col + 1) * TILE, dims.w) * (STAGE_W / dims.w),
+            Math.min((row + 1) * TILE, dims.h) * (STAGE_H / dims.h),
+            0, 0, 1, 1,
+            entry.tex
+        );
+    };
+
+    LayerState.prototype.drawSingleTile = function (quad) {
+        this.ensureSingleTexture();
+        if (this.singleTex) {
+            quad(0, 0, STAGE_W, STAGE_H, 0, 0, 1, 1, this.singleTex);
+        }
+    };
+
+    LayerState.prototype.flushTileBatch = function (draws, verts) {
+        var gl = this.gl;
+        var cam = this.cam;
         gl.useProgram(this.tileProg);
         gl.uniform2f(gl.getUniformLocation(this.tileProg, 'uCenter'), cam.cx, cam.cy);
         gl.uniform2f(gl.getUniformLocation(this.tileProg, 'uScale'), 2 * cam.s / this.cssW, 2 * cam.s / this.cssH);
@@ -701,78 +710,92 @@
         return null;
     };
 
+    LayerState.prototype.anchorOf = function (node) {
+        if (!node || !node.members.length) {
+            return null;
+        }
+        var first = this.players[node.members[0]];
+        return first ? { guid: first.guid, size: node.members.length } : null;
+    };
+
+    LayerState.prototype.findNearestNode = function (nodes, grid, sx, sy) {
+        var best = null;
+        var bestDist = GAP_PX;
+        var gx = Math.floor(sx / GAP_PX);
+        var gy = Math.floor(sy / GAP_PX);
+        for (var dx = -1; dx <= 1; dx++) {
+            for (var dy = -1; dy <= 1; dy++) {
+                var list = grid.get((gx + dx) + ',' + (gy + dy));
+                if (!list) {
+                    continue;
+                }
+                for (var q = 0; q < list.length; q++) {
+                    var cand = nodes[list[q]];
+                    var ddx = cand.sumPx / cand.members.length - sx;
+                    var ddy = cand.sumPy / cand.members.length - sy;
+                    var dist = Math.sqrt(ddx * ddx + ddy * ddy);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        best = cand;
+                    }
+                }
+            }
+        }
+        return best;
+    };
+
+    LayerState.prototype.addNode = function (nodes, grid, p, sx, sy) {
+        var node = {
+            x: p.x, y: p.y, sumX: p.x, sumY: p.y, sumPx: sx, sumPy: sy,
+            members: [nodes.length],
+            alliance: p.faction === 1 ? 0 : 1,
+            horde: p.faction === 1 ? 1 : 0,
+            bots: p.isBot ? 1 : 0
+        };
+        nodes.push(node);
+        var key = Math.floor(sx / GAP_PX) + ',' + Math.floor(sy / GAP_PX);
+        if (!grid.has(key)) {
+            grid.set(key, []);
+        }
+        grid.get(key).push(nodes.length - 1);
+    };
+
     LayerState.prototype.rebuildNodes = function (force) {
         var bucket = Math.round(Math.log2(Math.max(this.cam.s, 1e-6)) * 2);
         if (!force && bucket === this.bucket) {
             return false;
         }
-        var anchorOf = function (node) {
-            if (!node || !node.members.length) {
-                return null;
-            }
-            var first = this.players[node.members[0]];
-            return first ? { guid: first.guid, size: node.members.length } : null;
-        }.bind(this);
-        var hoverAnchor = force ? null : anchorOf(this.hoverNode);
-        var latchedAnchor = force ? null : anchorOf(this.latchedNode);
-        var tipAnchor = force ? null : anchorOf(this.tipShownFor);
+        var hoverAnchor = force ? null : this.anchorOf(this.hoverNode);
+        var latchedAnchor = force ? null : this.anchorOf(this.latchedNode);
+        var tipAnchor = force ? null : this.anchorOf(this.tipShownFor);
         this.bucket = bucket;
         var pxPerStage = this.cam.s;
         var nodes = [];
         var grid = new Map();
-        var cell = Math.max(GAP_PX / pxPerStage, 0.5);
-        this.gridCell = cell;
+        this.gridCell = Math.max(GAP_PX / pxPerStage, 0.5);
         for (var i = 0; i < this.players.length; i++) {
             var p = this.players[i];
             var sx = p.x * pxPerStage;
             var sy = p.y * pxPerStage;
-            var gx = Math.floor(sx / GAP_PX);
-            var gy = Math.floor(sy / GAP_PX);
-            var best = null;
-            var bestDist = GAP_PX;
-            for (var dx = -1; dx <= 1; dx++) {
-                for (var dy = -1; dy <= 1; dy++) {
-                    var list = grid.get((gx + dx) + ',' + (gy + dy));
-                    if (!list) {
-                        continue;
-                    }
-                    for (var q = 0; q < list.length; q++) {
-                        var cand = nodes[list[q]];
-                        var ddx = cand.sumPx / cand.members.length - sx;
-                        var ddy = cand.sumPy / cand.members.length - sy;
-                        var dist = Math.sqrt(ddx * ddx + ddy * ddy);
-                        if (dist < bestDist) {
-                            bestDist = dist;
-                            best = cand;
-                        }
-                    }
-                }
-            }
+            var best = this.findNearestNode(nodes, grid, sx, sy);
             if (best) {
                 best.members.push(i);
                 best.sumX += p.x;
                 best.sumY += p.y;
                 best.sumPx += sx;
                 best.sumPy += sy;
-                if (p.faction === 1) { best.horde++; } else { best.alliance++; }
-                if (p.isBot) { best.bots++; }
+                best.alliance += p.faction === 1 ? 0 : 1;
+                best.horde += p.faction === 1 ? 1 : 0;
+                best.bots += p.isBot ? 1 : 0;
             } else {
-                var node = {
-                    x: p.x, y: p.y, sumX: p.x, sumY: p.y, sumPx: sx, sumPy: sy,
-                    members: [i],
-                    alliance: p.faction === 1 ? 0 : 1,
-                    horde: p.faction === 1 ? 1 : 0,
-                    bots: p.isBot ? 1 : 0
-                };
-                var idx = nodes.length;
-                nodes.push(node);
-                var key = gx + ',' + gy;
-                if (!grid.has(key)) {
-                    grid.set(key, []);
-                }
-                grid.get(key).push(idx);
+                this.addNode(nodes, grid, p, sx, sy);
             }
         }
+        this.finishNodes(nodes, force, hoverAnchor, latchedAnchor, tipAnchor);
+        return true;
+    };
+
+    LayerState.prototype.finishNodes = function (nodes, force, hoverAnchor, latchedAnchor, tipAnchor) {
         for (var n = 0; n < nodes.length; n++) {
             var nd = nodes[n];
             nd.x = nd.sumX / nd.members.length;
@@ -780,15 +803,15 @@
         }
         this.nodes = nodes;
         this.buildHitGrid();
-        if (!force) {
-            this.hoverNode = hoverAnchor ? this.findNodeByAnchor(hoverAnchor.guid, hoverAnchor.size) : null;
-            this.latchedNode = latchedAnchor ? this.findNodeByAnchor(latchedAnchor.guid, latchedAnchor.size) : null;
-            this.tipShownFor = tipAnchor ? this.findNodeByAnchor(tipAnchor.guid, tipAnchor.size) : null;
-            if (tipAnchor && !this.tipShownFor && !this.latchedNode && !this.hoverNode) {
-                this.hideTooltip();
-            }
+        if (force) {
+            return;
         }
-        return true;
+        this.hoverNode = hoverAnchor ? this.findNodeByAnchor(hoverAnchor.guid, hoverAnchor.size) : null;
+        this.latchedNode = latchedAnchor ? this.findNodeByAnchor(latchedAnchor.guid, latchedAnchor.size) : null;
+        this.tipShownFor = tipAnchor ? this.findNodeByAnchor(tipAnchor.guid, tipAnchor.size) : null;
+        if (tipAnchor && !this.tipShownFor && !this.latchedNode && !this.hoverNode) {
+            this.hideTooltip();
+        }
     };
 
     LayerState.prototype.buildHitGrid = function () {
@@ -1205,6 +1228,91 @@
         this.stageEl.classList.toggle('is-zoomed', !atHome);
     };
 
+    LayerState.prototype.advanceAnimation = function (dt) {
+        if (!this.target) {
+            return false;
+        }
+        var alpha = 1 - Math.exp(-dt / 90);
+        this.cam.cx += (this.target.cx - this.cam.cx) * alpha;
+        this.cam.cy += (this.target.cy - this.cam.cy) * alpha;
+        this.cam.s += (this.target.s - this.cam.s) * alpha;
+        this.clampCamera(this.cam);
+        var settled = Math.abs(this.target.s - this.cam.s) < 0.0005
+            && Math.abs(this.target.cx - this.cam.cx) < 0.05
+            && Math.abs(this.target.cy - this.cam.cy) < 0.05;
+        if (!settled) {
+            return true;
+        }
+        this.cam = { cx: this.target.cx, cy: this.target.cy, s: this.target.s };
+        this.target = null;
+        return false;
+    };
+
+    LayerState.prototype.maybeRebuildBucket = function (now, animating) {
+        if (!this.players.length) {
+            return false;
+        }
+        var bucket = Math.round(Math.log2(Math.max(this.cam.s, 1e-6)) * 2);
+        if (bucket === this.bucket || (animating && now - this.lastBucketAt < 100)) {
+            return false;
+        }
+        this.lastBucketAt = now;
+        var changed = this.rebuildNodes(false);
+        if (!changed) {
+            return false;
+        }
+        this.markerDirty = true;
+        if (this.latchedNode && this.nodes.indexOf(this.latchedNode) === -1) {
+            this.latchedNode = null;
+            this.hideTooltip();
+        }
+        return true;
+    };
+
+    LayerState.prototype.processUploads = function () {
+        var gl = this.gl;
+        var uploads = 0;
+        while (this.uploadQueue.length && uploads < UPLOADS_PER_FRAME) {
+            var entry = this.uploadQueue.shift();
+            if (entry.single) {
+                this.uploadSingle(entry.source);
+            } else {
+                this.uploadTexture(entry);
+            }
+            uploads++;
+        }
+        gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        this.drawTiles();
+        this.drawMarkers();
+    };
+
+    LayerState.prototype.uploadSingle = function (source) {
+        var gl = this.gl;
+        var tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        if (source.close) {
+            source.close();
+        }
+        this.singleTex = tex;
+    };
+
+    LayerState.prototype.repositionOpenTooltip = function () {
+        if (!this.tipEl || !this.tipEl.classList.contains('is-visible')) {
+            return;
+        }
+        var shown = this.latchedNode && this.tipShownFor === this.latchedNode ? this.latchedNode : this.hoverNode;
+        if (shown) {
+            this.positionTooltip(shown);
+        }
+    };
+
     LayerState.prototype.frame = function (now) {
         this.raf = 0;
         if (this.destroyed) {
@@ -1212,38 +1320,8 @@
         }
         var dt = this.lastFrame ? now - this.lastFrame : 16;
         this.lastFrame = now;
-        var animating = false;
-        if (this.target) {
-            var alpha = 1 - Math.exp(-dt / 90);
-            this.cam.cx += (this.target.cx - this.cam.cx) * alpha;
-            this.cam.cy += (this.target.cy - this.cam.cy) * alpha;
-            this.cam.s += (this.target.s - this.cam.s) * alpha;
-            this.clampCamera(this.cam);
-            var settled = Math.abs(this.target.s - this.cam.s) < 0.0005
-                && Math.abs(this.target.cx - this.cam.cx) < 0.05
-                && Math.abs(this.target.cy - this.cam.cy) < 0.05;
-            if (settled) {
-                this.cam = { cx: this.target.cx, cy: this.target.cy, s: this.target.s };
-                this.target = null;
-            } else {
-                animating = true;
-            }
-        }
-        var bucketChanged = false;
-        if (this.players.length) {
-            var bucket = Math.round(Math.log2(Math.max(this.cam.s, 1e-6)) * 2);
-            if (bucket !== this.bucket && (!animating || now - this.lastBucketAt >= 100)) {
-                this.lastBucketAt = now;
-                bucketChanged = this.rebuildNodes(false);
-                if (bucketChanged) {
-                    this.markerDirty = true;
-                    if (this.latchedNode && this.nodes.indexOf(this.latchedNode) === -1) {
-                        this.latchedNode = null;
-                        this.hideTooltip();
-                    }
-                }
-            }
-        }
+        var animating = this.advanceAnimation(dt);
+        var bucketChanged = this.maybeRebuildBucket(now, animating);
         if (this.cssW <= 0 && !this.resize()) {
             return;
         }
@@ -1251,40 +1329,10 @@
         if (this.target) {
             this.clampCamera(this.target);
         }
-        var gl = this.gl;
-        if (gl) {
-            var uploads = 0;
-            while (this.uploadQueue.length && uploads < UPLOADS_PER_FRAME) {
-                var entry = this.uploadQueue.shift();
-                if (entry.single) {
-                    var tex = gl.createTexture();
-                    gl.bindTexture(gl.TEXTURE_2D, tex);
-                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, entry.source);
-                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-                    if (entry.source.close) {
-                        entry.source.close();
-                    }
-                    this.singleTex = tex;
-                } else {
-                    this.uploadTexture(entry);
-                }
-                uploads++;
-            }
-            gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-            gl.clearColor(0, 0, 0, 1);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-            this.drawTiles();
-            this.drawMarkers();
+        if (this.gl) {
+            this.processUploads();
         }
-        if (this.tipEl && this.tipEl.classList.contains('is-visible')) {
-            var shown = this.latchedNode && this.tipShownFor === this.latchedNode ? this.latchedNode : this.hoverNode;
-            if (shown) {
-                this.positionTooltip(shown);
-            }
-        }
+        this.repositionOpenTooltip();
         this.updateButtons();
         var latching = Boolean(this.latchTimer);
         if (animating || latching || this.uploadQueue.length || bucketChanged) {
