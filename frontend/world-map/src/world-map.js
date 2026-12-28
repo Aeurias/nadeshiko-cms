@@ -391,6 +391,11 @@
         return true;
     };
 
+    function devicePixelRatio() {
+        var ratio = window.devicePixelRatio || 1;
+        return clamp(ratio, 1, 2);
+    }
+
     LayerState.prototype.initGL = function () {
         if (this.gl) {
             return true;
@@ -398,7 +403,7 @@
         if (!this.setupContext()) {
             return false;
         }
-        this.dpr = 2;
+        this.dpr = devicePixelRatio();
         this.createTileBuffers(this.gl);
         this.createMarkerBuffers(this.gl);
         this.enableControls();
@@ -810,7 +815,15 @@
         this.rebuildNodes(true);
         this.uploadMarkersSoon();
         this.restoreDataAnchors(anchors);
+        this.refreshOpenPlayersList();
         this.requestRender();
+    };
+
+    LayerState.prototype.refreshOpenPlayersList = function () {
+        var details = this.stageEl.querySelector('.cms-map__players');
+        if (details && details.open) {
+            this.buildPlayersList();
+        }
     };
 
     LayerState.prototype.nodeHasGuid = function (node, guid) {
@@ -2280,21 +2293,42 @@
         return li;
     }
 
-    function applyInstances(instances) {
-        var list = document.querySelector('.cms-map__instance-list');
-        if (!list || !instances) {
+    function instanceRegion(root) {
+        var container = root.closest('.cms-map') || root;
+        var section = container.querySelector('.cms-map__instances');
+        if (!section) {
+            return null;
+        }
+        return { section: section, list: section.querySelector('.cms-map__instance-list') };
+    }
+
+    function applyInstances(root, instances) {
+        var region = instanceRegion(root);
+        if (!region || !region.list) {
             return;
         }
-        clearNode(list);
-        instances.forEach(function (inst) {
-            list.appendChild(createInstanceItem(inst));
+        var rows = instances || [];
+        clearNode(region.list);
+        rows.forEach(function (inst) {
+            region.list.appendChild(createInstanceItem(inst));
+        });
+        region.section.hidden = rows.length === 0;
+    }
+
+    function applyStageFlags(root, data) {
+        var linkCharacters = data.link_characters === true ? '1' : '0';
+        var linkBots = data.link_bots === true ? '1' : '0';
+        root.querySelectorAll('.cms-map__stage').forEach(function (stage) {
+            stage.setAttribute('data-link-characters', linkCharacters);
+            stage.setAttribute('data-link-bots', linkBots);
         });
     }
 
     function applyMapData(root, byIndex, data) {
+        applyStageFlags(root, data);
         var dicts = data.dicts || { races: [], classes: [], zones: [] };
         applyLayerData(root, byIndex, data.layers || [], dicts);
-        applyInstances(data.instances);
+        applyInstances(root, data.instances);
     }
 
     function createMapFetcher(root, byIndex, dataUrl) {

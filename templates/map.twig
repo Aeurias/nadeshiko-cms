@@ -33,18 +33,16 @@
             {% include 'map/stage.twig' %}
         </div>
 
-        {% if instances is not empty %}
-            <section class="cms-map__instances" aria-labelledby="map-instances">
-                <h2 class="cms-map__instances-title" id="map-instances">In instances and other maps</h2>
-                <ul class="cms-map__instance-list">
-                    {% for player in instances %}
-                        <li class="cms-map__instance{{ player.is_bot|default(false) ? ' cms-map__instance--bot' : '' }}">
-                            <span class="cms-map__instance-name">{{ player.name }}</span>
-                            <span class="cms-map__instance-zone">{{ player.zone }}</span>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </section>
-        {% endif %}
+        <section class="cms-map__instances" aria-labelledby="map-instances"{% if instances is empty %} hidden{% endif %}>
+            <h2 class="cms-map__instances-title" id="map-instances">In instances and other maps</h2>
+            <ul class="cms-map__instance-list">
+                {% for player in instances %}
+                    <li class="cms-map__instance{{ player.is_bot|default(false) ? ' cms-map__instance--bot' : '' }}">
+                        <span class="cms-map__instance-name">{{ player.name }}</span>
+                        <span class="cms-map__instance-zone">{{ player.zone }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
     </div>
 {% endblock %}

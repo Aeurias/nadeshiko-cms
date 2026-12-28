@@ -70,7 +70,7 @@ final class StatusPageHandler
                         'map',
                     );
                     if ($mapPlayers !== []) {
-                        $data['link_characters'] = $this->visibilityGate->armoryPublic();
+                        $data['link_characters'] = $this->visibilityGate->canViewArmory($request);
                         $data['link_bots'] = $this->visibilityGate->armoryShowsBots();
                         $summary = $this->markers->summary($mapPlayers, $data['link_characters']);
                         $data['map'] = ['layers' => $summary['layers']];

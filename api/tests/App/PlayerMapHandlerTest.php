@@ -142,7 +142,7 @@ final class PlayerMapHandlerTest extends TestCase
             self::assertNotSame('Dungeon Bot', $tuple[6]);
         }
         self::assertSame(0, $payload['layers'][0]['players'][0][4]);
-        self::assertSame(1, $payload['layers'][0]['players'][1][4]);
+        self::assertSame(0, $payload['layers'][0]['players'][1][4]);
         self::assertSame([''], $payload['dicts']['zones']);
     }
 

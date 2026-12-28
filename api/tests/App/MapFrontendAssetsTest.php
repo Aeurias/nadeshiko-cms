@@ -45,6 +45,19 @@ final class MapFrontendAssetsTest extends TestCase
         self::assertStringContainsString('flex-direction: column-reverse;', $css);
     }
 
+    public function testMapRefreshAppliesStageFlagsAndUpdatesEmptyInstances(): void
+    {
+        $bundle = $this->read('public/assets/js/world-map.js');
+        self::assertStringContainsString('devicePixelRatio', $bundle);
+        self::assertStringContainsString('data-link-characters', $bundle);
+        self::assertStringContainsString('data-link-bots', $bundle);
+        self::assertStringContainsString('.cms-map__instances', $bundle);
+
+        $template = $this->read('templates/map.twig');
+        self::assertStringContainsString('class="cms-map__instances"', $template);
+        self::assertStringContainsString('{% if instances is empty %} hidden{% endif %}', $template);
+    }
+
     public function testZoneNamesContainNoStrayBackslashes(): void
     {
         $json = $this->read('public/assets/data/zone-names.json');

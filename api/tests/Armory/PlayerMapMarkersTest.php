@@ -129,7 +129,7 @@ final class PlayerMapMarkersTest extends TestCase
         self::assertSame('Human Warrior', $player['name']);
         self::assertSame(0, $player['level']);
         self::assertSame('', $player['zone']);
-        self::assertTrue($player['is_bot']);
+        self::assertFalse($player['is_bot']);
     }
 
     public function testSummaryMatchesPointsLayerCountsAndInstances(): void
@@ -155,7 +155,7 @@ final class PlayerMapMarkersTest extends TestCase
         self::assertSame([2, 1, 1], array_column($summary['layers'], 'count'));
     }
 
-    public function testSummaryKeepsInstanceBotFlagWhileGated(): void
+    public function testSummaryHidesInstanceBotFlagWhileGated(): void
     {
         $summary = (new PlayerMapMarkers())->summary([
             self::player(1, 'Botty', 'alliance', 33, 0.0, 0.0, true),
@@ -163,10 +163,10 @@ final class PlayerMapMarkersTest extends TestCase
 
         self::assertSame([0, 0, 0], array_column($summary['layers'], 'count'));
         self::assertSame('Human Warrior', $summary['instances'][0]['name']);
-        self::assertTrue($summary['instances'][0]['is_bot']);
+        self::assertFalse($summary['instances'][0]['is_bot']);
     }
 
-    public function testBotFlagSurvivesGatingForMarkerSize(): void
+    public function testHidesBotMembershipWhenArmoryIsGated(): void
     {
         $built = (new PlayerMapMarkers())->build([
             self::player(1, 'BotOne', 'alliance', 0, -360.0, 10000.0, true),
@@ -174,8 +174,8 @@ final class PlayerMapMarkersTest extends TestCase
         ], false);
 
         $marker = $built['layers'][0]['markers'][0];
-        self::assertSame(1, $marker['bots']);
-        self::assertTrue($marker['players'][0]['is_bot']);
-        self::assertTrue($built['instances'][0]['is_bot']);
+        self::assertSame(0, $marker['bots']);
+        self::assertFalse($marker['players'][0]['is_bot']);
+        self::assertFalse($built['instances'][0]['is_bot']);
     }
 }

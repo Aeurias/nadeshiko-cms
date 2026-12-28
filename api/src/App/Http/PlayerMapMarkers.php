@@ -52,10 +52,8 @@ final class PlayerMapMarkers
      * The unclustered shaped points per layer for the client renderer.
      *
      * The privacy shaping matches build() exactly: while the armory
-     * is gated, names collapse to race and class and levels and
-     * zones are blanked. The bot flag still ships so bot markers
-     * render smaller; bot labels are withheld client-side while
-     * identities are hidden.
+     * is gated, names collapse to race and class, levels and zones
+     * are blanked, and bot membership is withheld with them.
      *
      * @param list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool}> $players
      *
@@ -79,7 +77,7 @@ final class PlayerMapMarkers
                         'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
                         'zone' => $player['zone_name'] ?? 'Unknown zone',
                         'faction' => $player['faction'],
-                        'is_bot' => $player['is_bot'] ?? false,
+                        'is_bot' => $linkCharacters && ($player['is_bot'] ?? false),
                     ];
                 }
 
@@ -158,7 +156,7 @@ final class PlayerMapMarkers
             'name' => $linkCharacters ? $player['name'] : $player['race_name'] . ' ' . $player['class_name'],
             'zone' => $player['zone_name'] ?? 'Unknown zone',
             'faction' => $player['faction'],
-            'is_bot' => $player['is_bot'] ?? false,
+            'is_bot' => $linkCharacters && ($player['is_bot'] ?? false),
         ];
     }
 
@@ -178,10 +176,9 @@ final class PlayerMapMarkers
             'class' => $player['class_name'],
             'zone' => $linkCharacters ? ($player['zone_name'] ?? 'Unknown zone') : '',
             'faction' => $player['faction'],
-            // The bot flag always ships: it drives the smaller
-            // bot marker size only. Bot labels stay hidden
-            // client-side while names are behind the armory gate.
-            'is_bot' => $player['is_bot'] ?? false,
+            // Bot membership is identity-adjacent: never expose it
+            // while names are hidden behind the armory gate.
+            'is_bot' => $linkCharacters && ($player['is_bot'] ?? false),
             'x' => $position['x'],
             'y' => $position['y'],
         ];

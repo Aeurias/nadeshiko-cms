@@ -554,6 +554,10 @@
     border-radius: var(--nd-radius, 4px);
 }
 
+.cms-map__instances[hidden] {
+    display: none;
+}
+
 .cms-map__instances-title {
     margin: 0 0 0.75rem;
     font-size: 1rem;
