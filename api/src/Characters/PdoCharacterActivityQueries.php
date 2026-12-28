@@ -12,6 +12,7 @@ namespace App\Characters;
 
 use InvalidArgumentException;
 use PDO;
+use PDOStatement;
 use UnexpectedValueException;
 
 /**
@@ -32,6 +33,15 @@ final class PdoCharacterActivityQueries
 
     public const int ACHIEVEMENTS_LIMIT_MAX = 500;
 
+    private const string ONLINE_SELECT = 'SELECT c.guid AS guid, c.account AS account_id, c.name AS name,'
+        . ' c.level AS level, c.class AS class_id, c.race AS race_id,'
+        . ' c.gender AS gender, c.online AS online,'
+        . ' c.totaltime AS total_time_seconds, c.zone AS zone_id,'
+        . ' c.map AS map_id, c.position_x AS position_x, c.position_y AS position_y'
+        . ' FROM characters c'
+        . ' WHERE c.online = 1'
+        . ' ORDER BY c.level DESC, c.name ASC, c.guid ASC';
+
     public function __construct(
         private readonly PDO $pdo,
     ) {
@@ -51,19 +61,31 @@ final class PdoCharacterActivityQueries
         }
 
         $statement = $this->pdo->prepare(
-            'SELECT c.guid AS guid, c.account AS account_id, c.name AS name,'
-            . ' c.level AS level, c.class AS class_id, c.race AS race_id,'
-            . ' c.gender AS gender, c.online AS online,'
-            . ' c.totaltime AS total_time_seconds, c.zone AS zone_id,'
-            . ' c.map AS map_id, c.position_x AS position_x, c.position_y AS position_y'
-            . ' FROM characters c'
-            . ' WHERE c.online = 1'
-            . ' ORDER BY c.level DESC, c.name ASC, c.guid ASC LIMIT ? OFFSET ?',
+            self::ONLINE_SELECT . ' LIMIT ? OFFSET ?',
         );
         $statement->bindValue(1, $limit, PDO::PARAM_INT);
         $statement->bindValue(2, $offset, PDO::PARAM_INT);
         $statement->execute();
 
+        return $this->onlineRecords($statement);
+    }
+
+    /**
+     * @return list<CharacterRecord>
+     */
+    public function listOnlineAll(): array
+    {
+        $statement = $this->pdo->prepare(self::ONLINE_SELECT);
+        $statement->execute();
+
+        return $this->onlineRecords($statement);
+    }
+
+    /**
+     * @return list<CharacterRecord>
+     */
+    private function onlineRecords(PDOStatement $statement): array
+    {
         $records = [];
         foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $records[] = CharacterRecord::fromRow($row);

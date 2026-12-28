@@ -2,7 +2,7 @@
 # Licensed under the EUPL.
 # SPDX-License-Identifier: EUPL-1.2
 #
-# Build the OpenSeadragon Deep Zoom tile pyramid for the Azeroth map
+# Build the WebGL world map tile pyramid for the Azeroth map
 # from public/assets/img/maps/azeroth-hd.webp.
 
 from pathlib import Path
@@ -15,9 +15,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 MAPS_DIR = REPO_ROOT / "public" / "assets" / "img" / "maps"
 SOURCE = MAPS_DIR / "azeroth-hd.webp"
 OUTPUT_DIR = MAPS_DIR / "azeroth-hd_files"
-DZI = MAPS_DIR / "azeroth-hd.dzi"
 TILE_SIZE = 512
-QUALITY = 85
+QUALITY = 92
 
 
 def main() -> int:
@@ -57,15 +56,6 @@ def main() -> int:
                 tile.save(tile_path, "WEBP", quality=QUALITY, method=6)
                 total_bytes += tile_path.stat().st_size
                 tile_count += 1
-    DZI.write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        '<Image xmlns="http://schemas.microsoft.com/deepzoom/2008" '
-        f'TileSize="{TILE_SIZE}" Overlap="0" Format="webp">\n'
-        f'  <Size Width="{width}" Height="{height}"/>\n'
-        "</Image>\n",
-        encoding="utf-8",
-        newline="\n",
-    )
     print(
         f"{width}x{height} max_level={max_level} tiles={tile_count} "
         f"total={total_bytes} bytes"

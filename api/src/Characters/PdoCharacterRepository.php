@@ -36,15 +36,10 @@ use PDOException;
 final class PdoCharacterRepository implements CharacterRepositoryInterface
 {
     public const int LIST_BY_ACCOUNT_LIMIT = 50;
-
     public const int GUILD_ROSTER_LIMIT = 500;
-
     public const int ACHIEVEMENTS_LIMIT_MIN = PdoCharacterActivityQueries::ACHIEVEMENTS_LIMIT_MIN;
-
     public const int ACHIEVEMENTS_LIMIT_MAX = PdoCharacterActivityQueries::ACHIEVEMENTS_LIMIT_MAX;
-
     public const int ONLINE_LIMIT_MIN = PdoCharacterActivityQueries::ONLINE_LIMIT_MIN;
-
     public const int ONLINE_LIMIT_MAX = PdoCharacterActivityQueries::ONLINE_LIMIT_MAX;
 
     private readonly PdoCharacterActivityQueries $activityQueries;
@@ -82,6 +77,11 @@ final class PdoCharacterRepository implements CharacterRepositoryInterface
     public function listOnline(int $limit, int $offset = 0): array
     {
         return $this->activityQueries->listOnline($limit, $offset);
+    }
+
+    public function listOnlineAll(): array
+    {
+        return $this->activityQueries->listOnlineAll();
     }
 
     public function findByGuid(int $guid): ?CharacterRecord

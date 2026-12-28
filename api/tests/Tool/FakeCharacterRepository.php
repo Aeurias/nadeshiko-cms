@@ -47,6 +47,14 @@ final class FakeCharacterRepository implements CharacterRepositoryInterface
         return [];
     }
 
+    /**
+     * @return list<CharacterRecord>
+     */
+    public function listOnlineAll(): array
+    {
+        return [];
+    }
+
     public function findByGuid(int $guid): ?CharacterRecord
     {
         foreach ($this->byName as $record) {

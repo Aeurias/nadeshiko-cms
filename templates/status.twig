@@ -23,9 +23,7 @@
 {% block head_extra %}
 {% if map is defined and map.layers is not empty %}
     <link rel="stylesheet" href="/assets/css/map.css?v={{ asset_version }}">
-    <script src="/assets/js/lib/openseadragon.min.js?v={{ asset_version }}" defer></script>
-    <script src="/assets/js/map-clusters.js?v={{ asset_version }}" defer></script>
-    <script src="/assets/js/map-viewer.js?v={{ asset_version }}" defer></script>
+    <script src="/assets/js/world-map.js?v={{ asset_version }}" defer></script>
 {% endif %}
 {% endblock %}
 

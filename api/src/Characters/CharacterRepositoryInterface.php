@@ -39,6 +39,15 @@ interface CharacterRepositoryInterface
     public function listOnline(int $limit, int $offset = 0): array;
 
     /**
+     * List every online character in the same order as listOnline().
+     * The map and status surfaces need the whole online set, and one
+     * query avoids re-sorting the online rows once per 200-row page.
+     *
+     * @return list<CharacterRecord>
+     */
+    public function listOnlineAll(): array;
+
+    /**
      * Find one character by its guid primary key, or null when no
      * character carries that guid.
      */
