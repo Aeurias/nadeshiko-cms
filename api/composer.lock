@@ -8333,23 +8333,23 @@
         },
         {
             "name": "psalm/plugin-phpunit",
-            "version": "1.6.2",
+            "version": "1.6.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/psalm-plugin-phpunit.git",
-                "reference": "a461ac67d9053d192a566dd9befd841dc11b79ec"
+                "reference": "8171b939fd127ab50e9093db59ed634c304c4f31"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/psalm-plugin-phpunit/zipball/a461ac67d9053d192a566dd9befd841dc11b79ec",
-                "reference": "a461ac67d9053d192a566dd9befd841dc11b79ec",
+                "url": "https://api.github.com/repos/psalm/psalm-plugin-phpunit/zipball/8171b939fd127ab50e9093db59ed634c304c4f31",
+                "reference": "8171b939fd127ab50e9093db59ed634c304c4f31",
                 "shasum": ""
             },
             "require": {
                 "ext-simplexml": "*",
                 "php": ">=8.2",
                 "psalm/psalm-plugin-api": "^0.5.9",
-                "vimeo/psalm": "^7.49 || dev-master"
+                "vimeo/psalm": "^7.57 || dev-master"
             },
             "conflict": {
                 "phpspec/prophecy": "<1.20.0",
@@ -8391,8 +8391,8 @@
                 "issues": "https://github.com/psalm/psalm-plugin-phpunit/issues",
                 "source": "https://github.com/psalm/psalm-plugin-phpunit"
             },
-            "time": "2026-12-28T11:28:41+00:00",
-            "published-time": "2026-12-28T11:30:25+00:00"
+            "time": "2026-12-28T18:10:25+00:00",
+            "published-time": "2026-12-28T18:12:17+00:00"
         },
         {
             "name": "psalm/plugin-symfony",
@@ -11946,16 +11946,16 @@
         },
         {
             "name": "vimeo/psalm",
-            "version": "7.57.0",
+            "version": "7.58.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/vimeo/psalm.git",
-                "reference": "611568d97c534b7ff0294fd5248c6c649912da8f"
+                "reference": "efe7d3f0782eee44f492459d9762e5baec21a38b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/vimeo/psalm/zipball/611568d97c534b7ff0294fd5248c6c649912da8f",
-                "reference": "611568d97c534b7ff0294fd5248c6c649912da8f",
+                "url": "https://api.github.com/repos/vimeo/psalm/zipball/efe7d3f0782eee44f492459d9762e5baec21a38b",
+                "reference": "efe7d3f0782eee44f492459d9762e5baec21a38b",
                 "shasum": ""
             },
             "require": {
@@ -12078,8 +12078,8 @@
                 "issues": "https://github.com/vimeo/psalm/issues",
                 "source": "https://github.com/vimeo/psalm"
             },
-            "time": "2026-12-28T13:51:00+00:00",
-            "published-time": "2026-12-28T14:02:57+00:00"
+            "time": "2026-12-28T23:21:37+00:00",
+            "published-time": "2026-12-29T00:52:05+00:00"
         },
         {
             "name": "weirdan/doctrine-psalm-plugin",
