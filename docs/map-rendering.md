@@ -29,7 +29,13 @@ The ocean and water settings live at the top of `scripts/map-render/gen_map.py` 
 
 ## Set up the renderer
 
-Extract the client once, then build the C# rasteriser in Release mode:
+From the repository root, the one-command setup script extracts the client when needed, builds the armory data, builds the C# rasteriser, renders all three maps and builds their fallbacks:
+
+```powershell
+.\scripts\setup-client-data.ps1 -Client "C:\World of Warcraft"
+```
+
+Pass `-SkipArmory` to render only the maps, or `-Maps az,northrend` to select maps. The manual steps below do the same work one stage at a time. Build the C# rasteriser in Release mode:
 
 ```powershell
 $env:WOW_CLIENT_DIR = "$env:TEMP\wow-client"

@@ -12,7 +12,13 @@ The armory character page shows a 3D model of the character with its equipped ge
 
 ## 1. Extract the client data (once per machine)
 
-You need a 3.3.5a client and Node.js 22 or newer (the viewer server declares that engine). In PowerShell:
+You need a 3.3.5a client and Node.js 22 or newer (the viewer server declares that engine). The fastest path for an operator is the one-command setup script, which extracts the client, generates the armory data and icons and renders the world maps:
+
+```powershell
+.\scripts\setup-client-data.ps1 -Client "C:\World of Warcraft"
+```
+
+The individual steps below remain available when you need to run one part by hand. To extract only the client tree:
 
 ```powershell
 npx --yes --package @roboto_/wotlk-viewer-server wotlk-viewer-extract --client "C:\World of Warcraft" --out "$env:TEMP\wow-client" --clean
@@ -44,7 +50,13 @@ The server reads `WOW_CLIENT_DIR` and `PORT`, and resolves client paths case-ins
 
 The armory needs client-derived data that is never committed (all output folders are gitignored): the DBC table exports, the item, talent and achievement icons, and the player class and race icons. They are Blizzard data, the same as the model data above.
 
-One command does everything - extraction reuse, DBC export, armory icon decode, class and race icon generation and WebP conversion:
+One command does everything for the armory - extraction reuse, DBC export, armory icon decode, class and race icon generation and WebP conversion. The full setup script also renders the maps and the CMS reports progress on `/admin/settings` under Client data:
+
+```powershell
+.\scripts\setup-client-data.ps1 -Client "C:\World of Warcraft"
+```
+
+Use `-SkipMaps` to generate only the armory data, or call the armory-only script directly:
 
 ```powershell
 .\scripts\setup-armory-data.ps1 -Client "C:\World of Warcraft"
