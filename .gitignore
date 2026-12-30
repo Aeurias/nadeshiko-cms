@@ -35,6 +35,15 @@ api/var/
 # at setup time (scripts/convert-armory-icons.py), never committed.
 /public/assets/armory/icons/
 
+# Generated player icons: converted from the operator's own WoW client
+# character-create icon sheets at setup time (scripts/convert-player-icons.py),
+# never committed.
+/public/assets/img/wow/class/
+/public/assets/img/wow/race/
+
+# Generated world map pyramids and fallback sheets, never committed.
+/public/assets/img/maps/
+
 # Generated armory DBC exports: extracted from the operator's own WoW
 # client at setup time (frontend/wotlk-armory/scripts/export-dbc.mjs),
 # never committed.
@@ -48,3 +57,8 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/tasks.json
 !.vscode/settings.json
+
+# Python bytecode from local renderer scripts
+__pycache__/
+*.pyc
+
