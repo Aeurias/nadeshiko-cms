@@ -26,7 +26,7 @@ final class MapStageTemplateTest extends TestCase
         $html = $this->renderStage(linkCharacters: true, linkBots: false);
 
         self::assertStringContainsString('class="cms-map__canvas"', $html);
-        self::assertStringContainsString('class="cms-map__fallback-img" src="/assets/img/maps/azeroth.jpg"', $html);
+        self::assertStringContainsString('class="cms-map__fallback-img" src="/assets/img/maps/azeroth.webp"', $html);
         self::assertStringContainsString('data-link-characters="1"', $html);
         self::assertStringContainsString('data-link-bots="0"', $html);
         self::assertStringContainsString('data-data-url="/map/data.json"', $html);
