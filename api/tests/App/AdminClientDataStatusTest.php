@@ -74,10 +74,18 @@ final class AdminClientDataStatusTest extends TestCase
     private function remove(string $path): void
     {
         if (is_dir($path)) {
-            foreach (scandir($path) ?: [] as $entry) {
+            $entries = scandir($path);
+            if ($entries === false) {
+                return;
+            }
+            foreach ($entries as $entry) {
                 if ($entry !== '.' && $entry !== '..') {
                     $child = $path . '/' . $entry;
-                    is_dir($child) ? $this->remove($child) : unlink($child);
+                    if (is_dir($child)) {
+                        $this->remove($child);
+                    } else {
+                        unlink($child);
+                    }
                 }
             }
             rmdir($path);
