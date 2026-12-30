@@ -105,8 +105,17 @@ if (-not $SkipMaps) {
     Assert-Command 'python' 'Install Python 3.11 or newer with Pillow, NumPy and SciPy.'
 }
 
-$hasClient = Test-Path (Join-Path $ExtractedDir 'World\Maps')
-if ($hasClient -and -not $Force) {
+$needExtract = $false
+if (-not $SkipArmory -and -not (Test-Path (Join-Path $ExtractedDir 'enUS\DBFilesClient'))) {
+    $needExtract = $true
+}
+if (-not $SkipMaps -and -not (Test-Path (Join-Path $ExtractedDir 'World\Maps'))) {
+    $needExtract = $true
+}
+if ($Force -and (-not $SkipArmory -or -not $SkipMaps)) {
+    $needExtract = $true
+}
+if (-not $needExtract) {
     Write-Host "==> Reusing the extracted client at $ExtractedDir"
 } else {
     Assert-Command 'node' 'Install Node.js 22 or newer to extract the client.'
