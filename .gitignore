@@ -40,6 +40,9 @@ api/var/
 /public/assets/img/wow/*
 !/public/assets/img/wow/README.md
 
+# Generated world map pyramids and fallback sheets, never committed.
+/public/assets/img/maps/
+
 # Generated armory DBC exports: extracted from the operator's own WoW
 # client at setup time (frontend/wotlk-armory/scripts/export-dbc.mjs),
 # never committed.
@@ -54,3 +57,8 @@ Thumbs.db
 !.vscode/tasks.json
 !.vscode/settings.json
 
+# Python bytecode and .NET build output from local renderer scripts
+__pycache__/
+*.pyc
+/scripts/map-render/cs/bin/
+/scripts/map-render/cs/obj/

@@ -64,16 +64,18 @@ jobs:
             npm ci --no-audit --no-fund
             npm test
 
-      - name: Install PyYAML for spec validation
-        run: pip3 install --quiet "pyyaml==6.0.2"
+      - name: Test the world map scripts
+        working-directory: frontend/world-map
+        run: npm test
+
+      - name: Install PyYAML and map render test dependencies
+        run: pip3 install --quiet "pyyaml==6.0.2" "pillow==12.3.0" "numpy==2.5.1"
+
+      - name: Test the map render scripts
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py"
 
       - name: Validate OpenAPI description
         run: python3 scripts/validate-openapi.py
 
       - name: Check documentation links
         run: python3 scripts/check-links.py
-
-      - name: Test the client icon converter
-        run: |
-            pip3 install --quiet "pillow==12.3.0"
-            python3 -m unittest discover -s scripts/tests -p "test_convert_player_icons.py"
