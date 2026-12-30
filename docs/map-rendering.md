@@ -47,7 +47,7 @@ $env:WOW_MAP_WORK = "$env:TEMP\wow-map-work"
 dotnet build scripts/map-render/cs/wmo_render.csproj -c Release
 ```
 
-`WOW_CLIENT_DIR` points at the extracted client. `WOW_MAP_WORK` holds intermediate placements, decoded textures, halo masks and the WMO renderer working files; keep it outside the repository. Both default to the system temporary folder under `wow-client` and `wow-map-work`. The commands and the default `WMO_RENDER_EXE` path target Windows PowerShell; on other systems set `WMO_RENDER_EXE` to the built `wmo_render` binary.
+`WOW_CLIENT_DIR` points at the extracted client. `WOW_MAP_WORK` holds intermediate placements, decoded textures, halo masks and the WMO renderer working files; keep it outside the repository. Both default to the system temporary folder under `wow-client` and `wow-map-work`. The commands and the default `WMO_RENDER_EXE` path target PowerShell; on other systems set `WMO_RENDER_EXE` to the built `wmo_render` binary. The one-command setup wrapper `scripts/setup-client-data.ps1` requires Windows PowerShell.
 
 Decode every WMO texture referenced by the placement tables once:
 
@@ -68,9 +68,9 @@ python scripts/map-render/gen_map.py northrend "$env:TEMP\wow-map-work\pyramids\
 python scripts/map-render/gen_map.py outland "$env:TEMP\wow-map-work\pyramids\outland" 12 8 " " 16
 ```
 
-The fifth argument is the band selector. A single space means all bands. To resume an interrupted run, pass a comma-separated list of band numbers based on the band size, for example `"0,1,2"` renders the first three groups of eight tile rows. The generator skips a band whose level tiles already exist. Lower levels are built only after every native-level tile exists; an incomplete run prints the missing tile count and exits without mipmaps, so rerun the missing bands and run the same command again.
+The fifth argument is the band selector. A single space means all bands. To resume an interrupted run, pass a comma-separated list of band numbers based on the band size, for example `"0,1,2"` renders the first three groups of eight tile rows. The generator skips a band whose level tiles already exist. Lower levels are built only after every native-level tile exists; an incomplete run prints the missing tile count, exits with a non-zero status without mipmaps, and requires you to rerun the missing bands.
 
-Render one map at a time and expect tens of minutes on a full run. A test band is enough to check the pipeline:
+Render one map at a time and expect tens of minutes on a full run. A test band checks a slice of the pipeline and exits with status 1 until the remaining bands are rendered:
 
 ```powershell
 python scripts/map-render/gen_map.py az "$env:TEMP\map-script-test" 8 8 8 17

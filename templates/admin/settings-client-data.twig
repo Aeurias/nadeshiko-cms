@@ -20,7 +20,7 @@
         </p>
         <pre class="cms-client-data__command"><code>{{ client_data.setup_command|default('.\scripts\setup-client-data.ps1 -Client "C:\World of Warcraft"') }}</code></pre>
         <p class="cms-admin-hint">
-            Needs Node.js 22 or newer, Python with Pillow, NumPy and SciPy, and the .NET 8 SDK. The generated files stay outside Git.
+            Run this from Windows PowerShell with access to the game client. It needs Node.js 22 or newer, Python with Pillow, NumPy and SciPy, and the .NET 8 SDK. The generated files stay outside Git.
         </p>
         <ul class="cms-client-data__list">
             {% for item in client_data.items|default([]) %}

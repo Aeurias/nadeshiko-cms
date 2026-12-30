@@ -49,16 +49,62 @@ final class AdminClientDataStatusTest extends TestCase
 
     public function testReadyItemsAreReported(): void
     {
-        for ($i = 1; $i <= 9; $i++) {
-            touch($this->root . '/resources/armory/dbc/table' . $i . '.csv');
+        foreach ([
+            'Achievement_3.3.5_12340.csv',
+            'AchievementCategory_3.3.5_12340.csv',
+            'GlyphProperties_3.3.5_12340.csv',
+            'ItemDisplayInfo_3.3.5_12340.csv',
+            'Item_3.3.5_12340.csv',
+            'SpellIcon_3.3.5_12340.csv',
+            'Talent_3.3.5_12340.csv',
+            'TalentTab_3.3.5_12340.csv',
+            'Spell_armory.csv',
+        ] as $file) {
+            touch($this->root . '/resources/armory/dbc/' . $file);
         }
         touch($this->root . '/public/assets/armory/icons/item.webp');
-        for ($i = 1; $i <= 10; $i++) {
-            touch($this->root . '/public/assets/img/wow/class/' . $i . '.webp');
+        foreach ([1, 2, 3, 4, 5, 6, 7, 8, 9, 11] as $id) {
+            touch($this->root . '/public/assets/img/wow/class/' . $id . '.webp');
         }
-        for ($i = 1; $i <= 20; $i++) {
+        foreach ([1, 2, 3, 4, 5, 6, 7, 8, 10, 11] as $raceId) {
+            foreach ([0, 1] as $gender) {
+                touch($this->root . '/public/assets/img/wow/race/' . $raceId . '-' . $gender . '.webp');
+            }
+        }
+        foreach (['azeroth' => 17, 'northrend' => 16, 'outland' => 16] as $name => $level) {
+            touch($this->root . '/public/assets/img/maps/' . $name . '-hd_files/' . $level . '/0_0.webp');
+            mkdir($this->root . '/public/assets/img/maps/' . $name . '-hd_files/11', 0777, true);
+            for ($row = 0; $row < 2; $row++) {
+                for ($col = 0; $col < 3; $col++) {
+                    touch($this->root . '/public/assets/img/maps/' . $name . '-hd_files/11/' . $col . '_' . $row . '.webp');
+                }
+            }
+            file_put_contents($this->root . '/public/assets/img/maps/' . $name . '.webp', 'fallback');
+        }
+
+        $summary = (new AdminClientDataStatus($this->root, 'https://example.test/modelviewer'))->summary();
+
+        self::assertSame(7, $summary['ready_count']);
+        self::assertSame(7, $summary['total_count']);
+        self::assertSame('ready', array_column($summary['items'], 'state', 'key')['model_data']);
+    }
+
+    public function testUnrelatedFilesDoNotCountAsReady(): void
+    {
+        for ($i = 1; $i <= 9; $i++) {
+            touch($this->root . '/resources/armory/dbc/table' . $i . '.csv');
+            touch($this->root . '/public/assets/img/wow/class/' . $i . '.webp');
             touch($this->root . '/public/assets/img/wow/race/' . $i . '.webp');
         }
+
+        $items = array_column((new AdminClientDataStatus($this->root))->items(), 'state', 'key');
+
+        self::assertSame('missing', $items['dbc']);
+        self::assertSame('missing', $items['player_icons']);
+    }
+
+    public function testEmptyFallbackIsReportedMissing(): void
+    {
         foreach (['azeroth' => 17, 'northrend' => 16, 'outland' => 16] as $name => $level) {
             touch($this->root . '/public/assets/img/maps/' . $name . '-hd_files/' . $level . '/0_0.webp');
             mkdir($this->root . '/public/assets/img/maps/' . $name . '-hd_files/11', 0777, true);
@@ -70,11 +116,11 @@ final class AdminClientDataStatusTest extends TestCase
             touch($this->root . '/public/assets/img/maps/' . $name . '.webp');
         }
 
-        $summary = (new AdminClientDataStatus($this->root, 'https://example.test/modelviewer'))->summary();
+        $items = array_column((new AdminClientDataStatus($this->root))->items(), 'state', 'key');
 
-        self::assertSame(7, $summary['ready_count']);
-        self::assertSame(7, $summary['total_count']);
-        self::assertSame('ready', array_column($summary['items'], 'state', 'key')['model_data']);
+        self::assertSame('missing', $items['map_azeroth']);
+        self::assertSame('missing', $items['map_northrend']);
+        self::assertSame('missing', $items['map_outland']);
     }
 
     public function testModelServerUsesViewerConfigResolver(): void

@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2026 Nadeshiko
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
@@ -181,6 +181,21 @@ class TileRenderer {
 static class Program {
     const int TILE = 512;
     static uint Fc(string s) => ((uint)s[0] << 24) | ((uint)s[1] << 16) | ((uint)s[2] << 8) | s[3];
+    static string ResolveClientPath(string root, string rel) {
+        string current = root;
+        foreach (string part in rel.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries)) {
+            string candidate = Path.Combine(current, part);
+            if (File.Exists(candidate) || Directory.Exists(candidate)) { current = candidate; continue; }
+            if (!Directory.Exists(current)) return null;
+            string match = null;
+            foreach (string entry in Directory.EnumerateFileSystemEntries(current)) {
+                if (string.Equals(Path.GetFileName(entry), part, StringComparison.OrdinalIgnoreCase)) { match = entry; break; }
+            }
+            if (match == null) return null;
+            current = match;
+        }
+        return current;
+    }
     static readonly uint TAG_MOTX = Fc("MOTX"), TAG_MOHD = Fc("MOHD"), TAG_MOMT = Fc("MOMT"), TAG_MOGP = Fc("MOGP"),
         TAG_MOVT = Fc("MOVT"), TAG_MOTV = Fc("MOTV"), TAG_MOVI = Fc("MOVI"), TAG_MOPY = Fc("MOPY");
 
@@ -273,8 +288,8 @@ static class Program {
 
     static Wmo LoadM2(string wowRoot, string rel, Dictionary<string, int> texMap) {
         try {
-            string path = Path.Combine(wowRoot, rel.Replace('/', Path.DirectorySeparatorChar));
-            if (!File.Exists(path)) return EmptyWmo();
+            string path = ResolveClientPath(wowRoot, rel);
+            if (path == null || !File.Exists(path)) return EmptyWmo();
             byte[] d = File.ReadAllBytes(path);
             if (d.Length < 184 || BitConverter.ToUInt32(d, 0) != 0x3032444Du) return EmptyWmo();
             int vc = U32(d, 60), vo = U32(d, 64);
@@ -290,7 +305,7 @@ static class Program {
             int secCount = U32(sd, 28), secOff = U32(sd, 32);
             if (vc <= 0 || (vo + (vc * 48)) > d.Length) return EmptyWmo();
             float[] verts = LoadM2VertData(d, vo, vc, 0, 48, 3);
-            float[] uvs = LoadM2VertData(d, vo, vc, 24, 48, 2);
+            float[] uvs = LoadM2VertData(d, vo, vc, 32, 48, 2);
             var tris = new List<int>(); var triTex = new List<int>(); var triBlend = new List<int>();
             AppendM2Sections(sd, d, tex, lc, lo, lookupCount, lookupOff, triCount, triOff, secCount, secOff, tris, triTex, triBlend);
             return new Wmo { Verts = verts, Uvs = uvs, Tris = tris.ToArray(), TriTex = triTex.ToArray(), TriBlend = triBlend.ToArray() };
@@ -393,7 +408,8 @@ static class Program {
 
     static Wmo LoadRootUnsafe(string wowRoot, string rel, Dictionary<string, int> texMap) {
         if (rel.EndsWith(".m2", StringComparison.OrdinalIgnoreCase)) return LoadM2(wowRoot, rel, texMap);
-        string path = Path.Combine(wowRoot, rel.Replace('/', Path.DirectorySeparatorChar));
+        string path = ResolveClientPath(wowRoot, rel);
+        if (path == null) throw new FileNotFoundException(rel);
         byte[] data = File.ReadAllBytes(path);
         var top = ParseChunks(data, 0, data.Length);
         byte[] motx = Array.Empty<byte>();

@@ -21,7 +21,21 @@ use App\Armory\ArmoryViewerConfig;
  */
 final readonly class AdminClientDataStatus
 {
-    private const DBC_EXPECTED = 9;
+    private const array DBC_FILES = [
+        'Achievement_3.3.5_12340.csv',
+        'AchievementCategory_3.3.5_12340.csv',
+        'GlyphProperties_3.3.5_12340.csv',
+        'ItemDisplayInfo_3.3.5_12340.csv',
+        'Item_3.3.5_12340.csv',
+        'SpellIcon_3.3.5_12340.csv',
+        'Talent_3.3.5_12340.csv',
+        'TalentTab_3.3.5_12340.csv',
+        'Spell_armory.csv',
+    ];
+
+    private const array CLASS_ICON_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11];
+
+    private const array RACE_ICON_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11];
 
     public function __construct(
         private string $appRoot,
@@ -66,21 +80,31 @@ final readonly class AdminClientDataStatus
     public function items(): array
     {
         $assets = $this->appRoot . '/public/assets';
-        $dbcCount = $this->countFiles($this->appRoot . '/resources/armory/dbc', 'csv');
+        $dbcCount = $this->countPresent($this->appRoot . '/resources/armory/dbc', self::DBC_FILES);
         $armoryIcons = $this->countFiles($assets . '/armory/icons', 'webp');
-        $classIcons = $this->countFiles($assets . '/img/wow/class', 'webp');
-        $raceIcons = $this->countFiles($assets . '/img/wow/race', 'webp');
+        $classIcons = $this->countPresent(
+            $assets . '/img/wow/class',
+            array_map(static fn (int $id): string => $id . '.webp', self::CLASS_ICON_IDS),
+        );
+        $raceIcons = $this->countPresent(
+            $assets . '/img/wow/race',
+            self::raceIconFiles(),
+        );
+        $dbcExpected = count(self::DBC_FILES);
+        $classExpected = count(self::CLASS_ICON_IDS);
+        $raceExpected = $classExpected * 2;
 
         $items = [
-            $this->item('dbc', 'DBC exports', $dbcCount >= self::DBC_EXPECTED ? 'ready' : 'missing', $dbcCount . ' of ' . self::DBC_EXPECTED . ' CSV tables'),
+            $this->item('dbc', 'DBC exports', $dbcCount === $dbcExpected ? 'ready' : 'missing', $dbcCount . ' of ' . $dbcExpected . ' CSV tables'),
             $this->item('armory_icons', 'Armory icons', $armoryIcons > 0 ? 'ready' : 'missing', $armoryIcons . ' WebP icons'),
-            $this->item('player_icons', 'Class and race icons', ($classIcons >= 10 && $raceIcons >= 20) ? 'ready' : 'missing', $classIcons . ' class, ' . $raceIcons . ' race'),
+            $this->item('player_icons', 'Class and race icons', ($classIcons === $classExpected && $raceIcons === $raceExpected) ? 'ready' : 'missing', $classIcons . ' class, ' . $raceIcons . ' race'),
         ];
 
         foreach (self::maps() as $key => [$label, $folder, $level, $width, $height]) {
             $hasTiles = is_file($assets . '/img/maps/' . $folder . '/' . $level . '/0_0.webp');
             $hasFallbackLevel = $this->hasCompleteFallbackLevel($assets . '/img/maps/' . $folder, $level, $width, $height);
-            $hasFallback = is_file($assets . '/img/maps/' . $key . '.webp');
+            $fallbackPath = $assets . '/img/maps/' . $key . '.webp';
+            $hasFallback = is_file($fallbackPath) && @filesize($fallbackPath) > 0;
             $state = ($hasTiles && $hasFallbackLevel && $hasFallback) ? 'ready' : 'missing';
             if (!$hasTiles) {
                 $detail = 'no rendered tiles';
@@ -161,5 +185,35 @@ final readonly class AdminClientDataStatus
         }
 
         return $count;
+    }
+
+    /**
+     * @param list<string> $files
+     */
+    private function countPresent(string $directory, array $files): int
+    {
+        $count = 0;
+        foreach ($files as $file) {
+            if (is_file($directory . '/' . $file)) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function raceIconFiles(): array
+    {
+        $files = [];
+        foreach (self::RACE_ICON_IDS as $raceId) {
+            foreach ([0, 1] as $gender) {
+                $files[] = $raceId . '-' . $gender . '.webp';
+            }
+        }
+
+        return $files;
     }
 }
