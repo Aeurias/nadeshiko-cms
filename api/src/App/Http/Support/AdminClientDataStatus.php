@@ -124,8 +124,13 @@ final readonly class AdminClientDataStatus
             return 0;
         }
 
+        $entries = scandir($directory);
+        if ($entries === false) {
+            return 0;
+        }
+
         $count = 0;
-        foreach (scandir($directory) ?: [] as $entry) {
+        foreach ($entries as $entry) {
             if (strtolower(pathinfo($entry, PATHINFO_EXTENSION)) === $extension
                 && is_file($directory . '/' . $entry)) {
                 $count++;
