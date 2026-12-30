@@ -76,8 +76,21 @@ class ConvertPlayerIconsTest(unittest.TestCase):
             self.assert_icon_colour(class_one, cell_colour(0, 0))
             class_six = Image.open(assets / "class" / "6.webp").convert("RGBA")
             self.assert_icon_colour(class_six, cell_colour(2, 1))
-            race_two_female = Image.open(assets / "race" / "2-1.webp").convert("RGBA")
-            self.assert_icon_colour(race_two_female, cell_colour(3, 3))
+            expected_race_cells = {
+                (1, 0): (0, 0), (1, 1): (2, 0),
+                (2, 0): (1, 3), (2, 1): (3, 3),
+                (3, 0): (0, 1), (3, 1): (2, 1),
+                (4, 0): (0, 3), (4, 1): (2, 3),
+                (5, 0): (1, 1), (5, 1): (3, 1),
+                (6, 0): (1, 0), (6, 1): (3, 0),
+                (7, 0): (0, 2), (7, 1): (2, 2),
+                (8, 0): (1, 2), (8, 1): (3, 2),
+                (10, 0): (1, 4), (10, 1): (3, 4),
+                (11, 0): (0, 4), (11, 1): (2, 4),
+            }
+            for (race_id, gender), (row, col) in expected_race_cells.items():
+                icon = Image.open(assets / "race" / f"{race_id}-{gender}.webp").convert("RGBA")
+                self.assert_icon_colour(icon, cell_colour(row, col))
 
     def assert_icon_colour(self, image: Image.Image, expected: tuple[int, int, int, int]) -> None:
         actual = image.getpixel((9, 9))

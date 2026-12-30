@@ -17,13 +17,13 @@
       - class_name (optional string): shown in the Class column.
         The handler maps the stored class id to its 3.3.5a name.
         A missing or blank value shows 'Unknown'.
-      - class_id (optional int): picks the class icon from the
-        bundled art. Zero or absent renders no icon.
+      - class_icon (optional string): generated class icon URL.
+        Absent renders no icon.
       - race_name (optional string): shown in the Race column.
         The handler maps the stored race id to its 3.3.5a name.
         A missing or blank value shows 'Unknown'.
-      - race_id (optional int): picks the race icon from the
-        bundled art. Zero or absent renders no icon.
+      - race_icon (optional string): generated race icon URL.
+        Absent renders no icon.
       - online (optional bool): true renders 'Online' in the
         Status column, anything else renders 'Offline'.
     - flash and errors are handled by layout/base.twig and are
@@ -74,21 +74,18 @@
                                 {% set character_level = (((character.level|default('')) ~ '')|trim) is not empty ? character.level : 'Unknown' %}
                                 {% set class_label = (character.class_name|default('')|trim) is not empty ? character.class_name : 'Unknown' %}
                                 {% set race_label = (character.race_name|default('')|trim) is not empty ? character.race_name : 'Unknown' %}
-                                {% set class_icon_id = character.class_id|default(0) %}
-                                {% set race_icon_id = character.race_id|default(0) %}
                                 <tr class="cms-characters-row">
                                     <th scope="row">{{ character_name }}</th>
                                     <td>{{ character_level }}</td>
                                     <td>
-                                        {# Icons come from the bundled 3.3.5a art; an unknown id renders nothing. #}
-                                        {% if class_icon_id %}
-                                            <img class="cms-char-icon" src="/assets/img/wow/class/{{ class_icon_id }}.webp" alt="" width="18" height="18" loading="lazy">
+                                        {% if character.class_icon|default('') is not empty %}
+                                            <img class="cms-char-icon" src="{{ character.class_icon }}" alt="" width="18" height="18" loading="lazy">
                                         {% endif %}
                                         {{ class_label }}
                                     </td>
                                     <td>
-                                        {% if race_icon_id %}
-                                            <img class="cms-char-icon" src="/assets/img/wow/race/{{ race_icon_id }}-0.webp" alt="" width="18" height="18" loading="lazy">
+                                        {% if character.race_icon|default('') is not empty %}
+                                            <img class="cms-char-icon" src="{{ character.race_icon }}" alt="" width="18" height="18" loading="lazy">
                                         {% endif %}
                                         {{ race_label }}
                                     </td>

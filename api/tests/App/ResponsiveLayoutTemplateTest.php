@@ -86,7 +86,8 @@ final class ResponsiveLayoutTemplateTest extends TestCase
 
         self::assertStringNotContainsString('/assets/img/wow/', $body);
         self::assertStringNotContainsString('rel="preload" as="image"', $body);
-        self::assertStringContainsString('cms-home__banner cms-home__banner--art', $body);
+        self::assertStringContainsString('class="cms-home__banner"', $body);
+        self::assertStringNotContainsString('cms-home__banner--art', $body);
         self::assertStringNotContainsString('crimson-pro-italic-400.woff2', $body);
         self::assertStringNotContainsString('cinzel-decorative-700.woff2', $body);
     }
@@ -100,6 +101,7 @@ final class ResponsiveLayoutTemplateTest extends TestCase
         ]);
 
         self::assertStringContainsString('href="/media/hero.webp" fetchpriority="high"', $body);
+        self::assertStringContainsString('cms-home__banner cms-home__banner--art', $body);
         self::assertStringContainsString('<img class="cms-home__art" src="/media/info.webp"', $body);
     }
 

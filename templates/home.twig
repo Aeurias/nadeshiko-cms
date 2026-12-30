@@ -18,7 +18,7 @@
       handler is wired, in which case the status block is omitted.
     - online_players (optional list of maps): currently online
       characters with name, level, class_icon and race_icon (URL or
-      null when the bundled art has no icon for that id).
+      null when no generated icon exists for that id).
     - online_limit (optional int): the row cap the list was read
       with, shown beside the online count.
     - server_info (optional list of label/value maps): facts for
@@ -49,7 +49,7 @@
 {% block content %}
     {# Operators can supply their own art with HOME_HERO_IMAGE / HOME_INFO_IMAGE. #}
     {% set banner_image = hero_image|default('') %}
-    <section class="cms-home__banner cms-home__banner--art"{% if banner_image is not empty %} style="--cms-hero-image: url('{{ banner_image }}')"{% endif %}>
+    <section class="cms-home__banner{{ banner_image is not empty ? ' cms-home__banner--art' : '' }}"{% if banner_image is not empty %} style="--cms-hero-image: url('{{ banner_image }}')"{% endif %}>
         <h1 class="cms-home__title" id="home-heading">Welcome to {{ realm_name|default('') is not empty ? realm_name : 'Your Realm' }}</h1>
         <p class="cms-home__tagline">
             {{ home_tagline|default('') is not empty ? home_tagline : 'Your player account, armory and character tools for this World of Warcraft realm, all in one place.' }}
