@@ -385,7 +385,8 @@ static class Program {
     static Wmo LoadRoot(string wowRoot, string rel, Dictionary<string, int> texMap) {
         try {
             return LoadRootUnsafe(wowRoot, rel, texMap);
-        } catch {
+        } catch (Exception ex) {
+            Console.Error.WriteLine($"warn: root failed {rel}: {ex.Message}");
             return EmptyWmo();
         }
     }
@@ -413,8 +414,17 @@ static class Program {
     }
 
     static Tex LoadTex(string file, int w, int h) {
-        byte[] d = File.ReadAllBytes(file);
-        if (d.Length != (w * h * 4)) return null;
+        byte[] d;
+        try {
+            d = File.ReadAllBytes(file);
+        } catch (Exception ex) {
+            Console.Error.WriteLine($"warn: texture unreadable {file}: {ex.Message}");
+            return null;
+        }
+        if (d.Length != (w * h * 4)) {
+            Console.Error.WriteLine($"warn: texture size mismatch {file}: {d.Length} != {w * h * 4}");
+            return null;
+        }
         byte amin = 255, amax = 0;
         for (int i = 0; i < d.Length; i += 4) {
             byte a = d[i + 3];

@@ -11,6 +11,8 @@
  * Clustering is recomputed per zoom bucket from the player rows; the
  * only DOM tooltip is built lazily for the hovered or latched node.
  */
+import { chooseEvictionKey } from './tile-cache.js';
+
 (function () {
     'use strict';
 
@@ -526,6 +528,7 @@
     LayerState.prototype.resetContextResources = function () {
         this.contextGeneration++;
         this.stageEl.classList.remove('is-webgl');
+        this.stageEl.classList.remove('is-tiles-ready');
         if (this.raf) {
             window.cancelAnimationFrame(this.raf);
             this.raf = 0;
@@ -559,6 +562,28 @@
         this.tileBuf = null;
         this.markerBuf = null;
         this.quadBuf = null;
+    };
+
+    LayerState.prototype.releaseTileCache = function () {
+        if (this.gl) {
+            this.textures.forEach(function (value) {
+                this.gl.deleteTexture(value.tex);
+            }, this);
+            if (this.singleTex) {
+                this.gl.deleteTexture(this.singleTex);
+            }
+        }
+        this.contextGeneration++;
+        this.textures.clear();
+        this.readyKeys.clear();
+        this.pendingLoads.clear();
+        this.inFlight.clear();
+        this.uploadQueue.length = 0;
+        this.activeLoads = 0;
+        this.failedTiles.clear();
+        this.singleTex = null;
+        this.singleState = 0;
+        this.stageEl.classList.remove('is-tiles-ready');
     };
 
     LayerState.prototype.onContextRestored = function () {
@@ -741,26 +766,11 @@
     };
 
     LayerState.prototype.evictOldestTexture = function (gl) {
-        var protectedLevel = this.homeLevel();
-        var oldestKey = null;
-        var oldestTime = Infinity;
-        var fallbackKey = null;
-        var fallbackTime = Infinity;
-        this.textures.forEach(function (value, key) {
-            if (value.used < fallbackTime) {
-                fallbackTime = value.used;
-                fallbackKey = key;
-            }
-            if (value.level <= protectedLevel) {
-                return;
-            }
-            if (value.used < oldestTime) {
-                oldestTime = value.used;
-                oldestKey = key;
-            }
-        });
-        var victimKey = oldestKey || fallbackKey;
+        var victimKey = chooseEvictionKey(this.textures, this.homeLevel());
         var victim = this.textures.get(victimKey);
+        if (!victim) {
+            return;
+        }
         gl.deleteTexture(victim.tex);
         this.textures.delete(victimKey);
     };
@@ -773,6 +783,7 @@
             used: performance.now(),
             level: level
         });
+        this.stageEl.classList.add('is-tiles-ready');
         while (this.textures.size > TEX_CACHE_MAX) {
             this.evictOldestTexture(this.gl);
         }
@@ -2900,6 +2911,8 @@
         }
         if (state.cssW > 0) {
             state.requestRender();
+        } else {
+            state.releaseTileCache();
         }
     }
 

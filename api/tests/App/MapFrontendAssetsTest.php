@@ -32,11 +32,12 @@ final class MapFrontendAssetsTest extends TestCase
         self::assertStringContainsString('\\xB7 Lvl', $bundle);
     }
 
-    public function testTileCacheKeepsHomeLevelTiles(): void
+    public function testMapWaitsForTilesBeforeHidingFallback(): void
     {
-        $source = $this->read('frontend/world-map/src/world-map.js');
-        self::assertStringContainsString('var TEX_CACHE_MAX = 512;', $source);
-        self::assertStringContainsString('protectedLevel', $source);
+        $css = $this->read('public/assets/css/map.css');
+        $bundle = $this->read('public/assets/js/world-map.js');
+        self::assertStringContainsString('.cms-map__stage.is-webgl.is-tiles-ready .cms-map__canvas', $css);
+        self::assertStringContainsString('is-tiles-ready', $bundle);
     }
 
     public function testMapStylesKeepHouseScrollbarAndSelectionBox(): void

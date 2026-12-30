@@ -66,6 +66,20 @@ class MapRenderScriptsTest(unittest.TestCase):
         bad[5] = 2000
         self.assertIsNone(module.chunk_heights(bytes(data), 0, bad, 32, 16))
 
+    def test_build_map_writes_placements_without_m2_counter(self) -> None:
+        module = load_script("wmo_prep.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            old_work, old_jobs, old_placements = module.WORK, module.list_jobs, module.adt_placements
+            module.WORK = tmp
+            module.list_jobs = lambda mapid: [("Expansion01", "dummy.adt", "outland")]
+            module.adt_placements = lambda folder, name, layer: []
+            try:
+                roots = module.build_map("outland")
+            finally:
+                module.WORK, module.list_jobs, module.adt_placements = old_work, old_jobs, old_placements
+            self.assertEqual(roots, set())
+            self.assertTrue((Path(tmp) / "outland" / "placements.tsv").exists())
+
     def test_parse_only_bands(self) -> None:
         module = load_script("gen_map.py")
         self.assertIsNone(module.parse_only_bands(""))

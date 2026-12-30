@@ -120,31 +120,6 @@ def m2_info(rel):
  info=(bb,texs)
  M2_CACHE[rel]=info
  return info
-def adt_m2_placements(folder, fn, layer, factor):
- data=open(os.path.join(ROOT,"World","Maps",folder,fn),"rb").read()
- top={f:(of,s) for f,of,s in chunks(data)}
- if "MMDX" not in top or "MDDF" not in top: return []
- mo,so=top["MMDX"]
- names=[x.decode("utf-8","replace").lower().replace("\\","/") for x in data[mo:mo+so].split(b"\0") if x]
- do,ds=top["MDDF"]
- out=[]
- for i in range(ds//36):
-  v=struct.unpack_from("<II6f2H",data,do+i*36)
-  nid=v[0]
-  if nid>=len(names): continue
-  root=names[nid]
-  if not root.endswith(".m2"): continue
-  if folder!="Expansion01": continue
-  if not any(k in root for k in ("rock","cliff","overhang","spire","bridge","floatingrock","crystal")): continue
-  if any(k in root for k in ("tree","bush","shrub","grass","seaweed","plant","flower","mushroom","pollen","critter","fish","bird","smoke","lightning","fire","splash","waterfall","fog","dust","cloud","canopy","thorn","fern","vine","dandelion")): continue
-  info=m2_info(root)
-  if not info: continue
-  bb,texs=info
-  scale=v[8]/1024.0
-  ext=max(abs(bb[3]-bb[0]),abs(bb[4]-bb[1]),abs(bb[5]-bb[2]))*scale
-  if ext<15.0: continue
-  out.append((root,v[2],v[3],v[4],v[5],v[6],v[7],scale,bb,texs))
- return out
 def build_map(mapid):
  factor=FACTORS[mapid]
  jobs=list_jobs(mapid)
@@ -174,7 +149,7 @@ def build_map(mapid):
    lines.append(root+"\t"+" ".join("%.6f"%v for v in vals)+"\t%.3f %.3f %.3f %.3f"%(xmin,xmax,ymin,ymax))
  os.makedirs(os.path.join(WORK,mapid),exist_ok=True)
  open(os.path.join(WORK,mapid,"placements.tsv"),"w",encoding="utf-8").write("\n".join(lines)+"\n")
- print(mapid,"placements",len(lines),"roots",len(roots),"m2",m2count,"factor",factor,"W",round(966*factor),"H",round(732*factor),flush=True)
+ print(mapid,"placements",len(lines),"roots",len(roots),"factor",factor,"W",round(966*factor),"H",round(732*factor),flush=True)
  return roots
 if __name__=="__main__":
  mode=sys.argv[1]

@@ -162,11 +162,11 @@
     cursor: grab;
 }
 
-.cms-map__stage.is-webgl .cms-map__canvas {
+.cms-map__stage.is-webgl.is-tiles-ready .cms-map__canvas {
     display: block;
 }
 
-.cms-map__stage.is-webgl .cms-map__fallback-img,
+.cms-map__stage.is-webgl.is-tiles-ready .cms-map__fallback-img,
 .cms-map__fallback-img[hidden] {
     display: none;
 }
