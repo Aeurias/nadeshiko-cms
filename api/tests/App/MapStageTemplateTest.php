@@ -65,6 +65,7 @@ final class MapStageTemplateTest extends TestCase
         self::assertStringNotContainsString('Hover a marker to see who is there', $html);
         self::assertStringContainsString('World Map', $html);
         self::assertStringContainsString('class="cms-map__stage"', $html);
+        self::assertSame(3, substr_count($html, 'data-players-list'));
     }
 
     public function testLinkFlagsFollowTheGate(): void

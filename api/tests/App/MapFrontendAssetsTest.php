@@ -45,6 +45,7 @@ final class MapFrontendAssetsTest extends TestCase
         $css = $this->read('public/assets/css/map.css');
 
         self::assertStringContainsString('.cms-map__select {', $css);
+        self::assertStringContainsString('.cms-map__zoom[hidden] {', $css);
         self::assertStringContainsString('pointer-events: none;', $css);
         self::assertStringContainsString('@supports not selector(::-webkit-scrollbar)', $css);
         self::assertStringContainsString('.cms-map__players-list::-webkit-scrollbar-thumb', $css);
@@ -107,6 +108,10 @@ final class MapFrontendAssetsTest extends TestCase
         self::assertStringContainsString('recordPlayerRowHeight', $bundle);
         self::assertStringContainsString('measureRenderedRows', $bundle);
         self::assertStringContainsString('captureListFocus', $bundle);
+        self::assertStringContainsString('aria-setsize', $bundle);
+        self::assertStringContainsString('aria-posinset', $bundle);
+        self::assertStringContainsString('pruneInFlight', $bundle);
+        self::assertStringContainsString('scheduleTileRetry', $bundle);
         self::assertMatchesRegularExpression('/\.button!==0&&\w+\.button!==2&&\w+\.pointerType/', $bundle);
 
         $guardPos = strpos($bundle, 'button!==2');

@@ -199,6 +199,10 @@
     gap: 4px;
 }
 
+.cms-map__zoom[hidden] {
+    display: none;
+}
+
 .cms-map__zoom-btn {
     min-width: 32px;
     height: 32px;

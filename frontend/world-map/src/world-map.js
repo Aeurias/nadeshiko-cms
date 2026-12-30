@@ -24,7 +24,7 @@ import { chooseEvictionKey } from './tile-cache.js';
     var HOVER_LATCH_MS = 750;
     var HOVER_CLOSE_MS = 180;
     var TILE = 512;
-    var TEX_CACHE_MAX = 512;
+    var TEX_CACHE_BYTES = 128 * 1024 * 1024;
     var UPLOADS_PER_FRAME = 2;
     var MAX_CONCURRENT_LOADS = 6;
     var TILE_RETRY_MS = 30000;
@@ -126,16 +126,16 @@ import { chooseEvictionKey } from './tile-cache.js';
         return prog;
     }
 
-    function fetchBitmap(url) {
-        return window.fetch(url, { credentials: 'same-origin' })
+    function fetchBitmap(url, signal) {
+        return window.fetch(url, { credentials: 'same-origin', signal: signal })
             .then(function (response) { return response.ok ? response.blob() : null; })
             .then(function (blob) { return blob ? createImageBitmap(blob) : null; })
             .catch(function () { return null; });
     }
 
-    function loadImageSource(url, done) {
+    function loadImageSource(url, done, signal) {
         if (typeof createImageBitmap === 'function' && window.fetch) {
-            fetchBitmap(url).then(done);
+            fetchBitmap(url, signal).then(done);
             return;
         }
         var img = new Image();
@@ -302,6 +302,8 @@ import { chooseEvictionKey } from './tile-cache.js';
         this.latchTimer = 0;
         this.latchStart = 0;
         this.closeTimer = 0;
+        this.retryTimer = 0;
+        this.retryAt = 0;
         this.tipEl = null;
         this.latchedTipEl = null;
         this.tipShownFor = null;
@@ -310,8 +312,10 @@ import { chooseEvictionKey } from './tile-cache.js';
         this.listBuilt = false;
         this.listDirty = true;
         this.textures = new Map();
+        this.textureBytes = 0;
         this.pendingLoads = new Map();
         this.inFlight = new Set();
+        this.tileControllers = new Map();
         this.readyKeys = new Set();
         this.failedTiles = new Map();
         this.uploadQueue = [];
@@ -529,15 +533,20 @@ import { chooseEvictionKey } from './tile-cache.js';
         this.contextGeneration++;
         this.stageEl.classList.remove('is-webgl');
         this.stageEl.classList.remove('is-tiles-ready');
+        if (this.controlsEl) {
+            this.controlsEl.hidden = true;
+        }
         if (this.raf) {
             window.cancelAnimationFrame(this.raf);
             this.raf = 0;
         }
         this.gl = null;
+        this.abortTileLoads();
+        this.clearUploadQueue();
+        this.cancelTileRetry();
         this.inFlight.clear();
         this.activeLoads = 0;
         this.pendingLoads.clear();
-        this.uploadQueue.length = 0;
         this.markerDirty = true;
         this.markerData = null;
     };
@@ -549,6 +558,7 @@ import { chooseEvictionKey } from './tile-cache.js';
 
     LayerState.prototype.clearGlCaches = function () {
         this.textures.clear();
+        this.textureBytes = 0;
         this.readyKeys.clear();
         this.failedTiles.clear();
         this.singleTex = null;
@@ -564,6 +574,45 @@ import { chooseEvictionKey } from './tile-cache.js';
         this.quadBuf = null;
     };
 
+    LayerState.prototype.clearUploadQueue = function () {
+        for (var i = 0; i < this.uploadQueue.length; i++) {
+            closeSource(this.uploadQueue[i].source);
+        }
+        this.uploadQueue.length = 0;
+    };
+
+    LayerState.prototype.abortTileLoads = function () {
+        this.tileControllers.forEach(function (controller) {
+            controller.abort();
+        });
+        this.tileControllers.clear();
+    };
+
+    LayerState.prototype.cancelTileRetry = function () {
+        if (this.retryTimer) {
+            window.clearTimeout(this.retryTimer);
+            this.retryTimer = 0;
+        }
+        this.retryAt = 0;
+    };
+
+    LayerState.prototype.scheduleTileRetry = function () {
+        var due = performance.now() + TILE_RETRY_MS + 50;
+        if (this.retryTimer && this.retryAt <= due) {
+            return;
+        }
+        this.cancelTileRetry();
+        var self = this;
+        this.retryAt = due;
+        this.retryTimer = window.setTimeout(function () {
+            self.retryTimer = 0;
+            self.retryAt = 0;
+            if (!self.destroyed) {
+                self.requestRender();
+            }
+        }, due - performance.now());
+    };
+
     LayerState.prototype.releaseTileCache = function () {
         if (this.gl) {
             this.textures.forEach(function (value) {
@@ -574,11 +623,14 @@ import { chooseEvictionKey } from './tile-cache.js';
             }
         }
         this.contextGeneration++;
+        this.abortTileLoads();
+        this.clearUploadQueue();
+        this.cancelTileRetry();
         this.textures.clear();
+        this.textureBytes = 0;
         this.readyKeys.clear();
         this.pendingLoads.clear();
         this.inFlight.clear();
-        this.uploadQueue.length = 0;
         this.activeLoads = 0;
         this.failedTiles.clear();
         this.singleTex = null;
@@ -661,6 +713,8 @@ import { chooseEvictionKey } from './tile-cache.js';
         var w = Math.round(rect.width);
         var h = Math.round(rect.height);
         if (!hasPositiveSize(w, h)) {
+            this.cssW = 0;
+            this.cssH = 0;
             return false;
         }
         var wasHome = this.isHomeCamera();
@@ -710,6 +764,15 @@ import { chooseEvictionKey } from './tile-cache.js';
         });
     };
 
+    LayerState.prototype.pruneInFlight = function () {
+        var wanted = this.frameWanted;
+        this.tileControllers.forEach(function (controller, key) {
+            if (!wanted.has(key)) {
+                controller.abort();
+            }
+        });
+    };
+
     LayerState.prototype.startLoad = function (key, job) {
         this.pendingLoads.delete(key);
         this.inFlight.add(key);
@@ -739,19 +802,25 @@ import { chooseEvictionKey } from './tile-cache.js';
         return url + (url.indexOf('?') === -1 ? '?' : '&') + 'v=' + encodeURIComponent(this.assetVersion);
     };
 
-    LayerState.prototype.finishTileLoad = function (key, bitmap, generation) {
+    LayerState.prototype.finishTileLoad = function (key, bitmap, generation, aborted) {
+        this.tileControllers.delete(key);
         if (generation !== this.contextGeneration) {
             closeSource(bitmap);
             return;
         }
-        this.activeLoads--;
+        this.activeLoads = Math.max(0, this.activeLoads - 1);
         this.inFlight.delete(key);
+        if (aborted) {
+            this.pumpLoads();
+            return;
+        }
         if (bitmap) {
             this.readyKeys.add(key);
             this.uploadQueue.push({ key: key, source: bitmap });
             this.requestRender();
         } else {
             this.failedTiles.set(key, performance.now() + TILE_RETRY_MS);
+            this.scheduleTileRetry();
         }
         this.pumpLoads();
     };
@@ -759,10 +828,14 @@ import { chooseEvictionKey } from './tile-cache.js';
     LayerState.prototype.loadTile = function (job, key) {
         var self = this;
         var generation = this.contextGeneration;
+        var controller = typeof AbortController === 'function' ? new AbortController() : null;
+        if (controller) {
+            this.tileControllers.set(key, controller);
+        }
         var url = this.assetUrl(this.config.pyramid.base + '/' + job.level + '/' + job.col + '_' + job.row + '.' + this.config.pyramid.format);
         loadImageSource(url, function (bitmap) {
-            self.finishTileLoad(key, bitmap, generation);
-        });
+            self.finishTileLoad(key, bitmap, generation, Boolean(controller && controller.signal.aborted));
+        }, controller ? controller.signal : undefined);
     };
 
     LayerState.prototype.evictOldestTexture = function (gl) {
@@ -773,18 +846,24 @@ import { chooseEvictionKey } from './tile-cache.js';
         }
         gl.deleteTexture(victim.tex);
         this.textures.delete(victimKey);
+        this.textureBytes = Math.max(0, this.textureBytes - (victim.bytes || 0));
     };
 
     LayerState.prototype.uploadTexture = function (entry) {
         this.readyKeys.delete(entry.key);
         var level = entry.single ? 0 : parseInt(entry.key.split('/')[0], 10) || 0;
+        var width = entry.source.width || entry.source.naturalWidth || TILE;
+        var height = entry.source.height || entry.source.naturalHeight || TILE;
+        var bytes = width * height * 4;
         this.textures.set(entry.key, {
             tex: bindBitmapTexture(this.gl, entry.source),
             used: performance.now(),
-            level: level
+            level: level,
+            bytes: bytes
         });
+        this.textureBytes += bytes;
         this.stageEl.classList.add('is-tiles-ready');
-        while (this.textures.size > TEX_CACHE_MAX) {
+        while (this.textureBytes > TEX_CACHE_BYTES && this.textures.size > 1) {
             this.evictOldestTexture(this.gl);
         }
     };
@@ -858,6 +937,7 @@ import { chooseEvictionKey } from './tile-cache.js';
         if (this.config.pyramid) {
             this.drawPyramidTiles(addQuad, verts, draws);
             this.prunePendingLoads();
+            this.pruneInFlight();
             this.pumpLoads();
         } else {
             this.drawSingleTile(addQuad);
@@ -1046,12 +1126,33 @@ import { chooseEvictionKey } from './tile-cache.js';
     };
 
     LayerState.prototype.findAnchorNode = function (anchor) {
-        return anchor ? this.findNodeByAnchor(anchor.guid, anchor.size) : null;
+        if (!anchor) {
+            return null;
+        }
+        if (anchor.guid) {
+            return this.findNodeByAnchor(anchor.guid, anchor.size);
+        }
+        for (var i = 0; i < this.nodes.length; i++) {
+            var node = this.nodes[i];
+            if (node.members.length !== anchor.size) {
+                continue;
+            }
+            for (var j = 0; j < node.members.length; j++) {
+                var player = this.players[node.members[j]];
+                if (player && player.x === anchor.x && player.y === anchor.y
+                    && player.race === anchor.race && player.cls === anchor.cls) {
+                    return node;
+                }
+            }
+        }
+        return null;
     };
 
     LayerState.prototype.restoreDataAnchors = function (anchors) {
         this.latchedNode = this.findAnchorNode(anchors.latched);
         this.hoverNode = this.findAnchorNode(anchors.hover);
+        this.latchedShownFor = null;
+        this.tipShownFor = null;
         if (this.latchedNode) {
             this.showLatchedTip();
             return;
@@ -1129,7 +1230,14 @@ import { chooseEvictionKey } from './tile-cache.js';
             return null;
         }
         var first = this.players[node.members[0]];
-        return first ? { guid: first.guid, size: node.members.length } : null;
+        return first ? {
+            guid: first.guid,
+            size: node.members.length,
+            x: first.x,
+            y: first.y,
+            race: first.race,
+            cls: first.cls
+        } : null;
     };
 
     function playerFactionCounts(p) {
@@ -1175,21 +1283,25 @@ import { chooseEvictionKey } from './tile-cache.js';
             grid.set(key, []);
         }
         grid.get(key).push(index);
+        return key;
     };
 
     LayerState.prototype.addNode = function (nodes, grid, p, index, sx, sy) {
         var counts = playerFactionCounts(p);
-        nodes.push({
+        var node = {
             x: p.x, y: p.y, sumX: p.x, sumY: p.y, sumPx: sx, sumPy: sy,
             members: [index],
             alliance: counts.alliance,
             horde: counts.horde,
-            bots: counts.bots
-        });
-        this.indexNode(grid, nodes.length - 1, sx, sy);
+            bots: counts.bots,
+            index: nodes.length,
+            gridKey: ''
+        };
+        node.gridKey = this.indexNode(grid, nodes.length, sx, sy);
+        nodes.push(node);
     };
 
-    LayerState.prototype.mergeIntoNode = function (node, p, index, sx, sy) {
+    LayerState.prototype.mergeIntoNode = function (node, grid, p, index, sx, sy) {
         var counts = playerFactionCounts(p);
         node.members.push(index);
         node.sumX += p.x;
@@ -1199,6 +1311,16 @@ import { chooseEvictionKey } from './tile-cache.js';
         node.alliance += counts.alliance;
         node.horde += counts.horde;
         node.bots += counts.bots;
+        var members = node.members.length;
+        var key = Math.floor(node.sumPx / members / GAP_PX) + ',' + Math.floor(node.sumPy / members / GAP_PX);
+        if (key !== node.gridKey) {
+            var oldCell = grid.get(node.gridKey);
+            var position = oldCell ? oldCell.indexOf(node.index) : -1;
+            if (position >= 0) {
+                oldCell.splice(position, 1);
+            }
+            node.gridKey = this.indexNode(grid, node.index, node.sumPx / members, node.sumPy / members);
+        }
     };
 
     LayerState.prototype.bucketForScale = function () {
@@ -1210,7 +1332,7 @@ import { chooseEvictionKey } from './tile-cache.js';
         var sy = p.y * this.cam.s;
         var best = this.findNearestNode(nodes, grid, sx, sy);
         if (best) {
-            this.mergeIntoNode(best, p, index, sx, sy);
+            this.mergeIntoNode(best, grid, p, index, sx, sy);
             return;
         }
         this.addNode(nodes, grid, p, index, sx, sy);
@@ -1241,9 +1363,14 @@ import { chooseEvictionKey } from './tile-cache.js';
     LayerState.prototype.restoreNodeAnchors = function (anchors) {
         this.hoverNode = this.findAnchorNode(anchors.hover);
         this.latchedNode = this.findAnchorNode(anchors.latched);
-        this.latchedShownFor = this.latchedNode;
-        this.tipShownFor = this.findAnchorNode(anchors.tip);
-        if (this.shouldHideOrphanedTip(anchors.tip)) {
+        this.latchedShownFor = null;
+        this.tipShownFor = null;
+        if (this.latchedNode) {
+            this.showLatchedTip();
+        }
+        if (this.hoverNode && this.hoverNode !== this.latchedNode) {
+            this.showHoverTip(this.hoverNode);
+        } else if (!this.latchedNode && !this.hoverNode) {
             this.hideTooltip();
         }
     };
@@ -1452,6 +1579,7 @@ import { chooseEvictionKey } from './tile-cache.js';
         if (!this.tipEl) {
             var tip = document.createElement('div');
             tip.className = 'cms-map__tip cms-map__tip--canvas';
+            tip.id = 'cms-map-tip-' + this.index;
             tip.setAttribute('role', 'tooltip');
             this.bindTipListeners(tip);
             this.stageEl.appendChild(tip);
@@ -1464,6 +1592,7 @@ import { chooseEvictionKey } from './tile-cache.js';
         if (!this.latchedTipEl) {
             var tip = document.createElement('div');
             tip.className = 'cms-map__tip cms-map__tip--canvas cms-map__tip--latched';
+            tip.id = 'cms-map-latched-tip-' + this.index;
             tip.setAttribute('role', 'tooltip');
             this.bindTipListeners(tip);
             this.stageEl.appendChild(tip);
@@ -1743,12 +1872,12 @@ import { chooseEvictionKey } from './tile-cache.js';
     };
 
     LayerState.prototype.setHover = function (node, cssX, cssY) {
-        if (node === this.hoverNode) {
-            return;
-        }
         if (this.closeTimer) {
             window.clearTimeout(this.closeTimer);
             this.closeTimer = 0;
+        }
+        if (node === this.hoverNode) {
+            return;
         }
         this.cancelLatch();
         this.hoverNode = node;
@@ -2090,6 +2219,9 @@ import { chooseEvictionKey } from './tile-cache.js';
         event.preventDefault();
         var start = this.canvasPos(event);
         this.cancelLatch();
+        this.cancelClose();
+        this.hoverNode = null;
+        this.latchedNode = null;
         this.hideTooltip();
         this.drag = {
             mode: 'box',
@@ -2269,8 +2401,8 @@ import { chooseEvictionKey } from './tile-cache.js';
         this.requestRender();
     };
 
-    LayerState.prototype.finishNodeDrag = function (drag) {
-        if (drag.moved > 3) {
+    LayerState.prototype.finishNodeDrag = function (drag, cancelled) {
+        if (cancelled || drag.moved > 3) {
             return;
         }
         if (drag.node) {
@@ -2289,7 +2421,7 @@ import { chooseEvictionKey } from './tile-cache.js';
             this.finishBoxDrag(event, drag);
             return;
         }
-        this.finishNodeDrag(drag);
+        this.finishNodeDrag(drag, event.type === 'pointercancel');
     };
 
     LayerState.prototype.handlePointerEnd = function (event) {
@@ -2465,9 +2597,6 @@ import { chooseEvictionKey } from './tile-cache.js';
         var list = details.querySelector('[data-players-list]');
         if (list) {
             this.playerListEl = list;
-            this.listen(list, 'scroll', function () {
-                self.schedulePlayerWindow();
-            }, { passive: true });
         }
     };
 
@@ -2512,6 +2641,9 @@ import { chooseEvictionKey } from './tile-cache.js';
     LayerState.prototype.destroy = function () {
         this.destroyed = true;
         this.contextGeneration++;
+        this.abortTileLoads();
+        this.clearUploadQueue();
+        this.cancelTileRetry();
         this.cancelFrame('raf');
         this.cancelFrame('playerListFrame');
         this.cancelFrame('tipScrollFrame');
@@ -2525,6 +2657,7 @@ import { chooseEvictionKey } from './tile-cache.js';
             this.deleteGlResources(this.gl);
             this.gl = null;
             this.textures.clear();
+            this.textureBytes = 0;
             this.singleTex = null;
         }
         this.stageEl.classList.remove('is-webgl');
@@ -2550,8 +2683,10 @@ import { chooseEvictionKey } from './tile-cache.js';
         return textEl;
     };
 
-    LayerState.prototype.buildPlayerListItem = function (p) {
+    LayerState.prototype.buildPlayerListItem = function (p, index, total) {
         var item = document.createElement('li');
+        item.setAttribute('aria-setsize', total);
+        item.setAttribute('aria-posinset', index + 1);
         item.appendChild(this.buildPlayerButton(p));
         return item;
     };
@@ -2689,6 +2824,17 @@ import { chooseEvictionKey } from './tile-cache.js';
         });
     };
 
+    LayerState.prototype.renderAllPlayers = function (list) {
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < this.players.length; i++) {
+            frag.appendChild(this.buildPlayerListItem(this.players[i], i, this.players.length));
+        }
+        clearNode(list);
+        list.appendChild(frag);
+        this.playerWindowStart = 0;
+        this.playerWindowEnd = this.players.length;
+    };
+
     LayerState.prototype.buildPlayersList = function () {
         var details = this.playersPanel();
         var list = this.playerListEl || (details && details.querySelector('[data-players-list]'))
@@ -2699,7 +2845,7 @@ import { chooseEvictionKey } from './tile-cache.js';
         this.playerListEl = list;
         this.playerWindowStart = -1;
         this.playerWindowEnd = -1;
-        this.renderPlayerWindow(list, false);
+        this.renderAllPlayers(list);
         this.listBuilt = true;
         this.listDirty = false;
     };
@@ -2757,7 +2903,12 @@ import { chooseEvictionKey } from './tile-cache.js';
     }
 
     function resizeObservedState(state) {
-        if (state.resize()) {
+        var changed = state.resize();
+        if (state.cssW <= 0) {
+            state.releaseTileCache();
+            return;
+        }
+        if (changed) {
             state.bucket = null;
             state.requestRender();
         }
@@ -2765,7 +2916,7 @@ import { chooseEvictionKey } from './tile-cache.js';
 
     function observeResize(states) {
         if (typeof ResizeObserver !== 'function') {
-            return;
+            return null;
         }
         var observer = new ResizeObserver(function () {
             states.forEach(resizeObservedState);
@@ -2773,6 +2924,7 @@ import { chooseEvictionKey } from './tile-cache.js';
         states.forEach(function (state) {
             observer.observe(state.stageEl);
         });
+        return observer;
     }
 
     function dataUrlFor(root) {
@@ -2800,6 +2952,16 @@ import { chooseEvictionKey } from './tile-cache.js';
         return (layerPayload.name || '') + ' map with ' + total + ' players';
     }
 
+    function clearLayer(root, state) {
+        state.setData([]);
+        var countEl = root.querySelector('[data-tab-count="' + cssEscape(state.index) + '"]');
+        if (countEl) {
+            countEl.textContent = '0';
+        }
+        var label = state.canvas.getAttribute('aria-label') || '';
+        state.canvas.setAttribute('aria-label', label.replace(/\d+ players/, '0 players'));
+    }
+
     function applyLayerPayload(root, state, layerPayload, dicts) {
         state.setData(decodePlayers(layerPayload, dicts));
         var countEl = root.querySelector('[data-tab-count="' + cssEscape(layerPayload.index) + '"]');
@@ -2810,10 +2972,18 @@ import { chooseEvictionKey } from './tile-cache.js';
     }
 
     function applyLayerData(root, byIndex, layers, dicts) {
+        var seen = {};
         layers.forEach(function (layerPayload) {
-            var state = byIndex[String(layerPayload.index)];
+            var index = String(layerPayload.index);
+            var state = byIndex[index];
             if (state) {
+                seen[index] = true;
                 applyLayerPayload(root, state, layerPayload, dicts);
+            }
+        });
+        Object.keys(byIndex).forEach(function (index) {
+            if (!seen[index]) {
+                clearLayer(root, byIndex[index]);
             }
         });
     }
@@ -2870,13 +3040,26 @@ import { chooseEvictionKey } from './tile-cache.js';
         applyInstances(root, data.instances);
     }
 
+    function clearMapData(root, byIndex) {
+        Object.keys(byIndex).forEach(function (index) {
+            clearLayer(root, byIndex[index]);
+        });
+        applyInstances(root, []);
+    }
+
     function createMapFetcher(root, byIndex, dataUrl) {
         return function () {
             return window.fetch(dataUrl, {
                 credentials: 'same-origin',
                 headers: { Accept: 'application/json' }
             }).then(function (response) {
-                return response.ok ? response.json() : null;
+                if (response.ok) {
+                    return response.json();
+                }
+                if (response.status === 401 || response.status === 403) {
+                    clearMapData(root, byIndex);
+                }
+                return null;
             }).then(function (data) {
                 if (data) {
                     applyMapData(root, byIndex, data);
@@ -2887,10 +3070,19 @@ import { chooseEvictionKey } from './tile-cache.js';
 
     function scheduleRefresh(fetchData, interval) {
         if (interval <= 0) {
-            return;
+            return function () {};
         }
+        var timer = 0;
+        var stopped = false;
         var schedule = function () {
-            window.setTimeout(function () {
+            if (stopped) {
+                return;
+            }
+            timer = window.setTimeout(function () {
+                timer = 0;
+                if (stopped) {
+                    return;
+                }
                 if (document.visibilityState !== 'visible') {
                     schedule();
                     return;
@@ -2899,6 +3091,13 @@ import { chooseEvictionKey } from './tile-cache.js';
             }, interval);
         };
         schedule();
+        return function () {
+            stopped = true;
+            if (timer) {
+                window.clearTimeout(timer);
+                timer = 0;
+            }
+        };
     }
 
     function isMapRadio(target) {
@@ -2925,10 +3124,15 @@ import { chooseEvictionKey } from './tile-cache.js';
         });
     }
 
-    function bindRadioChange(states) {
-        document.addEventListener('change', function (event) {
+    function bindRadioChange(states, controller) {
+        var handler = function (event) {
             handleRadioChange(event, states);
-        });
+        };
+        if (controller) {
+            document.addEventListener('change', handler, { signal: controller.signal });
+            return;
+        }
+        document.addEventListener('change', handler);
     }
 
     function renderVisibleStates(states) {
@@ -2939,17 +3143,57 @@ import { chooseEvictionKey } from './tile-cache.js';
         });
     }
 
+    var activeRoots = [];
+    var teardownObserver = null;
+
+    function trackRoot(root, destroy) {
+        activeRoots = activeRoots.filter(function (entry) {
+            if (entry.root === root) {
+                entry.destroy();
+                return false;
+            }
+            return true;
+        });
+        activeRoots.push({ root: root, destroy: destroy });
+        if (teardownObserver || typeof MutationObserver !== 'function') {
+            return;
+        }
+        teardownObserver = new MutationObserver(function () {
+            activeRoots = activeRoots.filter(function (entry) {
+                if (!entry.root.isConnected) {
+                    entry.destroy();
+                    return false;
+                }
+                return true;
+            });
+        });
+        teardownObserver.observe(document.documentElement, { childList: true, subtree: true });
+    }
+
     function initRoot(root) {
         var built = collectStates(root);
         if (!built.states.length) {
             return built;
         }
-        observeResize(built.states);
+        var observer = observeResize(built.states);
         var fetchData = createMapFetcher(root, built.byIndex, dataUrlFor(root));
         fetchData();
-        scheduleRefresh(fetchData, refreshInterval(root));
-        bindRadioChange(built.states);
+        var cancelRefresh = scheduleRefresh(fetchData, refreshInterval(root));
+        var controller = createListenerController();
+        bindRadioChange(built.states, controller);
         renderVisibleStates(built.states);
+        trackRoot(root, function () {
+            cancelRefresh();
+            if (observer) {
+                observer.disconnect();
+            }
+            if (controller) {
+                controller.abort();
+            }
+            built.states.forEach(function (state) {
+                state.destroy();
+            });
+        });
         return built;
     }
 
