@@ -40,6 +40,29 @@ final class ProfileTemplatesTest extends ProfilePagesTestCase
         self::assertStringContainsString('Online', $body);
     }
 
+    public function testCharactersTemplateUsesGeneratedIconUrlsOnlyWhenPresent(): void
+    {
+        $view = Twig::create($this->templatesPath(), [
+            'cache' => false,
+            'autoescape' => 'html',
+        ]);
+        $response = $view->render($this->response(), 'profile/characters.twig', [
+            'characters' => [
+                [
+                    'name' => 'Arthas',
+                    'level' => 80,
+                    'class_name' => 'Paladin',
+                    'race_name' => 'Human',
+                    'class_icon' => '/assets/img/wow/class/6.webp',
+                    'race_icon' => null,
+                ],
+            ],
+        ]);
+        $body = (string) $response->getBody();
+        self::assertStringContainsString('src="/assets/img/wow/class/6.webp"', $body);
+        self::assertStringNotContainsString('/assets/img/wow/race/', $body);
+    }
+
     public function testSecurityActivityTemplateEscapesHostileValues(): void
     {
         $view = Twig::create($this->templatesPath(), [

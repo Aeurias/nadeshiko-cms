@@ -22,6 +22,12 @@ Bundled fonts are licensed under the SIL Open Font License 1.1. See [public/asse
 
 Engine CSS and design tokens are original project work. Do not copy third-party styles into the repository unless their licence allows redistribution and you record them in `NOTICE`.
 
+## World of Warcraft client art
+
+World of Warcraft client data is copyrighted by Blizzard Entertainment and is not covered by the EUPL. The repository does not bundle or redistribute any Blizzard art, icons, maps or DBC exports; operators generate them locally from their own game client at setup time and keep the output out of Git.
+
+Class and race icons, armory icons and DBC exports are generated from the operator's own 3.3.5a client into gitignored folders by `scripts/setup-armory-data.ps1`. World map tile pyramids are generated with `scripts/map-render/`. Never commit extracted client files, generated icons, DBC exports or rendered client map tiles. Each deployment is responsible for generating its own output from the client it is licensed to use.
+
 ## Dependencies
 
 Composer dependencies keep their own licences. Before adding a dependency, check that its licence is compatible with EUPL-1.2 and update `NOTICE` if needed.

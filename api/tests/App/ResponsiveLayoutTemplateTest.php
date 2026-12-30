@@ -80,24 +80,29 @@ final class ResponsiveLayoutTemplateTest extends TestCase
         self::assertStringNotContainsString('/assets/css/tables.css', $login);
     }
 
-    public function testHomePreloadsTheHeroAndSizesItsArt(): void
+    public function testHomeOmitsArtWhenNoImageIsConfigured(): void
     {
         $body = $this->renderHome();
 
-        self::assertStringContainsString(
-            '<link rel="preload" as="image" href="/assets/img/wow/bg/panorama/hero.webp" fetchpriority="high">',
-            $body
-        );
-        self::assertStringContainsString(
-            '<img class="cms-home__art" src="/assets/img/wow/art/jaina.webp" alt="" width="800" height="723" loading="lazy" decoding="async">',
-            $body
-        );
-        self::assertStringContainsString(
-            '<img class="cms-home__art" src="/assets/img/wow/art/sylvanas.webp" alt="" width="784" height="1500" loading="lazy" decoding="async">',
-            $body
-        );
+        self::assertStringNotContainsString('/assets/img/wow/', $body);
+        self::assertStringNotContainsString('rel="preload" as="image"', $body);
+        self::assertStringContainsString('class="cms-home__banner"', $body);
+        self::assertStringNotContainsString('cms-home__banner--art', $body);
         self::assertStringNotContainsString('crimson-pro-italic-400.woff2', $body);
         self::assertStringNotContainsString('cinzel-decorative-700.woff2', $body);
+    }
+
+    public function testHomeUsesConfiguredHeroAndInfoImages(): void
+    {
+        $body = $this->renderTemplate('home.twig', [
+            'changelog_display' => 'hidden',
+            'hero_image' => '/media/hero.webp',
+            'info_image' => '/media/info.webp',
+        ]);
+
+        self::assertStringContainsString('href="/media/hero.webp" fetchpriority="high"', $body);
+        self::assertStringContainsString('cms-home__banner cms-home__banner--art', $body);
+        self::assertStringContainsString('<img class="cms-home__art" src="/media/info.webp"', $body);
     }
 
     public function testOnlinePlayersTableIsWrappedForMobileScrolling(): void

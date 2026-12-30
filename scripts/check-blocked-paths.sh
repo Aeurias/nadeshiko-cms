@@ -27,9 +27,6 @@ fi
 
 for path in "${files[@]}"; do
     [ -f "$path" ] || continue
-    # The 6992x5298 Azeroth source image feeds the committed tile
-    # pyramid and is intentionally slightly over the 2 MB ceiling.
-    [ "$path" = 'public/assets/img/maps/azeroth-hd.webp' ] && continue
     reason=
     case "$path" in
         dumps/* | */dumps/*) reason='database dump directory' ;;

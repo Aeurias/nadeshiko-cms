@@ -7,7 +7,7 @@ This folder holds the engine stylesheets, fonts and images served under `/assets
 - `css/tokens.css`: neutral design tokens for colour, spacing, radius and type. Deployments can override values without renaming tokens.
 - `css/ui.css`, `css/base.css`, `css/cms.css`, `css/auth.css`, `css/home.css`: component, base, page, authentication and home styles.
 - `fonts/`: Inter, Cinzel, Cinzel Decorative and Crimson Pro[^fonts].
-- `img/`: bundled placeholder art and icons. See `img/wow/README.md` for provenance.
+- `img/`: generated player icons and optional operator art. See `img/wow/README.md` for provenance.
 
 All styles are original engine work under the project licence. Fonts and images keep their own licences; see `NOTICE` and the folder README files.
 
