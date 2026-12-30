@@ -37,7 +37,7 @@ The local services are:
 | Service | Address | Purpose |
 | --- | --- | --- |
 | `app` | `http://127.0.0.1:8910` | PHP application and web server. |
-| `db` | `127.0.0.1:8936` | MariaDB 11.8 with synthetic fixtures. |
+| `db` | `127.0.0.1:8936` | MariaDB 13.1 with synthetic fixtures. |
 | `soap-stub` | `http://127.0.0.1:17878` | Logs SOAP commands and returns canned replies. |
 | `mailpit` | `http://127.0.0.1:8025` | Captures outgoing mail. SMTP listens on port `1025`. |
 

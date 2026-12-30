@@ -154,7 +154,7 @@ Players sign in with their game account and get profile pages, an armory, realm 
 
 - Docker Engine or Docker Desktop with Docker Compose v2.
 - An AzerothCore realm with `acore_auth`, `acore_characters` and optionally `acore_world`.
-- MariaDB 11.8 or MySQL 8.0 for the CMS database.
+- MariaDB 13.1 or MySQL 8.0 for the CMS database.
 - For production: a Linux host, a domain name and ports 80 and 443.
 
 ## Quick start
