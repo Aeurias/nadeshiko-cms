@@ -32,15 +32,16 @@
     var LAYERS = {
         '0': {
             margins: { top: 40, left: 40, bottom: 20, right: 0 },
-            pyramid: { base: '/assets/img/maps/azeroth-hd_files', width: 6992, height: 5298, format: 'webp' }
+            pyramid: { base: '/assets/img/maps/azeroth-hd_files', width: 73776, height: 55905, format: 'webp' }
         },
         '1': {
             margins: { top: 0, left: 0, bottom: 50, right: 20 },
-            image: '/assets/img/maps/outland.jpg'
+            pyramid: { base: '/assets/img/maps/outland-hd_files', width: 36052, height: 27319, format: 'webp' },
+            clearColor: [0, 0, 0]
         },
         '2': {
             margins: { top: 0, left: 40, bottom: 50, right: 0 },
-            image: '/assets/img/maps/northrend.jpg'
+            pyramid: { base: '/assets/img/maps/northrend-hd_files', width: 37031, height: 28061, format: 'webp' }
         }
     };
 
@@ -322,6 +323,31 @@
         this.destroyed = false;
     }
 
+    LayerState.prototype.maxScale = function () {
+        var pyramid = this.pyramidMaxScale();
+        if (pyramid > 0) {
+            return pyramid;
+        }
+        return this.config.maxScale || MAX_SCALE;
+    };
+
+    LayerState.prototype.pyramidMaxScale = function () {
+        var p = this.config.pyramid;
+        if (!p || p.width <= 0) {
+            return 0;
+        }
+        return this.pyramidScaleForWidth(p.width);
+    };
+
+    LayerState.prototype.pyramidScaleForWidth = function (width) {
+        var home = this.homeScale();
+        if (home <= 0) {
+            return 0;
+        }
+        var dpr = this.dpr || 1;
+        return Math.max(1, width / (STAGE_W * home * dpr));
+    };
+
     LayerState.prototype.homeScale = function () {
         var m = this.config.margins;
         var w = this.cssW - m.left - m.right;
@@ -344,7 +370,7 @@
         }
         var m = this.config.margins;
         var home = this.homeScale();
-        cam.s = clamp(cam.s, home, home * MAX_SCALE);
+        cam.s = clamp(cam.s, home, home * this.maxScale());
         cam.cx = this.clampAxis(cam.cx, this.cssW, m.left, m.right, STAGE_W, cam.s);
         cam.cy = this.clampAxis(cam.cy, this.cssH, m.top, m.bottom, STAGE_H, cam.s);
         return cam;
@@ -1014,8 +1040,14 @@
         this.requestRender();
     };
 
+    LayerState.prototype.playersPanel = function () {
+        var root = this.stageEl.closest('.cms-map') || this.stageEl;
+        return root.querySelector('.cms-map__players[data-players-panel="' + this.index + '"]')
+            || this.stageEl.querySelector('.cms-map__players');
+    };
+
     LayerState.prototype.refreshOpenPlayersList = function () {
-        var details = this.stageEl.querySelector('.cms-map__players');
+        var details = this.playersPanel();
         if (details && details.open) {
             this.buildPlayersList();
         }
@@ -1697,7 +1729,7 @@
     LayerState.prototype.zoomByAt = function (factor, cssX, cssY, animate) {
         var base = this.target || this.cam;
         var home = this.homeScale();
-        var newS = clamp(base.s * factor, home, home * MAX_SCALE);
+        var newS = clamp(base.s * factor, home, home * this.maxScale());
         if (newS === base.s) {
             return;
         }
@@ -1732,7 +1764,7 @@
         var home = this.homeScale();
         return {
             atHome: cam.s <= home * 1.0001,
-            atMax: cam.s >= home * MAX_SCALE * 0.9999
+            atMax: cam.s >= home * this.maxScale() * 0.9999
         };
     };
 
@@ -1846,7 +1878,8 @@
             uploads++;
         }
         gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-        gl.clearColor(0, 0, 0, 1);
+        var clear = this.config.clearColor || [7, 12, 22];
+        gl.clearColor(clear[0] / 255, clear[1] / 255, clear[2] / 255, 1);
         gl.clear(gl.COLOR_BUFFER_BIT);
         this.drawTiles();
         this.drawMarkers();
@@ -1973,7 +2006,7 @@
         var next = {
             cx: (p0[0] + p1[0]) / 2,
             cy: (p0[1] + p1[1]) / 2,
-            s: clamp(Math.min(this.cssW / width, this.cssH / height), home, home * MAX_SCALE)
+            s: clamp(Math.min(this.cssW / width, this.cssH / height), home, home * this.maxScale())
         };
         this.clampCamera(next);
         this.target = next;
@@ -2098,7 +2131,7 @@
             return;
         }
         var home = this.homeScale();
-        var newS = clamp(this.pinch.startCam.s * dist / this.pinch.dist, home, home * MAX_SCALE);
+        var newS = clamp(this.pinch.startCam.s * dist / this.pinch.dist, home, home * this.maxScale());
         this.cam.s = newS;
         this.cam.cx = this.pinch.midStage[0] - (midCss[0] - this.cssW / 2) / newS;
         this.cam.cy = this.pinch.midStage[1] - (midCss[1] - this.cssH / 2) / newS;
@@ -2376,7 +2409,7 @@
 
     LayerState.prototype.bindPlayerPanel = function () {
         var self = this;
-        var details = this.stageEl.querySelector('.cms-map__players');
+        var details = this.playersPanel();
         if (!details) {
             return;
         }
@@ -2385,12 +2418,14 @@
                 self.buildPlayersList();
             }
         });
-        this.listen(document, 'pointerdown', function (event) {
-            if (details.open && !details.contains(event.target)) {
-                details.open = false;
-            }
-        });
-        var list = this.stageEl.querySelector('[data-players-list]');
+        if (this.stageEl.contains(details)) {
+            this.listen(document, 'pointerdown', function (event) {
+                if (details.open && !details.contains(event.target)) {
+                    details.open = false;
+                }
+            });
+        }
+        var list = details.querySelector('[data-players-list]');
         if (list) {
             this.playerListEl = list;
             this.listen(list, 'scroll', function () {
@@ -2618,7 +2653,9 @@
     };
 
     LayerState.prototype.buildPlayersList = function () {
-        var list = this.playerListEl || this.stageEl.querySelector('[data-players-list]');
+        var details = this.playersPanel();
+        var list = this.playerListEl || (details && details.querySelector('[data-players-list]'))
+            || this.stageEl.querySelector('[data-players-list]');
         if (!this.shouldBuildPlayerList(list)) {
             return;
         }
@@ -2878,18 +2915,27 @@
     }
 
     function init() {
-        document.querySelectorAll('.cms-map__stage-area').forEach(function (area) {
-            initRoot(area);
-        });
-        if (!document.querySelector('.cms-map__stage-area')) {
-            document.querySelectorAll('.cms-map__stage').forEach(function (stageEl) {
-                var holder = document.createElement('div');
-                holder.className = 'cms-map__stage-area';
-                stageEl.parentNode.insertBefore(holder, stageEl);
-                holder.appendChild(stageEl);
-                initRoot(holder);
+        var stageAreas = document.querySelectorAll('.cms-map__stage-area');
+        if (stageAreas.length) {
+            stageAreas.forEach(function (area) {
+                initRoot(area);
             });
+            return;
         }
+        var maps = document.querySelectorAll('.cms-map');
+        if (maps.length) {
+            maps.forEach(function (root) {
+                initRoot(root);
+            });
+            return;
+        }
+        document.querySelectorAll('.cms-map__stage').forEach(function (stageEl) {
+            var holder = document.createElement('div');
+            holder.className = 'cms-map__stage-area';
+            stageEl.parentNode.insertBefore(holder, stageEl);
+            holder.appendChild(stageEl);
+            initRoot(holder);
+        });
     }
 
     if (document.readyState === 'loading') {
