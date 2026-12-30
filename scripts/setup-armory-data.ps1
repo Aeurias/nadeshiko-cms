@@ -8,10 +8,9 @@
 
 .DESCRIPTION
     One command for the whole pipeline: extracts the client once, exports
-    the DBC tables, decodes the icon BLPs, converts the referenced armory
-    icons to WebP and generates the class and race icons from the
-    character-create icon sheets. The output is Blizzard data and stays
-    gitignored - never commit it.
+    the DBC tables, decodes the icon BLPs and converts the referenced icons
+    to WebP. The output is Blizzard data and stays gitignored - never commit
+    it.
 
     Requirements: Node.js 22 or newer and Python with Pillow.
 
@@ -41,7 +40,6 @@ $root = Split-Path $PSScriptRoot -Parent
 $viewer = Join-Path $root 'frontend\wotlk-armory'
 $dbcOut = Join-Path $root 'api\resources\armory\dbc'
 $iconDump = Join-Path $env:TEMP 'icon-dump'
-$playerIconDump = Join-Path $env:TEMP 'player-icon-dump'
 
 function Invoke-Step([string] $label, [scriptblock] $action) {
     Write-Host "==> $label"
@@ -71,20 +69,11 @@ Invoke-Step 'Converting the referenced icons to WebP' {
     python (Join-Path $root 'scripts\convert-armory-icons.py') $iconDump
 }
 
-Invoke-Step 'Decoding the character-create icon sheets' {
-    node (Join-Path $viewer 'scripts\dump-player-icons.mjs') (Join-Path $ExtractedDir 'enUS\Interface\GLUES\CHARACTERCREATE') $playerIconDump
-}
-
-Invoke-Step 'Converting the class and race icons to WebP' {
-    python (Join-Path $root 'scripts\convert-player-icons.py') $playerIconDump
-}
-
 Write-Host @"
 
 Armory data is ready.
   DBC exports : $dbcOut (gitignored)
   Icons       : $root\public\assets\armory\icons (gitignored)
-  Player icons: $root\public\assets\img\wow\class and race (gitignored)
 
 Next: start the model data server and set ARMORY_MODEL_BASE.
   `$env:WOW_CLIENT_DIR = '$ExtractedDir'
