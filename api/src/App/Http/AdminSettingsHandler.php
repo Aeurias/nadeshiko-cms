@@ -15,6 +15,7 @@ use App\Auth\AdminAccountRepositoryInterface;
 use App\Mail\MailerInterface;
 use App\Session\CsrfService;
 use App\Session\SessionRecord;
+use App\App\Http\Support\AdminClientDataStatus;
 use App\Settings\BrandingAssets;
 use App\Settings\BrandingFileInspector;
 use App\Settings\SettingsFormReader;
@@ -229,6 +230,7 @@ final class AdminSettingsHandler
             'admin/settings.twig',
             array_merge(
                 $reader->formData($this->sessionCsrfTokenFromRequest($request)),
+                ['client_data' => AdminClientDataStatus::fromEnvironment(dirname(__DIR__, 3))->summary()],
                 $flash === '' ? [] : ['flash' => $flash],
                 $extra,
             ),

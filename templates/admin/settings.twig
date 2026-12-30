@@ -65,6 +65,7 @@
                     <a class="cms-admin-tab" id="settings-tab-oauth" href="#settings-oauth">OAuth</a>
                     <a class="cms-admin-tab" id="settings-tab-misc" href="#settings-misc">Misc</a>
                     <a class="cms-admin-tab" id="settings-tab-branding" href="#settings-branding">Branding</a>
+                    <a class="cms-admin-tab" id="settings-tab-client-data" href="#settings-client-data">Client data</a>
                 </nav>
 
                 <div class="cms-admin-panel" id="settings-general" data-settings-panel>
@@ -1077,6 +1078,10 @@
 
                 <div class="cms-admin-panel" id="settings-branding" data-settings-panel>
                     {% include "admin/settings-branding.twig" %}
+                </div>
+
+                <div class="cms-admin-panel" id="settings-client-data" data-settings-panel>
+                    {% include "admin/settings-client-data.twig" %}
                 </div>
 
                 <div class="cms-admin-save">

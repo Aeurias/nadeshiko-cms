@@ -7,7 +7,10 @@ Reads level 11 of each generated pyramid under public/assets/img/maps and
 writes the 966x732 WebP overviews used when WebGL2 is unavailable.
 
 Usage:
-    python scripts/map-render/build-fallbacks.py [maps-dir]
+    python scripts/map-render/build-fallbacks.py [maps-dir] [map-name ...]
+
+Map names are azeroth, northrend and outland; all three are built when none
+are passed.
 """
 
 import math
@@ -55,7 +58,13 @@ def build_fallback(maps_dir: Path, name: str, folder: str, width: int, height: i
 
 def main() -> int:
     maps_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "public" / "assets" / "img" / "maps"
-    for name, (folder, width, height, max_level) in PYRAMIDS.items():
+    requested = sys.argv[2:]
+    unknown = [name for name in requested if name not in PYRAMIDS]
+    if unknown:
+        raise SystemExit("unknown map: " + ", ".join(unknown))
+    selected = requested or list(PYRAMIDS)
+    for name in selected:
+        folder, width, height, max_level = PYRAMIDS[name]
         build_fallback(maps_dir, name, folder, width, height, max_level)
     return 0
 

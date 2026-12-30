@@ -122,7 +122,7 @@ final class AdminSettingsShowHandlerTest extends AdminSettingsHandlerTestCase
 
         self::assertSame(200, $response->getStatusCode());
 
-        foreach (['general', 'pages', 'bots', 'design', 'captcha', 'mail', 'oauth', 'misc', 'branding'] as $tab) {
+        foreach (['general', 'pages', 'bots', 'design', 'captcha', 'mail', 'oauth', 'misc', 'branding', 'client-data'] as $tab) {
             self::assertStringContainsString('id="settings-tab-' . $tab . '"', $body);
             self::assertStringContainsString('id="settings-' . $tab . '"', $body);
         }
@@ -130,6 +130,8 @@ final class AdminSettingsShowHandlerTest extends AdminSettingsHandlerTestCase
         // The tokens and appearance editors live in the Design tab,
         // before the Captcha panel.
         self::assertStringContainsString('id="settings-tokens-heading"', $body);
+        self::assertStringContainsString('setup-client-data.ps1', $body);
+        self::assertStringContainsString('Client data', $body);
         self::assertLessThan(
             strpos($body, 'id="settings-captcha"'),
             strpos($body, 'id="settings-tokens-heading"'),
