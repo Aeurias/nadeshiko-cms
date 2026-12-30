@@ -61,6 +61,12 @@ final class AdminClientDataStatusTest extends TestCase
         }
         foreach (['azeroth' => 17, 'northrend' => 16, 'outland' => 16] as $name => $level) {
             touch($this->root . '/public/assets/img/maps/' . $name . '-hd_files/' . $level . '/0_0.webp');
+            mkdir($this->root . '/public/assets/img/maps/' . $name . '-hd_files/11', 0777, true);
+            for ($row = 0; $row < 2; $row++) {
+                for ($col = 0; $col < 3; $col++) {
+                    touch($this->root . '/public/assets/img/maps/' . $name . '-hd_files/11/' . $col . '_' . $row . '.webp');
+                }
+            }
             touch($this->root . '/public/assets/img/maps/' . $name . '.webp');
         }
 
@@ -114,6 +120,24 @@ final class AdminClientDataStatusTest extends TestCase
                 putenv('ARMORY_MODEL_BASE=' . $modelBase);
             }
         }
+    }
+
+    public function testIncompletePyramidIsReportedMissing(): void
+    {
+        touch($this->root . '/public/assets/img/maps/outland-hd_files/16/0_0.webp');
+        touch($this->root . '/public/assets/img/maps/outland.webp');
+
+        $summary = (new AdminClientDataStatus($this->root))->summary();
+
+        $outland = null;
+        foreach ($summary['items'] as $item) {
+            if ($item['key'] === 'map_outland') {
+                $outland = $item;
+            }
+        }
+        self::assertIsArray($outland);
+        self::assertSame('missing', $outland['state']);
+        self::assertSame('tile pyramid incomplete', $outland['detail']);
     }
 
     private function remove(string $path): void

@@ -41,13 +41,23 @@ def build_fallback(maps_dir: Path, name: str, folder: str, width: int, height: i
         tile_size = first_tile.size[0]
     cols = math.ceil(level_width / tile_size)
     rows = math.ceil(level_height / tile_size)
+    missing = [
+        root / f"{col}_{row}.webp"
+        for row in range(rows)
+        for col in range(cols)
+        if not (root / f"{col}_{row}.webp").exists()
+    ]
+    if missing:
+        raise SystemExit(
+            f"incomplete tile level {FALLBACK_LEVEL} for {name}: "
+            f"{len(missing)} of {cols * rows} tiles missing, first: {missing[0]}"
+        )
     canvas = Image.new("RGB", (cols * tile_size, rows * tile_size), (0, 0, 0))
     for row in range(rows):
         for col in range(cols):
             tile_path = root / f"{col}_{row}.webp"
-            if tile_path.exists():
-                with Image.open(tile_path) as tile:
-                    canvas.paste(tile.convert("RGB"), (col * tile_size, row * tile_size))
+            with Image.open(tile_path) as tile:
+                canvas.paste(tile.convert("RGB"), (col * tile_size, row * tile_size))
     output = maps_dir / f"{name}.webp"
     canvas.crop((0, 0, level_width, level_height)).resize(FALLBACK_SIZE, Image.Resampling.LANCZOS).save(
         output, "WEBP", quality=85, method=6

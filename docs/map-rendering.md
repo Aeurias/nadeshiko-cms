@@ -27,6 +27,16 @@ The ocean and water settings live at the top of `scripts/map-render/gen_map.py` 
 - .NET 8 SDK to build `scripts/map-render/cs/wmo_render.csproj`.
 - Node.js 22 or newer only if you still need to extract the client tree.
 
+## One-command setup
+
+`scripts/setup-client-data.ps1` runs the armory export and the map renderer from one command and builds the fallback image for each rendered map:
+
+```powershell
+.\scripts\setup-client-data.ps1 -Client "C:\World of Warcraft"
+```
+
+Use `-Maps az,northrend` to render a subset of maps, `-SkipMaps` for armory data only and `-SkipArmory` for maps only. The manual steps below remain for individual control of each stage.
+
 ## Set up the renderer
 
 Extract the client once, then build the C# rasteriser in Release mode:

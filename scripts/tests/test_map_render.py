@@ -40,6 +40,17 @@ class MapRenderScriptsTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 module.build_fallback(Path(tmp), "test", "missing-hd_files", 1000, 800, 12)
 
+    def test_build_fallback_rejects_incomplete_level(self) -> None:
+        module = load_script("build-fallbacks.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            maps = Path(tmp)
+            level_dir = maps / "outland-hd_files" / str(module.FALLBACK_LEVEL)
+            level_dir.mkdir(parents=True)
+            Image.new("RGB", (512, 512), (30, 60, 90)).save(level_dir / "0_0.webp", "WEBP")
+            with self.assertRaises(SystemExit):
+                module.build_fallback(maps, "outland", "outland-hd_files", 36052, 27319, 16)
+            self.assertFalse((maps / "outland.webp").exists())
+
     def test_decode_alpha_compressed_and_4bit(self) -> None:
         module = load_script("adtmapper.py")
         compressed = module.decode_alpha(bytes([0x83, 200]), 4096, True)
@@ -86,7 +97,9 @@ class MapRenderScriptsTest(unittest.TestCase):
             maps = Path(tmp)
             level_dir = maps / "outland-hd_files" / str(module.FALLBACK_LEVEL)
             level_dir.mkdir(parents=True)
-            Image.new("RGB", (512, 512), (30, 60, 90)).save(level_dir / "0_0.webp", "WEBP")
+            for row in range(2):
+                for col in range(3):
+                    Image.new("RGB", (512, 512), (30, 60, 90)).save(level_dir / f"{col}_{row}.webp", "WEBP")
             argv = module.sys.argv
             module.sys.argv = ["build-fallbacks.py", str(maps), "outland"]
             try:

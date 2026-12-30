@@ -77,13 +77,20 @@ final readonly class AdminClientDataStatus
             $this->item('player_icons', 'Class and race icons', ($classIcons >= 10 && $raceIcons >= 20) ? 'ready' : 'missing', $classIcons . ' class, ' . $raceIcons . ' race'),
         ];
 
-        foreach (self::maps() as $key => [$label, $folder, $level]) {
+        foreach (self::maps() as $key => [$label, $folder, $level, $width, $height]) {
             $hasTiles = is_file($assets . '/img/maps/' . $folder . '/' . $level . '/0_0.webp');
+            $hasFallbackLevel = $this->hasCompleteFallbackLevel($assets . '/img/maps/' . $folder, $level, $width, $height);
             $hasFallback = is_file($assets . '/img/maps/' . $key . '.webp');
-            $state = ($hasTiles && $hasFallback) ? 'ready' : 'missing';
-            $detail = $hasTiles
-                ? ($hasFallback ? 'tiles and fallback ready' : 'tiles ready, fallback missing')
-                : 'no rendered tiles';
+            $state = ($hasTiles && $hasFallbackLevel && $hasFallback) ? 'ready' : 'missing';
+            if (!$hasTiles) {
+                $detail = 'no rendered tiles';
+            } elseif (!$hasFallbackLevel) {
+                $detail = 'tile pyramid incomplete';
+            } elseif (!$hasFallback) {
+                $detail = 'tiles ready, fallback missing';
+            } else {
+                $detail = 'tiles and fallback ready';
+            }
             $items[] = $this->item('map_' . $key, $label . ' map', $state, $detail);
         }
 
@@ -98,15 +105,33 @@ final readonly class AdminClientDataStatus
     }
 
     /**
-     * @return array<string, array{0: string, 1: string, 2: int}>
+     * @return array<string, array{0: string, 1: string, 2: int, 3: int, 4: int}>
      */
     private static function maps(): array
     {
         return [
-            'azeroth' => ['Azeroth', 'azeroth-hd_files', 17],
-            'northrend' => ['Northrend', 'northrend-hd_files', 16],
-            'outland' => ['Outland', 'outland-hd_files', 16],
+            'azeroth' => ['Azeroth', 'azeroth-hd_files', 17, 73776, 55905],
+            'northrend' => ['Northrend', 'northrend-hd_files', 16, 37031, 28061],
+            'outland' => ['Outland', 'outland-hd_files', 16, 36052, 27319],
         ];
+    }
+
+    private function hasCompleteFallbackLevel(string $folder, int $level, int $width, int $height): bool
+    {
+        $shift = $level - 11;
+        $levelWidth = (int) ceil($width / (2 ** $shift));
+        $levelHeight = (int) ceil($height / (2 ** $shift));
+        $cols = (int) ceil($levelWidth / 512);
+        $rows = (int) ceil($levelHeight / 512);
+        for ($row = 0; $row < $rows; $row++) {
+            for ($col = 0; $col < $cols; $col++) {
+                if (!is_file($folder . '/11/' . $col . '_' . $row . '.webp')) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

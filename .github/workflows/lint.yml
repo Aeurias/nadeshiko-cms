@@ -48,7 +48,7 @@ jobs:
       - name: Check line counts (src only)
         run: bash scripts/check-line-counts.sh --src-only
 
-      - name: Set up Node.js 22
+      - name: Set up Node.js 26
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26

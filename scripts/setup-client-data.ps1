@@ -126,9 +126,6 @@ if (-not $needExtract) {
 
 if (-not $SkipArmory) {
     & (Join-Path $PSScriptRoot 'setup-armory-data.ps1') -Client $Client -ExtractedDir $ExtractedDir
-    if ($LASTEXITCODE -ne 0) {
-        throw "Armory data setup failed with exit code $LASTEXITCODE"
-    }
 }
 
 if (-not $SkipMaps) {
