@@ -80,6 +80,29 @@ class MapRenderScriptsTest(unittest.TestCase):
             self.assertEqual(roots, set())
             self.assertTrue((Path(tmp) / "outland" / "placements.tsv").exists())
 
+    def test_build_fallbacks_accepts_selected_maps(self) -> None:
+        module = load_script("build-fallbacks.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            maps = Path(tmp)
+            level_dir = maps / "outland-hd_files" / str(module.FALLBACK_LEVEL)
+            level_dir.mkdir(parents=True)
+            Image.new("RGB", (512, 512), (30, 60, 90)).save(level_dir / "0_0.webp", "WEBP")
+            argv = module.sys.argv
+            module.sys.argv = ["build-fallbacks.py", str(maps), "outland"]
+            try:
+                result = module.main()
+            finally:
+                module.sys.argv = argv
+            self.assertEqual(result, 0)
+            self.assertTrue((maps / "outland.webp").exists())
+            self.assertFalse((maps / "azeroth.webp").exists())
+            module.sys.argv = ["build-fallbacks.py", str(maps), "missing"]
+            try:
+                with self.assertRaises(SystemExit):
+                    module.main()
+            finally:
+                module.sys.argv = argv
+
     def test_parse_only_bands(self) -> None:
         module = load_script("gen_map.py")
         self.assertIsNone(module.parse_only_bands(""))

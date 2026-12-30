@@ -2142,7 +2142,7 @@
     padding: 12px 14px;
     overflow-x: auto;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--nd-radius);
     background: var(--surface-2, rgba(127, 127, 127, 0.08));
     font-size: 13px;
     white-space: pre-wrap;
@@ -2163,7 +2163,7 @@
     align-items: center;
     padding: 10px 12px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--nd-radius);
 }
 
 .cms-client-data__label {
@@ -2178,20 +2178,20 @@
 
 .cms-client-data__badge {
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--nd-radius);
     font-size: 12px;
     font-weight: 600;
     background: rgba(127, 127, 127, 0.16);
 }
 
 .cms-client-data__item--ready .cms-client-data__badge {
-    background: rgba(46, 160, 67, 0.18);
-    color: #2ea043;
+    background: color-mix(in srgb, var(--nd-meter-ok) 18%, transparent);
+    color: var(--nd-meter-ok);
 }
 
 .cms-client-data__item--missing .cms-client-data__badge {
-    background: rgba(207, 34, 46, 0.16);
-    color: #cf222e;
+    background: color-mix(in srgb, var(--nd-danger) 16%, transparent);
+    color: var(--nd-danger);
 }
 
 @media (max-width: 720px) {

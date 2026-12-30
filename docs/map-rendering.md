@@ -76,6 +76,12 @@ The templates fall back to a static 966 x 732 WebP image when WebGL2 is unavaila
 python scripts/map-render/build-fallbacks.py
 ```
 
+Pass map names to build only the installed pyramids, for example `azeroth` or `outland`:
+
+```powershell
+python scripts/map-render/build-fallbacks.py public/assets/img/maps azeroth
+```
+
 This writes `azeroth.webp`, `northrend.webp` and `outland.webp` beside the tile folders. Point the script at another map folder by passing it as the first argument.
 
 ## Deploy generated tiles

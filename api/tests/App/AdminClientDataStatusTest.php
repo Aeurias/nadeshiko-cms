@@ -71,6 +71,51 @@ final class AdminClientDataStatusTest extends TestCase
         self::assertSame('ready', array_column($summary['items'], 'state', 'key')['model_data']);
     }
 
+    public function testModelServerUsesViewerConfigResolver(): void
+    {
+        $appEnv = getenv('APP_ENV');
+        $modelBase = getenv('ARMORY_MODEL_BASE');
+        try {
+            putenv('APP_ENV=local');
+            putenv('ARMORY_MODEL_BASE');
+            $local = AdminClientDataStatus::fromEnvironment($this->root)->items();
+            $localModel = null;
+            foreach ($local as $item) {
+                if ($item['key'] === 'model_data') {
+                    $localModel = $item;
+                }
+            }
+            self::assertIsArray($localModel);
+            self::assertSame('ready', $localModel['state']);
+            self::assertSame('http://127.0.0.1:8090', $localModel['detail']);
+
+            putenv('APP_ENV=production');
+            putenv('ARMORY_MODEL_BASE=ftp://bad.example/path?token=secret');
+            $fromEnvironment = AdminClientDataStatus::fromEnvironment($this->root)->items();
+            $rejected = null;
+            foreach ($fromEnvironment as $item) {
+                if ($item['key'] === 'model_data') {
+                    $rejected = $item;
+                }
+            }
+            self::assertIsArray($rejected);
+            self::assertSame('optional', $rejected['state']);
+            self::assertStringNotContainsString('token', $rejected['detail']);
+            self::assertStringNotContainsString('ftp://', $rejected['detail']);
+        } finally {
+            if ($appEnv === false) {
+                putenv('APP_ENV');
+            } else {
+                putenv('APP_ENV=' . $appEnv);
+            }
+            if ($modelBase === false) {
+                putenv('ARMORY_MODEL_BASE');
+            } else {
+                putenv('ARMORY_MODEL_BASE=' . $modelBase);
+            }
+        }
+    }
+
     private function remove(string $path): void
     {
         if (is_dir($path)) {

@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 namespace App\App\Http\Support;
 
+use App\Armory\ArmoryViewerConfig;
+
 /**
  * Read-only readiness summary for the operator-generated client data.
  *
@@ -29,10 +31,7 @@ final readonly class AdminClientDataStatus
 
     public static function fromEnvironment(string $appRoot): self
     {
-        $modelBase = getenv('ARMORY_MODEL_BASE');
-        $modelBase = is_string($modelBase) ? trim($modelBase) : '';
-
-        return new self($appRoot, $modelBase);
+        return new self($appRoot, ArmoryViewerConfig::base());
     }
 
     /**
@@ -131,8 +130,7 @@ final readonly class AdminClientDataStatus
 
         $count = 0;
         foreach ($entries as $entry) {
-            if (strtolower(pathinfo($entry, PATHINFO_EXTENSION)) === $extension
-                && is_file($directory . '/' . $entry)) {
+            if (strtolower(pathinfo($entry, PATHINFO_EXTENSION)) === $extension) {
                 $count++;
             }
         }

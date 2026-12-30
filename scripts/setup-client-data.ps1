@@ -159,8 +159,11 @@ if (-not $SkipMaps) {
         Copy-Item -Path (Join-Path $out '*') -Destination $target -Recurse -Force
     }
 
+    $fallbackMaps = foreach ($mapId in $Maps) {
+        if ($mapId -eq 'az') { 'azeroth' } else { $mapId }
+    }
     Invoke-Step 'Building the no-WebGL map fallbacks' {
-        python (Join-Path $rendererDir 'build-fallbacks.py') $mapsDir
+        python (Join-Path $rendererDir 'build-fallbacks.py') $mapsDir $fallbackMaps
     }
 }
 
