@@ -24,7 +24,8 @@ use Psr\Http\Message\ServerRequestInterface;
  * never from request input. When bot exclusion is wired, one
  * snapshot filters out excluded characters before rendering.
  * Class and race ids map through the fixed 3.3.5a name tables;
- * unknown ids render as 'Unknown'.
+ * unknown ids render as 'Unknown'. Generated icon URLs are returned
+ * only when the icon file exists in the public directory.
  */
 final class ProfileCharactersHandler
 {
@@ -33,8 +34,15 @@ final class ProfileCharactersHandler
         private readonly CharacterRepositoryInterface $characters,
         private readonly ?BotExclusionService $bots,
         private readonly AuthPageRenderer $pages,
+        ?string $publicDir = null,
     ) {
+        $this->publicDir = $publicDir ?? dirname(__DIR__, 3) . '/public';
     }
+
+    private readonly string $publicDir;
+
+    /** @var array<string, bool> */
+    private array $assetCache = [];
 
     public function show(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
@@ -56,12 +64,23 @@ final class ProfileCharactersHandler
                 'online' => $record->online,
                 'class_id' => $record->classId,
                 'race_id' => $record->raceId,
+                'class_icon' => $this->iconUrl('class/' . $record->classId . '.webp'),
+                'race_icon' => $this->iconUrl('race/' . $record->raceId . '-0.webp'),
             ];
         }
 
         return $this->pages->renderPublicPage($request, $response, 'profile/characters.twig', [
             'characters' => $characters,
         ]);
+    }
+
+    private function iconUrl(string $path): ?string
+    {
+        if (!array_key_exists($path, $this->assetCache)) {
+            $this->assetCache[$path] = is_file($this->publicDir . '/assets/img/wow/' . $path);
+        }
+
+        return $this->assetCache[$path] ? '/assets/img/wow/' . $path : null;
     }
 
     /**

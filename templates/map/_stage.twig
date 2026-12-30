@@ -1,0 +1,34 @@
+{#
+    Copyright (c) 2026 Nadeshiko
+    Licensed under the EUPL.
+    SPDX-License-Identifier: EUPL-1.2
+
+    Per-layer map stage shared by /map and the realm status page.
+#}
+{% set fallback_sheets = {
+    0: '/assets/img/maps/azeroth.webp',
+    1: '/assets/img/maps/outland.webp',
+    2: '/assets/img/maps/northrend.webp',
+} %}
+<div class="cms-map__stage"
+     data-map-layer="{{ layer.index }}"
+     data-link-characters="{{ link_characters ? '1' : '0' }}"
+     data-link-bots="{{ (link_bots|default(false)) ? '1' : '0' }}"
+     data-data-url="/map/data.json"
+     data-asset-version="{{ asset_version|default('') }}">
+    <img class="cms-map__fallback-img" src="{{ fallback_sheets[layer.index]|default(fallback_sheets[0]) }}"
+         alt="{{ layer.name }} map" width="966" height="732" loading="lazy" decoding="async">
+    <canvas class="cms-map__canvas" tabindex="0" role="img"
+            aria-label="{{ layer.name }} map with {{ layer.count }} players"></canvas>
+    <div class="cms-map__zoom" role="group" aria-label="Map zoom" hidden>
+        <button type="button" class="cms-map__zoom-btn" data-map-zoom="out" aria-label="Zoom out" title="Zoom out">&minus;</button>
+        <button type="button" class="cms-map__zoom-btn" data-map-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" class="cms-map__zoom-btn" data-map-zoom="reset" aria-label="Reset map zoom" title="Reset map zoom">Reset</button>
+    </div>
+    {% if stage_players|default(true) %}
+        <details class="cms-map__players">
+            <summary>Players on this map</summary>
+            <ul class="cms-map__players-list" data-players-list></ul>
+        </details>
+    {% endif %}
+</div>

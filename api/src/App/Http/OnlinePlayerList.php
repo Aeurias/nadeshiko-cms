@@ -21,9 +21,9 @@ use App\Characters\CharacterRecord;
  * guild roster. is_bot is set from the operator lists whenever the
  * feature is enabled, so the map can render shown bots fainter
  * than real players. Each row also carries the character identity
- * plus the bundled class and race icon URLs, or null when the art
+ * plus the generated class and race icon URLs, or null when the art
  * is missing. The race icon clamps unknown genders to the neutral
- * art and falls back to it when the gendered file is absent.
+ * icon and falls back to it when the gendered file is absent.
  */
 final class OnlinePlayerList
 {
@@ -62,7 +62,7 @@ final class OnlinePlayerList
     private static ?string $zoneNamesCacheDir = null;
 
     /**
-     * @param ?string $publicDir Docroot holding the bundled game art, resolved from this file when omitted
+     * @param ?string $publicDir Docroot holding generated client art, resolved from this file when omitted
      * @param ?BotExclusionService $bots Operator bot lists; null keeps every row (tests and unwired pages)
      */
     public function __construct(

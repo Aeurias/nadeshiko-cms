@@ -22,7 +22,7 @@
 }
 
 .cms-home__banner--art {
-    background-image: linear-gradient(180deg, rgba(17, 17, 17, 0.25), rgba(17, 17, 17, 0.7)), var(--cms-hero-image);
+    background-image: linear-gradient(180deg, rgb(17 17 17 / 0.25), rgb(17 17 17 / 0.7)), var(--cms-hero-image, none);
     background-size: cover;
     background-position: center;
 }
@@ -457,18 +457,17 @@
     font-size: 13px;
 }
 
-/* One continuous panorama behind the whole page below the hero,
-   kept quiet with a low-opacity overlay. The art is replaceable
-   template material (see public/assets/img/wow/README.md). Both
-   themes hold the panorama at the same opacity; the sections that
-   stay dark in light mode show it over the night surface. */
+/* One continuous wash behind the whole page below the hero, kept
+   quiet with a low-opacity overlay. Both themes hold the wash at the
+   same opacity; the sections that stay dark in light mode show it
+   over the night surface. */
 
 .cms-home::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    background-image: url("/assets/img/wow/bg/panorama/sections.webp");
+    background-image: linear-gradient(145deg, rgb(20 32 54 / 0.9), rgb(32 22 40 / 0.75) 55%, rgb(10 24 38 / 0.9));
     background-size: cover;
     background-position: center top;
     background-repeat: no-repeat;
@@ -477,11 +476,11 @@
 }
 
 /* About the server, Server status and Server changelog always use the
-   dark theme, in light mode too, so the panorama sits on the night
-   surface with the light text, icons and accents of dark mode. The
-   night base is painted below the shared panorama layer (z-index -2
-   against the panorama's -1) so the panorama keeps showing through at
-   its usual opacity. */
+   dark theme, in light mode too, so the shared gradient wash sits on
+   the night surface with the light text, icons and accents of dark
+   mode. The night base is painted below the shared wash layer
+   (z-index -2 against the wash's -1) so the wash keeps showing through
+   at its usual opacity. */
 .cms-home__section--dark {
     position: relative;
     color: var(--text);

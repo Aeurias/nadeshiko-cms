@@ -190,6 +190,7 @@ The local stack uses synthetic fixtures and needs no game database dumps. See [G
 - [Administrator guide](docs/admin-guide.md) and [Player guide](docs/player-guide.md): what each side can do.
 - [Architecture](docs/architecture.md), [Security](docs/security.md), [Tools and SOAP](docs/tools.md) and [Integrations](docs/integrations.md): how it works.
 - [Armory 3D viewer](docs/armory-3d.md): client data extraction, the model data server and the viewer bundle.
+- [World map rendering](docs/map-rendering.md): map tile generation from the game client and fallback images.
 - [Development](docs/development.md), [Extending](docs/extending.md) and [Licensing](docs/licensing.md): contributing, themes, modules and licence terms.
 - [Troubleshooting](docs/troubleshooting.md), [FAQ](docs/faq.md) and [Planned features](docs/planned.md): help and scope.
 

@@ -24,7 +24,7 @@ This reads every MPQ archive and writes the whole client tree - about 18 GB and 
 
 The viewer only reads a fraction of that. Measured on a full extraction:
 
-- Keep `CHARACTER` (362 MB), `ITEM` (1019 MB), `Environments` (70 MB - the character-creation backdrops), `DBFilesClient` (inside `enUS`) and `enUS/Interface/ICONS` (the armory item icons, step 2a).
+- Keep `CHARACTER` (362 MB), `ITEM` (1019 MB), `Environments` (70 MB - the character-creation backdrops), `DBFilesClient` (inside `enUS`), `enUS/Interface/ICONS` (the armory item icons) and `enUS/Interface/GLUES/CHARACTERCREATE` (the class and race icon sheets, step 2a).
 - Drop `World` (7.6 GB), `sound` (4.5 GB), the rest of `enUS`, `Creature`, `Dungeons`, `TILESET`, `XTextures`.
 - Inside `Textures`, drop `BakedNpcTextures`, `Minimap` and `GuildEmblems`; player and item textures live in their own folders.
 
@@ -42,9 +42,9 @@ The server reads `WOW_CLIENT_DIR` and `PORT`, and resolves client paths case-ins
 
 ## 2a. Generate the armory data (once per machine)
 
-The armory needs two kinds of data that come from your client and are never committed (both folders are gitignored): the DBC table exports and the item, talent and achievement icons. They are Blizzard data, the same as the model data above.
+The armory needs client-derived data that is never committed (all output folders are gitignored): the DBC table exports, the item, talent and achievement icons, and the player class and race icons. They are Blizzard data, the same as the model data above.
 
-One command does everything - extraction reuse, DBC export, icon decode and WebP conversion:
+One command does everything - extraction reuse, DBC export, armory icon decode, class and race icon generation and WebP conversion:
 
 ```powershell
 .\scripts\setup-armory-data.ps1 -Client "C:\World of Warcraft"
@@ -56,9 +56,11 @@ It needs Node.js 22 or newer and Python with Pillow, and takes `-ExtractedDir` (
 node frontend/wotlk-armory/scripts/export-dbc.mjs "$env:TEMP\wow-client"
 node frontend/wotlk-armory/scripts/dump-icons.mjs "$env:TEMP\wow-client\enUS\Interface\ICONS" "$env:TEMP\icon-dump"
 python scripts/convert-armory-icons.py "$env:TEMP\icon-dump"
+node frontend/wotlk-armory/scripts/dump-player-icons.mjs "$env:TEMP\wow-client\enUS\Interface\GLUES\CHARACTERCREATE" "$env:TEMP\player-icon-dump"
+python scripts/convert-player-icons.py "$env:TEMP\player-icon-dump"
 ```
 
-The DBC export writes nine CSV tables to `api/resources/armory/dbc`. The icon conversion keeps only the icons those tables reference and writes about 5,780 WebP files (roughly 12 MB) to `public/assets/armory/icons`. A few dozen referenced texture names (test textures and unused entries) exist in no client build; those slots fall back to the question-mark icon at runtime. In production, run the same commands on the deployment server from its extracted client and mount or copy the results into the app image - do not commit the output.
+The DBC export writes nine CSV tables to `api/resources/armory/dbc`. The icon conversion keeps only the icons those tables reference and writes about 5,780 WebP files (roughly 12 MB) to `public/assets/armory/icons`. The player icon conversion crops `UI-CHARACTERCREATE-CLASSES.BLP` and `UI-CharacterCreate-Races.blp` into 10 class and 20 race 18 x 18 WebP icons under `public/assets/img/wow/class` and `public/assets/img/wow/race`. Those two folders are generated at setup and are never committed; a fresh checkout without them shows no class or race icons until you run this step. A few dozen referenced texture names (test textures and unused entries) exist in no client build; those slots fall back to the question-mark icon at runtime. In production, run the same commands on the deployment server from its extracted client and mount or copy the results into the app image - do not commit the output.
 
 The DBC exporter has unit tests: `npm test` inside `frontend/wotlk-armory`.
 

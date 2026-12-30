@@ -198,4 +198,76 @@ final class ProfileCharactersActivityTest extends ProfilePagesTestCase
         self::assertNull($failed['ip_address'] ?? null);
         self::assertNull($failed['auth_method'] ?? null);
     }
+
+    public function testCharactersPassGeneratedIconsOnlyWhenFilesExist(): void
+    {
+        $publicDir = sys_get_temp_dir() . '/nadeshiko-cms-icons-' . bin2hex(random_bytes(4));
+        mkdir($publicDir . '/assets/img/wow/class', 0777, true);
+        file_put_contents($publicDir . '/assets/img/wow/class/6.webp', 'icon');
+
+        $current = $this->sessionService->create(42, 'password');
+        $this->characterRepository->recordsByAccountId[42] = [
+            new CharacterRecord(
+                guid: 501,
+                accountId: 42,
+                name: 'Arthas',
+                level: 80,
+                classId: 6,
+                raceId: 1,
+                gender: 0,
+                guildId: null,
+                online: true,
+                totalTimeSeconds: 3600,
+            ),
+        ];
+        $handler = new \App\App\Http\ProfileCharactersHandler(
+            $this->resolver,
+            $this->characterRepository,
+            null,
+            $this->pagesForSessions,
+            $publicDir,
+        );
+
+        try {
+            $response = $handler->show(
+                $this->getRequest('/profile/characters', $this->sessionCookies($current)),
+                $this->response(),
+            );
+            self::assertSame(200, $response->getStatusCode());
+            $characters = $this->lastPageData['characters'] ?? null;
+            self::assertIsArray($characters);
+            $arthas = $this->mapForName($characters, 'Arthas');
+            self::assertSame('/assets/img/wow/class/6.webp', $arthas['class_icon'] ?? null);
+            self::assertNull($arthas['race_icon'] ?? null);
+
+            unlink($publicDir . '/assets/img/wow/class/6.webp');
+            $handler->show(
+                $this->getRequest('/profile/characters', $this->sessionCookies($current)),
+                $this->response(),
+            );
+            $cached = $this->mapForName($this->lastPageData['characters'] ?? [], 'Arthas');
+            self::assertSame('/assets/img/wow/class/6.webp', $cached['class_icon'] ?? null);
+
+            $fresh = new \App\App\Http\ProfileCharactersHandler(
+                $this->resolver,
+                $this->characterRepository,
+                null,
+                $this->pagesForSessions,
+                $publicDir,
+            );
+            $fresh->show(
+                $this->getRequest('/profile/characters', $this->sessionCookies($current)),
+                $this->response(),
+            );
+            $missing = $this->mapForName($this->lastPageData['characters'] ?? [], 'Arthas');
+            self::assertNull($missing['class_icon'] ?? null);
+        } finally {
+            @unlink($publicDir . '/assets/img/wow/class/6.webp');
+            @rmdir($publicDir . '/assets/img/wow/class');
+            @rmdir($publicDir . '/assets/img/wow');
+            @rmdir($publicDir . '/assets/img');
+            @rmdir($publicDir . '/assets');
+            @rmdir($publicDir);
+        }
+    }
 }
