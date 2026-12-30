@@ -73,13 +73,13 @@ final class PlayerMapProjection
         $ypos = (int) round($y * $scale);
 
         return match (true) {
-            $mapId === 530 && $where530 === 1 => ['x' => 858 - $ypos, 'y' => 84 - $xpos, 'layer' => 0],
-            $mapId === 530 && $where530 === 2 => ['x' => 103 - $ypos, 'y' => 261 - $xpos, 'layer' => 0],
+            $mapId === 530 && $where530 === 1 => ['x' => 863 - $ypos, 'y' => 88 - $xpos, 'layer' => 0],
+            $mapId === 530 && $where530 === 2 => ['x' => 108 - $ypos, 'y' => 265 - $xpos, 'layer' => 0],
             $mapId === 530 => ['x' => 684 - $ypos, 'y' => 229 - $xpos, 'layer' => 1],
             $mapId === 571 => ['x' => 505 - $ypos, 'y' => 642 - $xpos, 'layer' => 2],
             $mapId === 609 => ['x' => 896 - $ypos, 'y' => 232 - $xpos, 'layer' => 0],
-            $mapId === 1 => ['x' => 194 - $ypos, 'y' => 398 - $xpos, 'layer' => 0],
-            $mapId === 0 => ['x' => 752 - $ypos, 'y' => 291 - $xpos, 'layer' => 0],
+            $mapId === 1 => ['x' => 199 - $ypos, 'y' => 402 - $xpos, 'layer' => 0],
+            $mapId === 0 => ['x' => 757 - $ypos, 'y' => 295 - $xpos, 'layer' => 0],
             default => null,
         };
     }

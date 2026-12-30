@@ -45,8 +45,8 @@ final class PlayerMapMarkersTest extends TestCase
 
         $player = $built['layers'][0]['markers'][0]['players'][0];
         self::assertSame(16973, $player['guid']);
-        self::assertSame(501, $player['x']);
-        self::assertSame(300, $player['y']);
+        self::assertSame(506, $player['x']);
+        self::assertSame(304, $player['y']);
         self::assertSame('alliance', $player['faction']);
         self::assertSame(['Khair'], $built['layers'][0]['markers'][0]['names']);
     }

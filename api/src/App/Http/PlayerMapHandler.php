@@ -52,13 +52,8 @@ final class PlayerMapHandler
             return HttpSupport::jsonResponse($response, 401, ['error' => 'authentication_required']);
         }
 
-        $emptyLayers = [];
-        foreach (PlayerMapProjection::LAYERS as $index => $name) {
-            $emptyLayers[] = ['index' => $index, 'name' => $name, 'count' => 0];
-        }
-
         $data = [
-            'layers' => $emptyLayers,
+            'layers' => self::emptyLayers(),
             'instances' => [],
             'online_total' => 0,
             'link_characters' => $this->visibilityGate->canViewArmory($request),
@@ -101,7 +96,7 @@ final class PlayerMapHandler
             'link_bots' => $this->visibilityGate->armoryShowsBots(),
             'online_total' => 0,
             'dicts' => ['races' => [], 'classes' => [], 'zones' => []],
-            'layers' => [],
+            'layers' => self::emptyLayers(),
             'instances' => [],
         ];
 
@@ -208,5 +203,18 @@ final class PlayerMapHandler
         } catch (Throwable) {
             return true;
         }
+    }
+
+    /**
+     * @return list<array{index: int, name: string, count: int, players: list<array{guid: int, name: string, level: int, race: string, class: string, zone: string, is_bot: bool, faction: string, x: int, y: int}>}>
+     */
+    private static function emptyLayers(): array
+    {
+        $layers = [];
+        foreach (PlayerMapProjection::LAYERS as $index => $name) {
+            $layers[] = ['index' => $index, 'name' => $name, 'count' => 0, 'players' => []];
+        }
+
+        return $layers;
     }
 }

@@ -23,7 +23,7 @@ final class PlayerMapProjectionTest extends TestCase
     {
         // x=-8913, y=555: scale 0.025140 -> xpos -224, ypos 14.
         self::assertSame(
-            ['x' => 738, 'y' => 515, 'layer' => 0],
+            ['x' => 743, 'y' => 519, 'layer' => 0],
             PlayerMapProjection::project(0, -8913.2, 554.6),
         );
     }
@@ -32,7 +32,7 @@ final class PlayerMapProjectionTest extends TestCase
     {
         // x=1629, y=-4373: xpos 41, ypos -110.
         self::assertSame(
-            ['x' => 304, 'y' => 357, 'layer' => 0],
+            ['x' => 309, 'y' => 361, 'layer' => 0],
             PlayerMapProjection::project(1, 1629.4, -4373.4),
         );
     }
@@ -59,7 +59,7 @@ final class PlayerMapProjectionTest extends TestCase
     {
         // x=6000, y=-2000 -> -4349, 4357 -> xpos -109, ypos 110.
         self::assertSame(
-            ['x' => 748, 'y' => 193, 'layer' => 0],
+            ['x' => 753, 'y' => 197, 'layer' => 0],
             PlayerMapProjection::project(530, 6000.0, -2000.0),
         );
     }
@@ -68,7 +68,7 @@ final class PlayerMapProjectionTest extends TestCase
     {
         // x=-2500, y=-12000 -> 1461, 1931 -> xpos 37, ypos 49.
         self::assertSame(
-            ['x' => 54, 'y' => 224, 'layer' => 0],
+            ['x' => 59, 'y' => 228, 'layer' => 0],
             PlayerMapProjection::project(530, -2500.0, -12000.0),
         );
     }
