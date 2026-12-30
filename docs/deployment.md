@@ -109,15 +109,6 @@ docker compose -f docker-compose.prod.yml ps
 
 Always name `docker-compose.prod.yml`; never use a bare `docker compose up` in production.
 
-## Generate client art
-
-The repository does not ship game art. Generate your own player icons, armory data and world maps from your World of Warcraft 3.3.5a client and keep the output out of Git:
-
-- Player class and race icons, armory icons and DBC exports: run `scripts/setup-armory-data.ps1` on a host with the client, Node.js 22 and Python with Pillow, then copy the generated folders into the deployment image or a mounted volume. The script writes `public/assets/armory/icons`, `public/assets/img/wow/class`, `public/assets/img/wow/race`, `api/resources/armory/dbc`; all four are gitignored. See [Armory 3D viewer](armory-3d.md).
-- World map tile pyramids: render with `scripts/map-render/` on a host with the extracted client, Python with Pillow, NumPy and SciPy, and .NET 8, then copy `azeroth-hd_files`, `northrend-hd_files` and `outland-hd_files` into `public/assets/img/maps/` and rebuild the no-WebGL fallbacks with `scripts/map-render/build-fallbacks.py`. See [World map rendering](map-rendering.md).
-
-The production stack builds its image from the checkout and its `assets` service copies `public/` into the served volume, so generate the art in the checkout on the build host before `docker compose -f docker-compose.prod.yml up -d --build`. The gitignored output folders are still included in the Docker build context. Repeat the generation on a fresh clone or provide the folders from a persistent volume; otherwise icons are missing and the map has no fallback image. Never commit generated client art. Keep the client archives on storage independent of the realm and website hosting accounts.
-
 ## Apply migrations
 
 ```bash
