@@ -33,6 +33,16 @@ final class ArmoryMobileLayoutStylesheetTest extends TestCase
         );
 
         $mobile = $this->mediaBlock($armory, '720px');
+        self::assertStringContainsString("grid-template-columns: auto minmax(0, 1fr) auto;", $mobile);
+        self::assertStringContainsString("grid-template-columns: repeat(2, 44px);", $mobile);
+        $mediaPos = strpos($armory, '@media (max-width: 720px)');
+        $baseSheetPos = strpos($armory, ".cms-armory__sheet {\n");
+        $baseSlotsPos = strpos($armory, ".cms-armory__slots {\n");
+        self::assertNotFalse($mediaPos);
+        self::assertNotFalse($baseSheetPos);
+        self::assertNotFalse($baseSlotsPos);
+        self::assertGreaterThan($baseSheetPos, $mediaPos);
+        self::assertGreaterThan($baseSlotsPos, $mediaPos);
         foreach ([
             '.cms-armory {',
             '.cms-armory__head {',
@@ -67,6 +77,8 @@ final class ArmoryMobileLayoutStylesheetTest extends TestCase
             '.cms-armory__sheet:not(.cms-armory__sheet--no-model) {',
             $narrow
         );
+        self::assertStringContainsString("grid-template-columns: 44px minmax(0, 1fr) 44px;", $narrow);
+        self::assertStringContainsString("grid-template-columns: 44px;", $narrow);
         self::assertStringNotContainsString('.cms-armory__sheet {', $narrow);
 
         foreach ([
