@@ -23,8 +23,8 @@
       with, shown beside the online count.
     - server_info (optional list of label/value maps): facts for
       the About section, from HOME_SERVER_INFO.
-    - hero_image and info_image (optional URLs): override the
-      bundled placeholder art (HOME_HERO_IMAGE, HOME_INFO_IMAGE).
+    - hero_image and info_image (optional URLs): operator-supplied
+      home art (HOME_HERO_IMAGE, HOME_INFO_IMAGE); omitted when unset.
     - realmlist_host (optional string): the realm address shown in
       How to connect (REALMLIST_HOST).
     - signed_in_hint (optional bool): hides the sign-in button
@@ -39,17 +39,17 @@
 {% block title %}{{ brand_name|default('Your Realm') }}{% endblock %}
 
 {% block head_extra %}
-    {% set hero_preload = hero_image|default('') is not empty ? hero_image : '/assets/img/wow/bg/panorama/hero.webp' %}
-    <link rel="preload" as="image" href="{{ hero_preload }}" fetchpriority="high">
+    {% if hero_image|default('') is not empty %}
+        <link rel="preload" as="image" href="{{ hero_image }}" fetchpriority="high">
+    {% endif %}
     <link rel="preload" href="/assets/fonts/crimson-pro-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/assets/css/home.css?v={{ asset_version }}">
 {% endblock %}
 
 {% block content %}
-    {# The bundled art is a replaceable placeholder; deployments
-       override it with HOME_HERO_IMAGE / HOME_INFO_IMAGE. #}
-    {% set banner_image = hero_image|default('') is not empty ? hero_image : '/assets/img/wow/bg/panorama/hero.webp' %}
-    <section class="cms-home__banner cms-home__banner--art" style="--cms-hero-image: url('{{ banner_image }}')">
+    {# Operators can supply their own art with HOME_HERO_IMAGE / HOME_INFO_IMAGE. #}
+    {% set banner_image = hero_image|default('') %}
+    <section class="cms-home__banner cms-home__banner--art"{% if banner_image is not empty %} style="--cms-hero-image: url('{{ banner_image }}')"{% endif %}>
         <h1 class="cms-home__title" id="home-heading">Welcome to {{ realm_name|default('') is not empty ? realm_name : 'Your Realm' }}</h1>
         <p class="cms-home__tagline">
             {{ home_tagline|default('') is not empty ? home_tagline : 'Your player account, armory and character tools for this World of Warcraft realm, all in one place.' }}
@@ -68,9 +68,11 @@
                 </p>
             </div>
             <div class="cms-home__row">
-                <div class="cms-home__row-art">
-                    <img class="cms-home__art" src="{{ info_image|default('') is not empty ? info_image : '/assets/img/wow/art/jaina.webp' }}" alt="" width="800" height="723" loading="lazy" decoding="async">
-                </div>
+                {% if info_image|default('') is not empty %}
+                    <div class="cms-home__row-art">
+                        <img class="cms-home__art" src="{{ info_image }}" alt="" width="800" height="723" loading="lazy" decoding="async">
+                    </div>
+                {% endif %}
                 <div class="cms-home__row-body">
                     <h3 class="cms-home__subtitle">Server information</h3>
                     {% set info_rows = server_info|default([]) %}
@@ -170,9 +172,6 @@
                             </div>
                         </li>
                     </ol>
-                </div>
-                <div class="cms-home__row-art">
-                    <img class="cms-home__art" src="/assets/img/wow/art/sylvanas.webp" alt="" width="784" height="1500" loading="lazy" decoding="async">
                 </div>
             </div>
         </section>

@@ -20,6 +20,7 @@ curl https://wow.example.com/ready
 - Caddy serves static files from the refreshed `public_files` volume and sends PHP requests to php-fpm on the internal network. Port `9000` is not published.
 - Minification runs at deployment, not in the image build, so the repository keeps readable CSS source. Set `ASSET_VERSION` in `api/.env` when a deployment changes the served files without changing the image version.
 - Caddy compresses `application/octet-stream` as well as text, fonts and JSON, covering the armory model data server files.
+- The `assets` service refreshes the served volume from the image's `public/` folder. Generate client art (class and race icons, armory icons, DBC exports and map tiles) in the checkout on the build host before the image build, because the gitignored output is copied into the image from `public/`; see [Deployment](deployment.md#generate-client-art).
 - `caddy_data` holds certificates and keys. Back it up with the host or accept re-issuance.
 - Caddy skips access logging for password reset, verify-email and OAuth callback paths.
 - Both containers drop capabilities, forbid privilege escalation and limit logs to 10 MB × 3 files.

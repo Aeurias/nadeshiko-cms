@@ -235,12 +235,12 @@
     font-family: var(--nd-font-ui);
 }
 
-/* Dark mode: the house panorama behind the card instead of a flat
-   black page. The wash keeps the card and its text readable. */
+/* Dark mode: a navy wash behind the card instead of a flat black
+   page. The wash keeps the card and its text readable. */
 [data-theme="dark"] .cms-auth-page--panel {
     background-image:
         linear-gradient(rgb(12 9 10 / 0.78), rgb(12 9 10 / 0.94)),
-        url('/assets/img/wow/bg/panorama/sections.webp');
+        linear-gradient(145deg, #142036, #201628 55%, #0a1826);
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
