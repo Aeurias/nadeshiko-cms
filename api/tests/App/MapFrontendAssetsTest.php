@@ -32,6 +32,14 @@ final class MapFrontendAssetsTest extends TestCase
         self::assertStringContainsString('\\xB7 Lvl', $bundle);
     }
 
+    public function testMapWaitsForTilesBeforeHidingFallback(): void
+    {
+        $css = $this->read('public/assets/css/map.css');
+        $bundle = $this->read('public/assets/js/world-map.js');
+        self::assertStringContainsString('.cms-map__stage.is-webgl.is-tiles-ready .cms-map__canvas', $css);
+        self::assertStringContainsString('is-tiles-ready', $bundle);
+    }
+
     public function testMapStylesKeepHouseScrollbarAndSelectionBox(): void
     {
         $css = $this->read('public/assets/css/map.css');
@@ -84,6 +92,11 @@ final class MapFrontendAssetsTest extends TestCase
         self::assertStringContainsString('showLatchedTip', $bundle);
         self::assertStringContainsString('showHoverTip', $bundle);
         self::assertStringContainsString('cms-map__tip--latched', $bundle);
+        self::assertStringContainsString('cms-map__fallback-img', $bundle);
+        self::assertStringContainsString('naturalWidth', $bundle);
+        self::assertStringContainsString('pointerdown', $bundle);
+        self::assertStringContainsString('.cms-map__stage-area', $bundle);
+        self::assertStringNotContainsString('onerror=', $this->read('templates/map.twig'));
     }
 
     public function testWorldMapBundleKeepsBoxZoomGuardAndMeasuredPlayerRows(): void
