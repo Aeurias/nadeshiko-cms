@@ -2914,7 +2914,20 @@
         return built;
     }
 
+    function bindFallbackImages() {
+        document.querySelectorAll('.cms-map__fallback-img').forEach(function (img) {
+            function hideBroken() {
+                img.hidden = true;
+            }
+            img.addEventListener('error', hideBroken);
+            if (img.complete && img.naturalWidth === 0) {
+                hideBroken();
+            }
+        });
+    }
+
     function init() {
+        bindFallbackImages();
         var stageAreas = document.querySelectorAll('.cms-map__stage-area');
         if (stageAreas.length) {
             stageAreas.forEach(function (area) {

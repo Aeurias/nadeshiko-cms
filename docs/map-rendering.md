@@ -37,9 +37,9 @@ $env:WOW_MAP_WORK = "$env:TEMP\wow-map-work"
 dotnet build scripts/map-render/cs/wmo_render.csproj -c Release
 ```
 
-`WOW_CLIENT_DIR` points at the extracted client. `WOW_MAP_WORK` holds intermediate placements, decoded textures, halo masks and the WMO renderer working files; keep it outside the repository. Both default to the system temporary folder under `wow-client` and `wow-map-work`.
+`WOW_CLIENT_DIR` points at the extracted client. `WOW_MAP_WORK` holds intermediate placements, decoded textures, halo masks and the WMO renderer working files; keep it outside the repository. Both default to the system temporary folder under `wow-client` and `wow-map-work`. The commands and the default `WMO_RENDER_EXE` path target Windows PowerShell; on other systems set `WMO_RENDER_EXE` to the built `wmo_render` binary.
 
-Decode every WMO and M2 texture referenced by the placement tables once:
+Decode every WMO texture referenced by the placement tables once:
 
 ```powershell
 python scripts/map-render/wmo_prep.py placements
@@ -89,5 +89,4 @@ Keep generated tiles out of Git. On a production host, render on a machine with 
 | `WOW_CLIENT_DIR` | Extracted 3.3.5a client tree. |
 | `WOW_MAP_WORK` | Working directory for placements, textures, halo cache and renderer output. |
 | `WMO_RENDER_EXE` | Path to the compiled `wmo_render` binary; defaults to `scripts/map-render/cs/bin/Release/net8.0/wmo_render.exe`. |
-| `WOW_MAP_REFERENCE_DIR` | Folder holding the fallback reference images used by optional diagnostics. |
 | `NOWMO` | Set to any value to skip the C# structure pass for a terrain-only test render. |

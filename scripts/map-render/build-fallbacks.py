@@ -11,7 +11,6 @@ Usage:
 """
 
 import math
-import os
 import sys
 from pathlib import Path
 
@@ -36,7 +35,8 @@ def build_fallback(maps_dir: Path, name: str, folder: str, width: int, height: i
     first = root / "0_0.webp"
     if not first.exists():
         raise SystemExit(f"missing tile: {first}")
-    tile_size = Image.open(first).size[0]
+    with Image.open(first) as first_tile:
+        tile_size = first_tile.size[0]
     cols = math.ceil(level_width / tile_size)
     rows = math.ceil(level_height / tile_size)
     canvas = Image.new("RGB", (cols * tile_size, rows * tile_size), (0, 0, 0))
@@ -44,7 +44,8 @@ def build_fallback(maps_dir: Path, name: str, folder: str, width: int, height: i
         for col in range(cols):
             tile_path = root / f"{col}_{row}.webp"
             if tile_path.exists():
-                canvas.paste(Image.open(tile_path).convert("RGB"), (col * tile_size, row * tile_size))
+                with Image.open(tile_path) as tile:
+                    canvas.paste(tile.convert("RGB"), (col * tile_size, row * tile_size))
     output = maps_dir / f"{name}.webp"
     canvas.crop((0, 0, level_width, level_height)).resize(FALLBACK_SIZE, Image.Resampling.LANCZOS).save(
         output, "WEBP", quality=85, method=6

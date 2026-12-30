@@ -35,12 +35,6 @@ api/var/
 # at setup time (scripts/convert-armory-icons.py), never committed.
 /public/assets/armory/icons/
 
-# Generated player icons: converted from the operator's own WoW client
-# character-create icon sheets at setup time (scripts/convert-player-icons.py),
-# never committed.
-/public/assets/img/wow/class/
-/public/assets/img/wow/race/
-
 # Generated world map pyramids and fallback sheets, never committed.
 /public/assets/img/maps/
 
@@ -58,7 +52,9 @@ Thumbs.db
 !.vscode/tasks.json
 !.vscode/settings.json
 
-# Python bytecode from local renderer scripts
+# Python bytecode and .NET build output from local renderer scripts
 __pycache__/
 *.pyc
+/scripts/map-render/cs/bin/
+/scripts/map-render/cs/obj/
 

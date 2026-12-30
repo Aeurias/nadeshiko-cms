@@ -64,8 +64,11 @@ jobs:
             npm ci --no-audit --no-fund
             npm test
 
-      - name: Install PyYAML for spec validation
-        run: pip3 install --quiet "pyyaml==6.0.2"
+      - name: Install PyYAML and map render test dependencies
+        run: pip3 install --quiet "pyyaml==6.0.2" pillow numpy
+
+      - name: Test the map render scripts
+        run: python3 -m unittest discover -s scripts/tests -p "test_*.py"
 
       - name: Validate OpenAPI description
         run: python3 scripts/validate-openapi.py

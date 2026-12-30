@@ -39,6 +39,7 @@ final class MapStageTemplateTest extends TestCase
         self::assertStringNotContainsString('cms-map__marker', $html);
         self::assertStringNotContainsString('cms-map__tip', $html);
         self::assertStringNotContainsString('openseadragon', $html);
+        self::assertStringNotContainsString('onerror=', $html);
     }
 
     public function testMapPageOmitsTheSubtitleLine(): void

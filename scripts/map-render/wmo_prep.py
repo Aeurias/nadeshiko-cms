@@ -1,9 +1,7 @@
-# Copyright (c) 2026 Nadeshiko
+﻿# Copyright (c) 2026 Nadeshiko
 # Licensed under the EUPL.
 # SPDX-License-Identifier: EUPL-1.2
-import collections
 import hashlib
-import json
 import math
 import os
 import struct
@@ -20,10 +18,13 @@ WORK=os.path.abspath(os.environ.get("WOW_MAP_WORK", os.path.join(tempfile.gettem
 ROOT=am.ROOT
 FACTORS={"outland":1024/(am.TILE_WORLD*0.051446),"northrend":1024/(am.TILE_WORLD*0.050085),"az":1024/(am.TILE_WORLD*0.025140)}
 def chunks(buf,start=0,end=None):
- pos=start; end=end or len(buf)
+ pos=start
+ end=end or len(buf)
  while pos+8<=end:
-  fcc=buf[pos:pos+4][::-1].decode("ascii","replace"); size=struct.unpack_from("<I",buf,pos+4)[0]
-  yield fcc,pos+8,size; pos+=8+size
+  fcc=buf[pos:pos+4][::-1].decode("ascii","replace")
+  size=struct.unpack_from("<I",buf,pos+4)[0]
+  yield fcc,pos+8,size
+  pos+=8+size
 def adt_placements(folder, fn, layer):
  data=open(os.path.join(ROOT,"World","Maps",folder,fn),"rb").read()
  top={f:(of,s) for f,of,s in chunks(data)}
@@ -40,7 +41,9 @@ def adt_placements(folder, fn, layer):
  return out
 def rot_matrix(rx,ry,rz):
  rx,ry,rz=math.radians(rx),math.radians(ry),math.radians(rz)
- cx,sx=math.cos(rx),math.sin(rx); cy,sy=math.cos(ry),math.sin(ry); cz,sz=math.cos(rz),math.sin(rz)
+ cx,sx=math.cos(rx),math.sin(rx)
+ cy,sy=math.cos(ry),math.sin(ry)
+ cz,sz=math.cos(rz),math.sin(rz)
  Ry=[[cy,0,sy],[0,1,0],[-sy,0,cy]]
  Rx=[[1,0,0],[0,cx,-sx],[0,sx,cx]]
  Rz=[[cz,-sz,0],[sz,cz,0],[0,0,1]]
@@ -52,41 +55,47 @@ def placement_transform(layer, factor, posx,posy,posz, rx,ry,rz,scale=1.0):
  def world(local):
   q=(local[1]*scale,local[2]*scale,local[0]*scale)
   r=mv(R,q)
-  ax=posx+r[0]; ay=posy+r[1]; az=posz+r[2]
-  wx=am.ORIGIN-az; wy=am.ORIGIN-ax
+  ax=posx+r[0]
+  ay=posy+r[1]
+  az=posz+r[2]
+  wx=am.ORIGIN-az
+  wy=am.ORIGIN-ax
   sx,sy=am.stage_xy(layer,wx,wy)
   return (sx*factor, sy*factor, ay)
  p0=world((0,0,0))
  cols=[]
  for e in ((1,0,0),(0,1,0),(0,0,1)):
-  p=world(e); cols.append(((p[0]-p0[0]),(p[1]-p0[1]),(p[2]-p0[2])))
+  p=world(e)
+  cols.append(((p[0]-p0[0]),(p[1]-p0[1]),(p[2]-p0[2])))
  # px = p0[0] + ex0*lx + ey0*ly + ez0*lz etc
  c0=p0
  a=[[cols[0][0],cols[1][0],cols[2][0]],[cols[0][1],cols[1][1],cols[2][1]],[cols[0][2],cols[1][2],cols[2][2]]]
  return (c0,a)
+def _iter_adt_files(folder):
+ for n in os.listdir(os.path.join(ROOT,"World","Maps",folder)):
+  if not n.lower().endswith(".adt"): continue
+  parts=n[:-4].split("_")
+  if len(parts)!=3: continue
+  yield n,int(parts[1]),int(parts[2])
+
+def _az_layer(folder,col,row):
+ if folder=="Azeroth": return "az0"
+ if folder=="Kalimdor": return "az1"
+ if col>=40 and row<=22: return "az_eversong"
+ if col>=49 and row>=31: return "az_azuremyst"
+ return None
+
 def list_jobs(mapid):
  jobs=[]
  if mapid=="az":
   for folder in ("Azeroth","Kalimdor","Expansion01"):
-   d=os.path.join(ROOT,"World","Maps",folder)
-   for n in os.listdir(d):
-    if not n.lower().endswith(".adt"): continue
-    parts=n[:-4].split("_")
-    if len(parts)!=3: continue
-    col,row=int(parts[1]),int(parts[2])
-    if folder=="Azeroth": layer="az0"
-    elif folder=="Kalimdor": layer="az1"
-    elif col>=40 and row<=22: layer="az_eversong"
-    elif col>=49 and row>=31: layer="az_azuremyst"
-    else: continue
-    jobs.append((folder,n,layer))
+   for n,col,row in _iter_adt_files(folder):
+    layer=_az_layer(folder,col,row)
+    if layer is not None:
+     jobs.append((folder,n,layer))
  else:
   folder={"outland":"Expansion01","northrend":"Northrend"}[mapid]
-  d=os.path.join(ROOT,"World","Maps",folder)
-  for n in os.listdir(d):
-   if not n.lower().endswith(".adt"): continue
-   parts=n[:-4].split("_")
-   if len(parts)!=3: continue
+  for n,col,row in _iter_adt_files(folder):
    jobs.append((folder,n,mapid))
  return jobs
 M2_CACHE={}
@@ -95,9 +104,11 @@ def m2_info(rel):
  try:
   d=open(os.path.join(ROOT,*rel.split("/")),"rb").read()
  except OSError:
-  M2_CACHE[rel]=None; return None
+  M2_CACHE[rel]=None
+  return None
  if len(d)<184 or d[:4]!=b"MD20":
-  M2_CACHE[rel]=None; return None
+  M2_CACHE[rel]=None
+  return None
  bb=struct.unpack_from("<6f",d,160)
  texs=[]
  tc,to=struct.unpack_from("<II",d,80)
@@ -137,7 +148,10 @@ def adt_m2_placements(folder, fn, layer, factor):
 def build_map(mapid):
  factor=FACTORS[mapid]
  jobs=list_jobs(mapid)
- lines=[]; roots=set(); seen=set(); m2seen=set(); m2count=0
+ lines=[]
+ roots=set()
+ seen=set()
+ m2count=0
  for folder,n,layer in jobs:
   for pl in adt_placements(folder,n,layer):
    root,px,py,pz,rx,ry,rz,minx,miny,minz,maxx,maxy,maxz=pl
@@ -153,9 +167,13 @@ def build_map(mapid):
    p_b=am.stage_xy(layer, am.ORIGIN-minz, am.ORIGIN-maxx)
    p_c=am.stage_xy(layer, am.ORIGIN-maxz, am.ORIGIN-minx)
    p_d=am.stage_xy(layer, am.ORIGIN-maxz, am.ORIGIN-maxx)
-   xs=[p[0]*factor for p in (p_a,p_b,p_c,p_d)]; ys=[p[1]*factor for p in (p_a,p_b,p_c,p_d)]
+   xs=[p[0]*factor for p in (p_a,p_b,p_c,p_d)]
+   ys=[p[1]*factor for p in (p_a,p_b,p_c,p_d)]
    pad=4.0
-   xmin=min(xs)-pad; xmax=max(xs)+pad; ymin=min(ys)-pad; ymax=max(ys)+pad
+   xmin=min(xs)-pad
+   xmax=max(xs)+pad
+   ymin=min(ys)-pad
+   ymax=max(ys)+pad
    roots.add(root)
    vals=[c0[0],c0[1],c0[2],a[0][0],a[0][1],a[0][2],a[1][0],a[1][1],a[1][2],a[2][0],a[2][1],a[2][2]]
    lines.append(root+"\t"+" ".join("%.6f"%v for v in vals)+"\t%.3f %.3f %.3f %.3f"%(xmin,xmax,ymin,ymax))
@@ -180,7 +198,8 @@ if __name__=="__main__":
     if info: texs.update(info[1])
     continue
    p=os.path.join(ROOT,*r.split("/"))
-   d=open(p,"rb").read(); top={f:(of,s) for f,of,s in chunks(d)}
+   d=open(p,"rb").read()
+   top={f:(of,s) for f,of,s in chunks(d)}
    motx=d[top["MOTX"][0]:sum(top["MOTX"])] if "MOTX" in top else b""
    if "MOMT" in top:
     of,s=top["MOMT"]
@@ -189,11 +208,15 @@ if __name__=="__main__":
      t=motx[to:].split(b"\0")[0].decode("utf-8","replace")
      if t: texs.add(t.lower().replace("\\","/"))
   print("textures",len(texs),flush=True)
-  idx=[]; miss=[]; t0=time.time()
+  idx=[]
+  miss=[]
+  t0=time.time()
   for i,t in enumerate(sorted(texs)):
    p=am.resolve_texture(t)
-   if not p: miss.append(t); continue
-   h=hashlib.md5(t.encode()).hexdigest()
+   if not p:
+       miss.append(t)
+       continue
+   h=hashlib.md5(t.encode(),usedforsecurity=False).hexdigest()
    outp=os.path.join(WORK,"tex",h+".rgba")
    if not os.path.exists(outp):
     im=Image.open(p).convert("RGBA")

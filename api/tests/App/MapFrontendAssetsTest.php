@@ -84,6 +84,8 @@ final class MapFrontendAssetsTest extends TestCase
         self::assertStringContainsString('showLatchedTip', $bundle);
         self::assertStringContainsString('showHoverTip', $bundle);
         self::assertStringContainsString('cms-map__tip--latched', $bundle);
+        self::assertStringContainsString('cms-map__fallback-img', $bundle);
+        self::assertStringNotContainsString('onerror=', $this->read('templates/map.twig'));
     }
 
     public function testWorldMapBundleKeepsBoxZoomGuardAndMeasuredPlayerRows(): void

@@ -3,10 +3,8 @@
 # SPDX-License-Identifier: EUPL-1.2
 """World of Warcraft 3.3.5a ADT/terrain decoder used by the map renderer."""
 
-import json
 import os
 import struct
-import sys
 import tempfile
 import time
 from PIL import Image
@@ -72,10 +70,14 @@ def sample_pattern(name, cw, ch):
     y0 = np.floor(fv).astype(np.int32)
     tx = (fu - x0).astype(np.float32)[..., None]
     ty = (fv - y0).astype(np.float32)[..., None]
-    x0m = x0 % size; x1m = (x0 + 1) % size
-    y0m = y0 % size; y1m = (y0 + 1) % size
-    c00 = tex[y0m, x0m]; c10 = tex[y0m, x1m]
-    c01 = tex[y1m, x0m]; c11 = tex[y1m, x1m]
+    x0m = x0 % size
+    x1m = (x0 + 1) % size
+    y0m = y0 % size
+    y1m = (y0 + 1) % size
+    c00 = tex[y0m, x0m]
+    c10 = tex[y0m, x1m]
+    c01 = tex[y1m, x0m]
+    c11 = tex[y1m, x1m]
     top = c00 * (1 - tx) + c10 * tx
     bot = c01 * (1 - tx) + c11 * tx
     pat = top * (1 - ty) + bot * ty
@@ -92,8 +94,10 @@ def alpha_resized(a, cw, ch):
         sv = (yy + 0.5) * 64.0 / ch - 0.5
         fx = np.floor(su).astype(np.int32)
         fy = np.floor(sv).astype(np.int32)
-        x0 = np.clip(fx, 0, 63); x1 = np.clip(fx + 1, 0, 63)
-        y0 = np.clip(fy, 0, 63); y1 = np.clip(fy + 1, 0, 63)
+        x0 = np.clip(fx, 0, 63)
+        x1 = np.clip(fx + 1, 0, 63)
+        y0 = np.clip(fy, 0, 63)
+        y1 = np.clip(fy + 1, 0, 63)
         tx = np.clip(su - fx, 0, 1).astype(np.float32)
         ty = np.clip(sv - fy, 0, 1).astype(np.float32)
         ALPHA_CACHE[key] = (x0, x1, tx, y0, y1, ty)
@@ -117,15 +121,18 @@ def decode_alpha(raw, size, compressed):
         p = 0
         end = len(raw)
         while p < end and len(out) < 4096:
-            header = raw[p]; p += 1
+            header = raw[p]
+            p += 1
             count = header & 0x7F
             if count == 0:
                 continue
             if header & 0x80:
-                val = raw[p] if p < end else 0; p += 1
+                val = raw[p] if p < end else 0
+                p += 1
                 out.extend([val] * count)
             else:
-                out.extend(raw[p:p+count]); p += count
+                out.extend(raw[p:p+count])
+                p += count
         arr = np.frombuffer(bytes(out[:4096]), dtype=np.uint8)
         if len(arr) < 4096:
             arr = np.pad(arr, (0, 4096 - len(arr)))
@@ -229,85 +236,106 @@ WATER_PALETTES = {
 
 FEL_LAVA_PALETTE = ((112, 184, 54), (28, 68, 28))
 
+def _full_water(instances, cw, ch, return_mask):
+    if len(instances) != 1:
+        return None
+    inst = instances[0]
+    full = (inst["xo"] == 0 and inst["yo"] == 0 and inst["w"] == 8 and inst["h"] == 8
+            and inst["exists"] is None and inst["depth"] is None and inst["lt"] in (1, 2, 5))
+    if not full:
+        return None
+    _, deep = WATER_PALETTES[inst["lt"]]
+    water = np.empty((ch, cw, 3), dtype=np.float32)
+    water[...] = np.array(deep, dtype=np.float32)
+    return (water, np.zeros((ch, cw), dtype=bool)) if return_mask else water
+
+
+def _bilinear(grid, fx, fy, w, h):
+    vx = np.clip(fx, 0, w)
+    vy = np.clip(fy, 0, h)
+    x0 = np.floor(vx).astype(np.int32)
+    y0 = np.floor(vy).astype(np.int32)
+    x1 = np.minimum(x0 + 1, w)
+    y1 = np.minimum(y0 + 1, h)
+    tx = (vx - x0).astype(np.float32)
+    ty = (vy - y0).astype(np.float32)
+    return (grid[y0, x0] * (1 - tx) * (1 - ty) + grid[y0, x1] * tx * (1 - ty) +
+            grid[y1, x0] * (1 - tx) * ty + grid[y1, x1] * tx * ty)
+
+
+def _water_depth(inst, fx, fy, w, h, heights, lt, cw, ch):
+    surface = inst.get("height")
+    if surface is not None and heights is not None:
+        surf = _bilinear(surface, fx, fy, w, h)
+        return np.clip(surf - heights, 0.0, 8.0), 5.0
+    if inst["depth"] is not None:
+        return _bilinear(inst["depth"], fx, fy, w, h), 120.0
+    if lt in (1, 2, 5) and inst["lvf"] == 2 and inst["depth"] is None:
+        return np.full((ch, cw), 255.0, dtype=np.float32), 120.0
+    fill = 0.0 if lt not in (1, 2, 5) else 20.0
+    return np.full((ch, cw), fill, dtype=np.float32), 120.0
+
+
+def _water_waves(u, v):
+    return (np.sin(u * 63.0 + np.sin(v * 37.0) * 1.6) * np.sin(v * 57.0 + np.sin(u * 29.0) * 1.2) * 0.65 +
+            np.sin(u * 131.0 + v * 79.0) * np.sin(v * 113.0 - u * 61.0) * 0.35)
+
+
+def _water_colour(inst, lt, fel_lava, u, v, d, depth_scale):
+    if fel_lava and lt == 3:
+        shallow, deep = FEL_LAVA_PALETTE
+    else:
+        shallow, deep = WATER_PALETTES.get(lt, WATER_PALETTES[2])
+    t = np.clip(d / depth_scale, 0.0, 1.0)
+    water = (np.array(shallow, dtype=np.float32)[None, None, :] * (1 - t[..., None]) +
+             np.array(deep, dtype=np.float32)[None, None, :] * t[..., None])
+    wav = _water_waves(u, v)
+    if fel_lava and lt == 3:
+        water = water * (1.0 + wav[..., None] * 0.42)
+        return water + (np.maximum(wav, 0.0) * 0.7)[..., None] * np.array([10.0, 18.0, 6.0], dtype=np.float32)
+    tf = np.clip(1.0 - t / 0.6, 0.0, 1.0) ** 1.4
+    water = water * (1.0 + wav[..., None] * 0.34 * tf[..., None])
+    return water + (np.maximum(wav, 0.0) * tf)[..., None] * np.array([4.0, 7.0, 10.0], dtype=np.float32)
+
+
+def _instance_inside(inst, u, v):
+    w, h = inst["w"], inst["h"]
+    if w <= 0 or h <= 0:
+        return None
+    col_lo = inst["xo"] / 8.0
+    col_hi = (inst["xo"] + w) / 8.0
+    row_lo = inst["yo"] / 8.0
+    row_hi = (inst["yo"] + h) / 8.0
+    inside = (u >= col_lo) & (u < col_hi) & (v >= row_lo) & (v < row_hi)
+    if not inside.any():
+        return None
+    fx = (u - col_lo) / (col_hi - col_lo) * w
+    fy = (v - row_lo) / (row_hi - row_lo) * h
+    ci = np.clip(np.floor(fx).astype(np.int32), 0, w - 1)
+    ri = np.clip(np.floor(fy).astype(np.int32), 0, h - 1)
+    if inst["exists"] is not None:
+        inside &= inst["exists"][ri, ci]
+    return inside, fx, fy, w, h
+
+
 def apply_water(color, cw, ch, instances, return_mask=False, fel_lava=False, heights=None):
     land = np.ones((ch, cw), dtype=bool)
     if not instances:
         return (color, land) if return_mask else color
-    if len(instances) == 1:
-        inst = instances[0]
-        if (inst["xo"] == 0 and inst["yo"] == 0 and inst["w"] == 8 and inst["h"] == 8
-                and inst["exists"] is None and inst["depth"] is None and inst["lt"] in (1, 2, 5)):
-            _, deep = WATER_PALETTES[inst["lt"]]
-            water = np.empty_like(color)
-            water[...] = np.array(deep, dtype=np.float32)
-            return (water, np.zeros((ch, cw), dtype=bool)) if return_mask else water
+    full = _full_water(instances, cw, ch, return_mask)
+    if full is not None:
+        return full
     yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
     u = (xx + 0.5) / cw
     v = (yy + 0.5) / ch
     for inst in instances:
+        geom = _instance_inside(inst, u, v)
+        if geom is None:
+            continue
+        inside, fx, fy, w, h = geom
         lt = inst["lt"]
-        w, h = inst["w"], inst["h"]
-        if w <= 0 or h <= 0:
-            continue
-        col_lo = inst["xo"] / 8.0
-        col_hi = (inst["xo"] + w) / 8.0
-        row_lo = inst["yo"] / 8.0
-        row_hi = (inst["yo"] + h) / 8.0
-        inside = (u >= col_lo) & (u < col_hi) & (v >= row_lo) & (v < row_hi)
-        if not inside.any():
-            continue
-        fx = (u - col_lo) / (col_hi - col_lo) * w
-        fy = (v - row_lo) / (row_hi - row_lo) * h
-        ci = np.clip(np.floor(fx).astype(np.int32), 0, w - 1)
-        ri = np.clip(np.floor(fy).astype(np.int32), 0, h - 1)
-        if inst["exists"] is not None:
-            inside &= inst["exists"][ri, ci]
-        depth = inst["depth"]
-        surface = inst.get("height")
-        depth_scale = 120.0
-        if surface is not None and heights is not None:
-            vx = np.clip(fx, 0, w)
-            vy = np.clip(fy, 0, h)
-            x0 = np.floor(vx).astype(np.int32); y0 = np.floor(vy).astype(np.int32)
-            x1 = np.minimum(x0 + 1, w); y1 = np.minimum(y0 + 1, h)
-            tx = (vx - x0).astype(np.float32); ty = (vy - y0).astype(np.float32)
-            surf = (surface[y0, x0] * (1 - tx) * (1 - ty) + surface[y0, x1] * tx * (1 - ty) +
-                    surface[y1, x0] * (1 - tx) * ty + surface[y1, x1] * tx * ty)
-            d = np.clip(surf - heights, 0.0, 8.0)
-            depth_scale = 5.0
-        elif depth is not None:
-            # bilinear sample depth vertices
-            vx = np.clip(fx, 0, w)
-            vy = np.clip(fy, 0, h)
-            x0 = np.floor(vx).astype(np.int32); y0 = np.floor(vy).astype(np.int32)
-            x1 = np.minimum(x0 + 1, w); y1 = np.minimum(y0 + 1, h)
-            tx = (vx - x0).astype(np.float32); ty = (vy - y0).astype(np.float32)
-            d = (depth[y0, x0] * (1 - tx) * (1 - ty) + depth[y0, x1] * tx * (1 - ty) +
-                 depth[y1, x0] * (1 - tx) * ty + depth[y1, x1] * tx * ty)
-        elif lt in (1, 2, 5) and inst["lvf"] == 2 and inst["depth"] is None:
-            d = np.full((ch, cw), 255.0, dtype=np.float32)
-        else:
-            d = np.full((ch, cw), 0.0 if lt not in (1, 2, 5) else 20.0, dtype=np.float32)
-        if fel_lava and lt == 3:
-            shallow, deep = FEL_LAVA_PALETTE
-        else:
-            shallow, deep = WATER_PALETTES.get(lt, WATER_PALETTES[2])
-        t = np.clip(d / depth_scale, 0.0, 1.0)
-        water = (np.array(shallow, dtype=np.float32)[None, None, :] * (1 - t[..., None]) +
-                 np.array(deep, dtype=np.float32)[None, None, :] * t[..., None])
-        fel_water = fel_lava and lt == 3
-        if fel_water:
-            tf = np.ones_like(t)
-        else:
-            tf = np.clip(1.0 - t / 0.6, 0.0, 1.0) ** 1.4
-        wav = (np.sin(u * 63.0 + np.sin(v * 37.0) * 1.6) * np.sin(v * 57.0 + np.sin(u * 29.0) * 1.2) * 0.65 +
-               np.sin(u * 131.0 + v * 79.0) * np.sin(v * 113.0 - u * 61.0) * 0.35)
-        if fel_water:
-            water = water * (1.0 + wav[..., None] * 0.42)
-            water = water + (np.maximum(wav, 0.0) * 0.7)[..., None] * np.array([10.0, 18.0, 6.0], dtype=np.float32)
-        else:
-            water = water * (1.0 + wav[..., None] * 0.34 * tf[..., None])
-            water = water + (np.maximum(wav, 0.0) * tf)[..., None] * np.array([4.0, 7.0, 10.0], dtype=np.float32)
+        d, depth_scale = _water_depth(inst, fx, fy, w, h, heights, lt, cw, ch)
+        water = _water_colour(inst, lt, fel_lava, u, v, d, depth_scale)
         mask = inside.astype(np.float32)
         color = color * (1.0 - inside[..., None].astype(np.float32)) + water * mask[..., None]
         land &= ~inside
@@ -407,15 +435,46 @@ def apply_ocean_plane(color, heights, cw, ch, ocean_level):
     mask = inside.astype(np.float32)
     return color * (1.0 - inside[..., None].astype(np.float32)) + water * mask[..., None]
 
-def render_tile(path, out_w, out_h, ocean_level=None, return_land_mask=False, return_height=False, return_flat=False):
-    data, mtex, mcnks, mh2o = parse_tile(path)
-    out = np.zeros((out_h, out_w, 3), dtype=np.float32)
-    filled = np.zeros((out_h, out_w), dtype=bool)
-    land_mask = np.zeros((out_h, out_w), dtype=bool)
-    height = np.full((out_h, out_w), -10000.0, dtype=np.float32)
-    flat_mask = np.zeros((out_h, out_w), dtype=bool)
-    ex = [round(i * out_w / 16) for i in range(17)]
-    ey = [round(i * out_h / 16) for i in range(17)]
+def _chunk_layers(mc, mtex, nl, ofs_mcly):
+    layers = []
+    for i in range(nl):
+        tid, flags, off, eff = struct.unpack_from("<IIII", mc, ofs_mcly + 8 + i * 16)
+        layers.append((mtex[tid] if tid < len(mtex) else "", flags, off, eff))
+    return layers
+
+
+def _decode_layer_alpha(mc, layers, li, mcal_data, size_mcal, flags, off):
+    if flags & 0x200:
+        raw = mc[mcal_data + off: mcal_data + off + min(4096, size_mcal - off)]
+        return decode_alpha(raw, 4096, True)
+    next_off = layers[li + 1][2] if li + 1 < len(layers) else None
+    asize = next_off - off if next_off is not None and next_off > off else max(2048, size_mcal - off)
+    asize = 4096 if asize >= 4096 or (flags & 0x200) else 2048
+    raw = mc[mcal_data + off: mcal_data + off + asize]
+    return decode_alpha(raw, asize, False)
+
+
+def _blend_texture_layers(mc, layers, cw, ch, mcal_data, size_mcal):
+    color = None
+    for li, (texname, flags, off, eff) in enumerate(layers):
+        pat = sample_pattern(texname, cw, ch)
+        if li == 0:
+            color = pat.copy()
+            continue
+        a = _decode_layer_alpha(mc, layers, li, mcal_data, size_mcal, flags, off)
+        af = alpha_resized(a, cw, ch)
+        color = color * (1.0 - af[..., None]) + pat * af[..., None]
+    return color if color is not None else np.zeros((ch, cw, 3), dtype=np.float32)
+
+
+def _tile_chunk_water(instances, color, cw, ch, hh, path):
+    if not instances:
+        return color, np.ones((ch, cw), dtype=bool)
+    fel = "Expansion01" in path.replace("\\", "/")
+    return apply_water(color, cw, ch, instances, return_mask=True, fel_lava=fel, heights=hh)
+
+
+def _render_chunk(data, mh2o, path, mtex, mcnks, ex, ey, out, filled, land_mask, height):
     for pos, body, size in mcnks:
         mc = data[pos:pos + 8 + size]
         hdr = struct.unpack_from("<IIIIIIIIIIIIIIII", data, body)
@@ -425,71 +484,40 @@ def render_tile(path, out_w, out_h, ocean_level=None, return_land_mask=False, re
         cw, ch = x1 - x0, y1 - y0
         if cw <= 0 or ch <= 0:
             continue
-        ofsMCLY, ofsMCAL, sizeMCAL = hdr[7], hdr[9], hdr[10]
-        layers = []
-        for i in range(nl):
-            tid, flags, off, eff = struct.unpack_from("<IIII", mc, ofsMCLY + 8 + i * 16)
-            layers.append((mtex[tid] if tid < len(mtex) else "", flags, off, eff))
+        layers = _chunk_layers(mc, mtex, nl, hdr[7])
         instances = parse_mh2o_instances(mh2o, iy * 16 + ix)
         if not instances:
             instances = mclq_instances(data, mc, body, iy * 16 + ix)
-        if nl == 1:
+        if nl == 1 and not instances:
             base = os.path.basename(layers[0][0].replace("\\", "/")).lower()
-            if base in PADDING_TEXTURES and not instances:
+            if base in PADDING_TEXTURES:
                 continue
-        color = None
-        mcal_data = ofsMCAL + 8
-        for li, (texname, flags, off, eff) in enumerate(layers):
-            pat = sample_pattern(texname, cw, ch)
-            if li == 0:
-                color = pat.copy()
-                continue
-            compressed = bool(flags & 0x200)
-            next_off = layers[li + 1][2] if li + 1 < len(layers) else None
-            if compressed:
-                raw = mc[mcal_data + off: mcal_data + off + min(4096, sizeMCAL - off)]
-                a = decode_alpha(raw, 4096, True)
-            else:
-                if next_off is not None and next_off > off:
-                    asize = next_off - off
-                else:
-                    asize = max(2048, sizeMCAL - off)
-                if asize >= 4096 or (flags & 0x200):
-                    asize = 4096
-                else:
-                    asize = 2048
-                raw = mc[mcal_data + off: mcal_data + off + asize]
-                a = decode_alpha(raw, asize, False)
-            af = alpha_resized(a, cw, ch)
-            color = color * (1.0 - af[..., None]) + pat * af[..., None]
-        if color is None:
-            color = np.zeros((ch, cw, 3), dtype=np.float32)
-        color = apply_hillshade(color, data, body, hdr, cw, ch)
-        color = grade_color(color)
+        color = _blend_texture_layers(mc, layers, cw, ch, hdr[9] + 8, hdr[10])
+        color = grade_color(apply_hillshade(color, data, body, hdr, cw, ch))
         hh = chunk_heights(data, body, hdr, cw, ch)
         if hh is not None:
             height[y0:y1, x0:x1] = hh
-        if instances:
-            fel = "Expansion01" in path.replace("\\", "/")
-            color, land = apply_water(color, cw, ch, instances, return_mask=True, fel_lava=fel, heights=hh)
-        else:
-            land = np.ones((ch, cw), dtype=bool)
+        color, land = _tile_chunk_water(instances, color, cw, ch, hh, path)
         out[y0:y1, x0:x1] = color
         filled[y0:y1, x0:x1] = True
         land_mask[y0:y1, x0:x1] = land
-    if return_flat:
-        flat_mask = ~filled
+
+
+def render_tile(path, out_w, out_h, ocean_level=None, return_land_mask=False, return_height=False, return_flat=False):
+    data, mtex, mcnks, mh2o = parse_tile(path)
+    out = np.zeros((out_h, out_w, 3), dtype=np.float32)
+    filled = np.zeros((out_h, out_w), dtype=bool)
+    land_mask = np.zeros((out_h, out_w), dtype=bool)
+    height = np.full((out_h, out_w), -10000.0, dtype=np.float32)
+    ex = [round(i * out_w / 16) for i in range(17)]
+    ey = [round(i * out_h / 16) for i in range(17)]
+    _render_chunk(data, mh2o, path, mtex, mcnks, ex, ey, out, filled, land_mask, height)
+    flat_mask = ~filled if return_flat else None
     if return_height:
-        if return_flat:
-            return out, filled, (land_mask if return_land_mask else None), height, flat_mask
-        return out, filled, (land_mask if return_land_mask else None), height
+        return (out, filled, (land_mask if return_land_mask else None), height, flat_mask) if return_flat else (out, filled, (land_mask if return_land_mask else None), height)
     if return_land_mask:
-        if return_flat:
-            return out, filled, land_mask, flat_mask
-        return out, filled, land_mask
-    if return_flat:
-        return out, filled, flat_mask
-    return out, filled
+        return (out, filled, land_mask, flat_mask) if return_flat else (out, filled, land_mask)
+    return (out, filled, flat_mask) if return_flat else (out, filled)
 
 def stage_xy(layer, x, y):
     if layer == "outland":
@@ -559,11 +587,16 @@ def _render_one(job, return_height=False, return_flat=False):
     Y_lo = ORIGIN - (col + 1) * TILE_WORLD
     sx0, sy0 = stage_xy(layer, X_hi, Y_hi)
     sx1, sy1 = stage_xy(layer, X_lo, Y_lo)
-    ax0 = min(sx0, sx1); ax1 = max(sx0, sx1)
-    ay0 = min(sy0, sy1); ay1 = max(sy0, sy1)
-    W = round(966 * factor); H = round(732 * factor)
-    x0 = max(0, round(ax0 * factor)); x1 = min(W, round(ax1 * factor))
-    y0 = max(0, round(ay0 * factor)); y1 = min(H, round(ay1 * factor))
+    ax0 = min(sx0, sx1)
+    ax1 = max(sx0, sx1)
+    ay0 = min(sy0, sy1)
+    ay1 = max(sy0, sy1)
+    W = round(966 * factor)
+    H = round(732 * factor)
+    x0 = max(0, round(ax0 * factor))
+    x1 = min(W, round(ax1 * factor))
+    y0 = max(0, round(ay0 * factor))
+    y1 = min(H, round(ay1 * factor))
     if x1 <= x0 or y1 <= y0:
         return None
     if layer.startswith("az") or layer == "northrend":
@@ -587,10 +620,7 @@ def _render_one(job, return_height=False, return_flat=False):
     arr, filled = render_tile(path, x1 - x0, y1 - y0)
     return (y0, x0, y1 - y0, x1 - x0, np.clip(arr, 0, 255).astype(np.uint8).tobytes())
 
-def render_continent(layer, map_folder, factor, out_path, workers=1):
-    W = round(966 * factor); H = round(732 * factor)
-    out = np.zeros((H, W, 3), dtype=np.uint8)
-    map_dir = os.path.join(ROOT, "World", "Maps", map_folder)
+def _continent_jobs(layer, factor, map_dir):
     jobs = []
     for name in os.listdir(map_dir):
         if not name.lower().endswith(".adt"):
@@ -601,69 +631,71 @@ def render_continent(layer, map_folder, factor, out_path, workers=1):
         col, row = int(parts[1]), int(parts[2])
         jobs.append((layer, factor, row, col, os.path.join(map_dir, name)))
     jobs.sort()
-    t0 = time.time()
-    drawn = 0
-    if workers <= 1:
-        for i, job in enumerate(jobs):
-            res = _render_one(job)
-            if res is None:
-                continue
-            y0, x0, h, w, raw = res[:5]
-            arr = np.frombuffer(raw, dtype=np.uint8).reshape(h, w, 3)
-            if len(res) == 6:
-                m = np.frombuffer(res[5], dtype=np.uint8).reshape(h, w).astype(bool)
-                dst = out[y0:y0 + h, x0:x0 + w]
-                dst[m] = arr[m]
-            else:
-                out[y0:y0 + h, x0:x0 + w] = arr
-            drawn += 1
-            if drawn % 50 == 0:
-                print(f"  drawn={drawn}/{len(jobs)} elapsed={time.time()-t0:.1f}s", flush=True)
+    return jobs
+
+
+def _blit_serial(out, res):
+    y0, x0, h, w, raw = res[:5]
+    arr = np.frombuffer(raw, dtype=np.uint8).reshape(h, w, 3)
+    if len(res) == 6:
+        m = np.frombuffer(res[5], dtype=np.uint8).reshape(h, w).astype(bool)
+        dst = out[y0:y0 + h, x0:x0 + w]
+        dst[m] = arr[m]
     else:
-        import concurrent.futures as cf
+        out[y0:y0 + h, x0:x0 + w] = arr
+
+
+def _render_serial(out, jobs, t0):
+    drawn = 0
+    for job in jobs:
+        res = _render_one(job)
+        if res is None:
+            continue
+        _blit_serial(out, res)
+        drawn += 1
+        if drawn % 50 == 0:
+            print(f"  drawn={drawn}/{len(jobs)} elapsed={time.time()-t0:.1f}s", flush=True)
+
+
+def _render_parallel(out, jobs, workers, t0):
+    import concurrent.futures as cf
+    drawn = 0
+    with cf.ProcessPoolExecutor(max_workers=workers) as pool:
         pending = set()
-        with cf.ProcessPoolExecutor(max_workers=workers) as pool:
-            it = iter(jobs)
-            while True:
-                while len(pending) < workers * 2:
-                    try:
-                        job = next(it)
-                    except StopIteration:
-                        break
-                    pending.add(pool.submit(_render_one, job))
-                if not pending:
+        it = iter(jobs)
+        while True:
+            while len(pending) < workers * 2:
+                try:
+                    pending.add(pool.submit(_render_one, next(it)))
+                except StopIteration:
                     break
-                done, pending = cf.wait(pending, return_when=cf.FIRST_COMPLETED)
-                for fut in done:
-                    res = fut.result()
-                    if res is None:
-                        continue
-                    y0, x0, h, w, raw = res
-                    out[y0:y0 + h, x0:x0 + w] = np.frombuffer(raw, dtype=np.uint8).reshape(h, w, 3)
-                    drawn += 1
-                    if drawn % 100 == 0:
-                        print(f"  drawn={drawn}/{len(jobs)} elapsed={time.time()-t0:.1f}s", flush=True)
+            if not pending:
+                break
+            done, pending = cf.wait(pending, return_when=cf.FIRST_COMPLETED)
+            for fut in done:
+                res = fut.result()
+                if res is None:
+                    continue
+                y0, x0, h, w, raw = res
+                out[y0:y0 + h, x0:x0 + w] = np.frombuffer(raw, dtype=np.uint8).reshape(h, w, 3)
+                drawn += 1
+                if drawn % 100 == 0:
+                    print(f"  drawn={drawn}/{len(jobs)} elapsed={time.time()-t0:.1f}s", flush=True)
+
+
+def render_continent(layer, map_folder, factor, out_path, workers=1):
+    W = round(966 * factor)
+    H = round(732 * factor)
+    out = np.zeros((H, W, 3), dtype=np.uint8)
+    jobs = _continent_jobs(layer, factor, os.path.join(ROOT, "World", "Maps", map_folder))
+    t0 = time.time()
+    if workers <= 1:
+        _render_serial(out, jobs, t0)
+    else:
+        _render_parallel(out, jobs, workers, t0)
     out_img = Image.fromarray(out)
     if out_path.lower().endswith(".webp"):
         out_img.save(out_path, "WEBP", quality=92, method=6)
     else:
         out_img.save(out_path)
-    print("saved", out_path, W, H, "tiles", drawn, "time", round(time.time()-t0, 1))
-
-if __name__ == "__main__":
-    if sys.argv[1] == "tile":
-        tile = sys.argv[2]
-        out = sys.argv[3]
-        px = int(sys.argv[4])
-        arr, filled = render_tile(tile, px, px)
-        Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)).save(out)
-        print("saved", out, px)
-    elif sys.argv[1] == "continent":
-        layer = sys.argv[2]
-        folder = sys.argv[3]
-        factor = float(sys.argv[4])
-        out = sys.argv[5]
-        workers = int(sys.argv[6]) if len(sys.argv) > 6 else 1
-        render_continent(layer, folder, factor, out, workers)
-    else:
-        raise SystemExit("usage: adtmapper.py tile <adt> <out> <px> | continent <layer> <folder> <factor> <out>")
+    print(f"WROTE {out_path} {time.time()-t0:.1f}s", flush=True)

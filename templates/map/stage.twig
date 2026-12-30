@@ -50,7 +50,7 @@
              data-data-url="/map/data.json"
              data-asset-version="{{ asset_version|default('') }}">
             <img class="cms-map__fallback-img" src="{{ fallback_sheets[layer.index]|default(fallback_sheets[0]) }}"
-                 alt="{{ layer.name }} map" width="966" height="732" loading="lazy" decoding="async" onerror="this.hidden=true">
+                 alt="{{ layer.name }} map" width="966" height="732" loading="lazy" decoding="async">
             <canvas class="cms-map__canvas" tabindex="0" role="img"
                     aria-label="{{ layer.name }} map with {{ layer.count }} players"></canvas>
             <div class="cms-map__zoom" role="group" aria-label="Map zoom" hidden>
