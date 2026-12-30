@@ -22,7 +22,7 @@
     var HOVER_LATCH_MS = 750;
     var HOVER_CLOSE_MS = 180;
     var TILE = 512;
-    var TEX_CACHE_MAX = 160;
+    var TEX_CACHE_MAX = 512;
     var UPLOADS_PER_FRAME = 2;
     var MAX_CONCURRENT_LOADS = 6;
     var TILE_RETRY_MS = 30000;
@@ -741,24 +741,37 @@
     };
 
     LayerState.prototype.evictOldestTexture = function (gl) {
+        var protectedLevel = this.homeLevel();
         var oldestKey = null;
         var oldestTime = Infinity;
+        var fallbackKey = null;
+        var fallbackTime = Infinity;
         this.textures.forEach(function (value, key) {
+            if (value.used < fallbackTime) {
+                fallbackTime = value.used;
+                fallbackKey = key;
+            }
+            if (value.level <= protectedLevel) {
+                return;
+            }
             if (value.used < oldestTime) {
                 oldestTime = value.used;
                 oldestKey = key;
             }
         });
-        var victim = this.textures.get(oldestKey);
+        var victimKey = oldestKey || fallbackKey;
+        var victim = this.textures.get(victimKey);
         gl.deleteTexture(victim.tex);
-        this.textures.delete(oldestKey);
+        this.textures.delete(victimKey);
     };
 
     LayerState.prototype.uploadTexture = function (entry) {
         this.readyKeys.delete(entry.key);
+        var level = entry.single ? 0 : parseInt(entry.key.split('/')[0], 10) || 0;
         this.textures.set(entry.key, {
             tex: bindBitmapTexture(this.gl, entry.source),
-            used: performance.now()
+            used: performance.now(),
+            level: level
         });
         while (this.textures.size > TEX_CACHE_MAX) {
             this.evictOldestTexture(this.gl);
@@ -794,6 +807,21 @@
         var p = this.config.pyramid;
         var renderedWidth = STAGE_W * Math.max(this.cam.s, 0.0001) * this.dpr;
         var ratio = p.width / Math.max(renderedWidth, 1);
+        var shift = Math.floor(Math.log2(Math.max(ratio / 0.95, 1)));
+        return clamp(maxLevel - shift, 0, maxLevel);
+    };
+
+    LayerState.prototype.homeLevel = function () {
+        var p = this.config.pyramid;
+        if (!p || p.width <= 0) {
+            return 0;
+        }
+        var home = this.homeScale();
+        if (home <= 0) {
+            return 0;
+        }
+        var maxLevel = Math.ceil(Math.log2(Math.max(p.width, p.height)));
+        var ratio = p.width / Math.max(STAGE_W * home * (this.dpr || 1), 1);
         var shift = Math.floor(Math.log2(Math.max(ratio / 0.95, 1)));
         return clamp(maxLevel - shift, 0, maxLevel);
     };

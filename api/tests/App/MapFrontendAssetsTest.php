@@ -32,6 +32,13 @@ final class MapFrontendAssetsTest extends TestCase
         self::assertStringContainsString('\\xB7 Lvl', $bundle);
     }
 
+    public function testTileCacheKeepsHomeLevelTiles(): void
+    {
+        $source = $this->read('frontend/world-map/src/world-map.js');
+        self::assertStringContainsString('var TEX_CACHE_MAX = 512;', $source);
+        self::assertStringContainsString('protectedLevel', $source);
+    }
+
     public function testMapStylesKeepHouseScrollbarAndSelectionBox(): void
     {
         $css = $this->read('public/assets/css/map.css');
