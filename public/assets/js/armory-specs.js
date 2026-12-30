@@ -6,6 +6,20 @@
  * Armory talent spec switching.
  */
 (() => {
+    const nextTabTarget = (key, index, count, vertical) => {
+        if (window.CmsTabNavigation && typeof window.CmsTabNavigation.target === 'function') {
+            return window.CmsTabNavigation.target(key, index, count, vertical);
+        }
+        const steps = vertical
+            ? { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+            : { ArrowRight: 1, ArrowLeft: -1 };
+        if (Object.prototype.hasOwnProperty.call(steps, key)) {
+            return (index + steps[key] + count) % count;
+        }
+        if (key === 'Home') return 0;
+        if (key === 'End') return count - 1;
+        return null;
+    };
     const buttons = [...document.querySelectorAll('[data-spec]')];
     const panels = document.querySelectorAll('[data-spec-panel]');
     if (buttons.length === 0) {
@@ -24,7 +38,7 @@
 
     const bindKeydown = (button, index) => {
         button.addEventListener('keydown', (event) => {
-            const target = window.CmsTabNavigation.target(event.key, index, buttons.length, true);
+            const target = nextTabTarget(event.key, index, buttons.length, true);
             if (target === null) {
                 return;
             }
