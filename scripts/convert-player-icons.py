@@ -1,4 +1,4 @@
-﻿# Copyright (c) 2026 Nadeshiko
+# Copyright (c) 2026 Nadeshiko
 # Licensed under the EUPL.
 # SPDX-License-Identifier: EUPL-1.2
 """Convert dumped WoW character-create sheets to the class and race icons.

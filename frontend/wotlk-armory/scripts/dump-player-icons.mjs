@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2026 Nadeshiko
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2

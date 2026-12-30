@@ -26,7 +26,7 @@ Engine CSS and design tokens are original project work. Do not copy third-party 
 
 World of Warcraft client data is copyrighted by Blizzard Entertainment and is not covered by the EUPL. The repository does not bundle or redistribute any Blizzard art, icons, maps or DBC exports; operators generate them locally from their own game client at setup time and keep the output out of Git.
 
-Class and race icons, armory icons and DBC exports are generated from the operator's own 3.3.5a client into gitignored folders by `scripts/setup-armory-data.ps1`. World map tile pyramids are generated with `scripts/map-render/` as described in [World map rendering](map-rendering.md). Never commit extracted client files, generated icons, DBC exports or rendered client map tiles. Each deployment is responsible for generating its own output from the client it is licensed to use.
+Class and race icons, armory icons and DBC exports are generated from the operator's own 3.3.5a client into gitignored folders by `scripts/setup-armory-data.ps1`. World map tile pyramids are generated with `scripts/map-render/`. Never commit extracted client files, generated icons, DBC exports or rendered client map tiles. Each deployment is responsible for generating its own output from the client it is licensed to use.
 
 ## Dependencies
 
