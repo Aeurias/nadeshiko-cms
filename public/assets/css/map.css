@@ -166,7 +166,8 @@
     display: block;
 }
 
-.cms-map__stage.is-webgl .cms-map__fallback-img {
+.cms-map__stage.is-webgl .cms-map__fallback-img,
+.cms-map__fallback-img[hidden] {
     display: none;
 }
 

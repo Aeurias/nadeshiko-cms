@@ -23,7 +23,7 @@ The ocean and water settings live at the top of `scripts/map-render/gen_map.py` 
 ## Requirements
 
 - The extracted 3.3.5a client tree from [Armory 3D viewer](armory-3d.md) step 1, containing `World/Maps`.
-- Python 3.11 or newer with Pillow, NumPy and SciPy.
+- Python 3.11 or newer with Pillow, NumPy and SciPy (SciPy is only needed for the Azeroth and Northrend ocean halo step).
 - .NET 8 SDK to build `scripts/map-render/cs/wmo_render.csproj`.
 - Node.js 22 or newer only if you still need to extract the client tree.
 

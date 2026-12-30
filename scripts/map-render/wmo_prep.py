@@ -151,7 +151,6 @@ def build_map(mapid):
  lines=[]
  roots=set()
  seen=set()
- m2count=0
  for folder,n,layer in jobs:
   for pl in adt_placements(folder,n,layer):
    root,px,py,pz,rx,ry,rz,minx,miny,minz,maxx,maxy,maxz=pl
@@ -159,10 +158,6 @@ def build_map(mapid):
    if key in seen: continue
    seen.add(key)
    c0,a=placement_transform(layer,factor,px,py,pz,rx,ry,rz)
-   # bbox via MODF extents in world axes: absX -> wy, absZ -> wx; wy uses ax extents [minx,maxx], wx uses az [minz,maxz]
-   # stage sx linear in wy; sy linear in wx; evaluate corners with same transform using local? simpler compute stage from extents directly via order
-   # stage_xy applied on two (wx,wy) corners; px = sx*factor
-   # determine mapping from placement axes to world: wy = O-ax, wx=O-az
    p_a=am.stage_xy(layer, am.ORIGIN-minz, am.ORIGIN-minx)
    p_b=am.stage_xy(layer, am.ORIGIN-minz, am.ORIGIN-maxx)
    p_c=am.stage_xy(layer, am.ORIGIN-maxz, am.ORIGIN-minx)

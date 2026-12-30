@@ -17,7 +17,6 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-TILE = 512
 FALLBACK_SIZE = (966, 732)
 PYRAMIDS = {
     "azeroth": ("azeroth-hd_files", 73776, 55905, 17),

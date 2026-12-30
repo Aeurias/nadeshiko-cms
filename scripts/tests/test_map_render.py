@@ -4,6 +4,7 @@
 """Tests for the map render scripts."""
 
 import importlib.util
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -38,6 +39,32 @@ class MapRenderScriptsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(SystemExit):
                 module.build_fallback(Path(tmp), "test", "missing-hd_files", 1000, 800, 12)
+
+    def test_decode_alpha_compressed_and_4bit(self) -> None:
+        module = load_script("adtmapper.py")
+        compressed = module.decode_alpha(bytes([0x83, 200]), 4096, True)
+        self.assertEqual(compressed.shape, (64, 64))
+        self.assertEqual(tuple(int(v) for v in compressed[0, :4]), (200, 200, 200, 0))
+        four_bit = module.decode_alpha(bytes([0xAB]), 2048, False)
+        self.assertEqual(four_bit.shape, (64, 64))
+        self.assertEqual(int(four_bit[0, 0]), 187)
+        self.assertEqual(int(four_bit[0, 1]), 170)
+
+    def test_chunk_heights_reads_flat_mcvt(self) -> None:
+        module = load_script("adtmapper.py")
+        data = bytearray(1024)
+        offset = 0x80
+        struct.pack_into("<145f", data, offset, *([10.0] * 145))
+        struct.pack_into("<f", data, 0x70, 0.0)
+        header = [0] * 17
+        header[5] = offset
+        heights = module.chunk_heights(bytes(data), 0, header, 32, 16)
+        self.assertIsNotNone(heights)
+        self.assertEqual(heights.shape, (16, 32))
+        self.assertTrue((abs(heights - 10.0) < 1e-5).all())
+        bad = list(header)
+        bad[5] = 2000
+        self.assertIsNone(module.chunk_heights(bytes(data), 0, bad, 32, 16))
 
     def test_parse_only_bands(self) -> None:
         module = load_script("gen_map.py")

@@ -65,7 +65,7 @@ jobs:
             npm test
 
       - name: Install PyYAML and map render test dependencies
-        run: pip3 install --quiet "pyyaml==6.0.2" pillow numpy
+        run: pip3 install --quiet "pyyaml==6.0.2" "pillow==12.3.0" "numpy==2.5.1"
 
       - name: Test the map render scripts
         run: python3 -m unittest discover -s scripts/tests -p "test_*.py"

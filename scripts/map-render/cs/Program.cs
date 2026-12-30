@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 
 class Chunk { public uint Tag; public int Body; public int Size; }
 class Tex { public int W, H; public byte[] Data; public bool Cutout; }
-class Wmo { public float Tol = 128f; public float[] Verts; public float[] Uvs; public int[] Tris; public int[] TriTex; public int[] TriBlend; }
+class Wmo { public float[] Verts; public float[] Uvs; public int[] Tris; public int[] TriTex; public int[] TriBlend; }
 class Placement { public int Root; public float[] M; public float Xmin, Xmax, Ymin, Ymax; }
 
 struct Triangle {
@@ -76,14 +76,11 @@ class TileRenderer {
         if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; }
         float nlen = MathF.Sqrt(((nx * nx) + (ny * ny)) + (nz * nz));
         if (nlen < 1e-9f) return false;
-        float shade = 1.0f;
-        if (nz > 0f || nlen > 0f) {
-            float flatDen = MathF.Sqrt(((SHADE_X * SHADE_X) + (SHADE_Y * SHADE_Y)) + (SHADE_Z * SHADE_Z));
-            float ndotl = (((nx * SHADE_X) + (ny * SHADE_Y)) + (nz * SHADE_Z)) / (nlen * flatDen);
-            float flat = SHADE_Z / flatDen;
-            shade = 1.0f + ((0.85f * (ndotl / flat)) - 0.85f);
-            shade = shade < 0.35f ? 0.35f : (shade > 1.55f ? 1.55f : shade);
-        }
+        float flatDen = MathF.Sqrt(((SHADE_X * SHADE_X) + (SHADE_Y * SHADE_Y)) + (SHADE_Z * SHADE_Z));
+        float ndotl = (((nx * SHADE_X) + (ny * SHADE_Y)) + (nz * SHADE_Z)) / (nlen * flatDen);
+        float flat = SHADE_Z / flatDen;
+        float shade = 1.0f + ((0.85f * (ndotl / flat)) - 0.85f);
+        shade = shade < 0.35f ? 0.35f : (shade > 1.55f ? 1.55f : shade);
         int bx0 = (int)MathF.Max(0, MathF.Floor(tminx));
         int bx1 = Math.Min(TILE - 1, (int)MathF.Ceiling(tmaxx));
         int by0 = (int)MathF.Max(0, MathF.Floor(tminy));
@@ -386,6 +383,14 @@ static class Program {
     }
 
     static Wmo LoadRoot(string wowRoot, string rel, Dictionary<string, int> texMap) {
+        try {
+            return LoadRootUnsafe(wowRoot, rel, texMap);
+        } catch {
+            return EmptyWmo();
+        }
+    }
+
+    static Wmo LoadRootUnsafe(string wowRoot, string rel, Dictionary<string, int> texMap) {
         if (rel.EndsWith(".m2", StringComparison.OrdinalIgnoreCase)) return LoadM2(wowRoot, rel, texMap);
         string path = Path.Combine(wowRoot, rel.Replace('/', Path.DirectorySeparatorChar));
         byte[] data = File.ReadAllBytes(path);
@@ -404,7 +409,7 @@ static class Program {
         for (int gi = 0; gi < ngroup; gi++) {
             AppendWmoGroup($"{basePath}_{gi:D3}.wmo", caveShell, matTex, matBlend, verts, uvs, tris, triTex, triBlend);
         }
-        return new Wmo { Tol = 128f, Verts = verts.ToArray(), Uvs = uvs.ToArray(), Tris = tris.ToArray(), TriTex = triTex.ToArray(), TriBlend = triBlend.ToArray() };
+        return new Wmo { Verts = verts.ToArray(), Uvs = uvs.ToArray(), Tris = tris.ToArray(), TriTex = triTex.ToArray(), TriBlend = triBlend.ToArray() };
     }
 
     static Tex LoadTex(string file, int w, int h) {
@@ -491,7 +496,9 @@ static class Program {
             texArr[i] = LoadTex(tf.path, tf.w, tf.h);
         });
         int loaded = 0;
-        foreach (bool u in usedTex) if (u) loaded++;
+        for (int i = 0; i < texFiles.Count; i++) {
+            if (usedTex[i] && texArr[i] != null) loaded++;
+        }
         return loaded;
     }
 
@@ -523,14 +530,6 @@ static class Program {
         return color.Length == (TILE * TILE * 3) ? color : new byte[TILE * TILE * 3];
     }
 
-    static void LoadTileHeight(string terrainDir, int tx, int ty, float[] zbuf) {
-        string hpath = Path.Combine(terrainDir, $"{tx}_{ty}.hgt");
-        if (!File.Exists(hpath)) { Array.Fill(zbuf, -1.0e30f); return; }
-        byte[] hb = File.ReadAllBytes(hpath);
-        if (hb.Length == (TILE * TILE * 4)) Buffer.BlockCopy(hb, 0, zbuf, 0, hb.Length);
-        else Array.Fill(zbuf, -1.0e30f);
-    }
-
     static void DrawTilePlacements(TileRenderer renderer, int tx, int ty, List<Placement> placements,
             Wmo[] roots, Dictionary<(int, int), List<int>> index) {
         float ox = tx * TILE, oy = ty * TILE;
@@ -549,10 +548,8 @@ static class Program {
 
     static void RenderTile(int tx, int ty, string terrainDir, string outDir, List<Placement> placements,
             Wmo[] roots, Dictionary<(int, int), List<int>> index, Tex[] texArr) {
-        float[] zbuf = new float[TILE * TILE];
         float[] wbuf = new float[TILE * TILE];
         byte[] color = LoadTileColor(terrainDir, tx, ty);
-        LoadTileHeight(terrainDir, tx, ty, zbuf);
         Array.Fill(wbuf, -1.0e30f);
         var renderer = new TileRenderer { Color = color, Wbuf = wbuf, TexArr = texArr };
         DrawTilePlacements(renderer, tx, ty, placements, roots, index);
@@ -592,8 +589,10 @@ static class Program {
         long triTotal = CountTriangles(roots);
         bool[] usedTex = MarkUsedTextures(roots, texFiles.Count);
         var texArr = new Tex[texFiles.Count];
+        int texUsed = 0;
+        foreach (bool u in usedTex) if (u) texUsed++;
         int texLoaded = LoadUsedTextures(texArr, texFiles, usedTex, threads);
-        Console.WriteLine($"placements {placements.Count} roots {roots.Length} tris {triTotal} textures {texLoaded}/{texFiles.Count} loaded {sw.Elapsed.TotalSeconds:F1}s");
+        Console.WriteLine($"placements {placements.Count} roots {roots.Length} tris {triTotal} textures {texLoaded}/{texUsed} used loaded {sw.Elapsed.TotalSeconds:F1}s");
         var index = BuildPlacementIndex(placements, cols, rows);
         var work = index.Keys.Where(k => k.Item2 >= rowMin && k.Item2 <= rowMax).OrderBy(k => k.Item1).ThenBy(k => k.Item2).ToArray();
         Console.WriteLine($"tiles with wmo {work.Length}");

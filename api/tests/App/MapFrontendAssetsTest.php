@@ -85,6 +85,9 @@ final class MapFrontendAssetsTest extends TestCase
         self::assertStringContainsString('showHoverTip', $bundle);
         self::assertStringContainsString('cms-map__tip--latched', $bundle);
         self::assertStringContainsString('cms-map__fallback-img', $bundle);
+        self::assertStringContainsString('naturalWidth', $bundle);
+        self::assertStringContainsString('pointerdown', $bundle);
+        self::assertStringContainsString('.cms-map__stage-area', $bundle);
         self::assertStringNotContainsString('onerror=', $this->read('templates/map.twig'));
     }
 

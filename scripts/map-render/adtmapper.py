@@ -540,21 +540,6 @@ def stage_xy(layer, x, y):
     if layer == "az_azuremyst":
         s = 0.025140
         return 108.0 - (y + 13931.0) * s, 265.0 - (x + 3961.0) * s
-    if layer == "azeroth":
-        raise NotImplementedError
-    raise ValueError(layer)
-
-def inv_stage(layer, sx, sy):
-    if layer == "outland":
-        s = 0.051446
-        x = (229.0 - sy) / s + 3070.0
-        y = (684.0 - sx) / s + 1265.0
-        return x, y
-    if layer == "northrend":
-        s = 0.050085
-        x = (642.0 - sy) / s
-        y = (505.0 - sx) / s
-        return x, y
     raise ValueError(layer)
 
 MAPS = {

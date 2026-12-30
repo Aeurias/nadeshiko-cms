@@ -2418,13 +2418,11 @@
                 self.buildPlayersList();
             }
         });
-        if (this.stageEl.contains(details)) {
-            this.listen(document, 'pointerdown', function (event) {
-                if (details.open && !details.contains(event.target)) {
-                    details.open = false;
-                }
-            });
-        }
+        this.listen(document, 'pointerdown', function (event) {
+            if (details.open && !details.contains(event.target)) {
+                details.open = false;
+            }
+        });
         var list = details.querySelector('[data-players-list]');
         if (list) {
             this.playerListEl = list;

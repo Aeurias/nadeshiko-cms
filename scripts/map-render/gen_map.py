@@ -122,20 +122,31 @@ def low_land_mask(job):
     if res is None or len(res)!=6: return None
     return (res[0],res[1],res[2],res[3],res[5])
 
+def _halo_meta_matches(meta_path,factor_low,Wl,Hl):
+    if not os.path.exists(meta_path):
+        return False
+    try:
+        cached=open(meta_path).read().split()
+        return (len(cached)==3 and math.isclose(float(cached[0]),factor_low,rel_tol=1e-9)
+                and int(cached[1])==Wl and int(cached[2])==Hl)
+    except (OSError,ValueError):
+        return False
+
+
 def build_low_dist(mapid,factor,workers):
     out=os.path.join(WORK,f"{mapid}-halo")
     dist_path=os.path.join(out,"dist_low.npy")
     meta_path=os.path.join(out,"meta.txt")
     n1_path=os.path.join(out,"ocean_n1.npy")
     n2_path=os.path.join(out,"ocean_n2.npy")
-    if os.path.exists(dist_path) and os.path.exists(meta_path):
+    factor_low=factor/8.0
+    Wl=round(966*factor_low)
+    Hl=round(732*factor_low)
+    if _halo_meta_matches(meta_path,factor_low,Wl,Hl) and os.path.exists(dist_path):
         print("halo dist exists",flush=True)
         build_ocean_noise(n1_path,n2_path)
         return dist_path,meta_path,n1_path,n2_path
     os.makedirs(out,exist_ok=True)
-    factor_low=factor/8.0
-    Wl=round(966*factor_low)
-    Hl=round(732*factor_low)
     jobs=[(layer,factor_low,row,col,path) for layer,f,row,col,path in ordered_jobs(mapid)]
     land=np.zeros((Hl,Wl),dtype=np.uint8)
     t0=time.time()
@@ -188,8 +199,7 @@ def halo_worker(task):
         wash=np.maximum(1.0-q2/1.1,0.0)
         foam=np.minimum(1.0,(crest*0.9+wash*0.5)*(surf**1.25)*FOAM_STRENGTH)[...,None]
         col=col*(1.0-foam)+np.array([225.0,240.0,246.0],dtype=np.float32)*foam
-    halo=col
-    col=np.clip(halo+0.5,0,255).astype(np.uint8)
+    col=np.clip(col+0.5,0,255).astype(np.uint8)
     # load terrain tile and apply where land mask false; mask stored separately
     rgb=np.fromfile(outpath+".terrain",dtype=np.uint8).reshape(TILE,TILE,3)
     land=np.fromfile(outpath+".land",dtype=np.uint8).reshape(TILE,TILE)[:h,:w]
