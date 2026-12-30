@@ -24,80 +24,25 @@
 {% endblock %}
 
 {% block content %}
-    {% set active_layer = null %}
-    {% for layer in layers %}
-        {% if layer.count > 0 and active_layer is null %}
-            {% set active_layer = layer.index %}
-        {% endif %}
-    {% endfor %}
-    {% set active_layer = active_layer ?? layers[0].index ?? 0 %}
-    {% set fallback_sheets = {
-        0: '/assets/img/maps/azeroth.webp',
-        1: '/assets/img/maps/outland.webp',
-        2: '/assets/img/maps/northrend.webp',
-    } %}
+    <div class="cms-map" data-refresh-ms="60000">
+        <header class="cms-map__head">
+            <h1 class="cms-status__title" id="map-heading">World Map</h1>
+        </header>
 
-    <div class="cms-map cms-map--page" data-refresh-ms="60000">
-        {% for layer in layers %}
-            <input class="cms-map__radio" type="radio" name="map-layer" id="map-layer-{{ layer.index }}"
-                   {{ layer.index == active_layer ? 'checked' : '' }}>
-        {% endfor %}
-
-        <aside class="cms-map__sidebar">
-            <header class="cms-map__head">
-                <h1 class="cms-map__title" id="map-heading">World Map</h1>
-            </header>
-
-            <nav class="cms-map__tabs" aria-label="Map">
-                {% for layer in layers %}
-                    <label class="cms-map__tab" for="map-layer-{{ layer.index }}">
-                        {{ layer.name }}
-                        <span class="cms-map__tab-count" data-tab-count="{{ layer.index }}">{{ layer.count }}</span>
-                    </label>
-                {% endfor %}
-            </nav>
-
-            {% for layer in layers %}
-                <details class="cms-map__players cms-map__players--{{ layer.index }}" data-players-panel="{{ layer.index }}" open>
-                    <summary>Players on this map</summary>
-                    <ul class="cms-map__players-list" data-players-list></ul>
-                </details>
-            {% endfor %}
-
-            <section class="cms-map__instances" aria-labelledby="map-instances"{% if instances is empty %} hidden{% endif %}>
-                <h2 class="cms-map__instances-title" id="map-instances">In instances and other maps</h2>
-                <ul class="cms-map__instance-list">
-                    {% for player in instances %}
-                        <li class="cms-map__instance{{ player.is_bot|default(false) ? ' cms-map__instance--bot' : '' }}">
-                            <span class="cms-map__instance-name">{{ player.name }}</span>
-                            <span class="cms-map__instance-zone">{{ player.zone }}</span>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </section>
-        </aside>
-
-        <div class="cms-map__main">
-            {% for layer in layers %}
-                <figure class="cms-map__layer cms-map__layer--{{ layer.index }}" data-layer="{{ layer.index }}">
-                    <div class="cms-map__stage"
-                         data-map-layer="{{ layer.index }}"
-                         data-link-characters="{{ link_characters ? '1' : '0' }}"
-                         data-link-bots="{{ (link_bots|default(false)) ? '1' : '0' }}"
-                         data-data-url="/map/data.json"
-                         data-asset-version="{{ asset_version|default('') }}">
-                        <img class="cms-map__fallback-img" src="{{ fallback_sheets[layer.index]|default(fallback_sheets[0]) }}"
-                             alt="{{ layer.name }} map" width="966" height="732" loading="lazy" decoding="async" onerror="this.hidden=true">
-                        <canvas class="cms-map__canvas" tabindex="0" role="img"
-                                aria-label="{{ layer.name }} map with {{ layer.count }} players"></canvas>
-                        <div class="cms-map__zoom" role="group" aria-label="Map zoom" hidden>
-                            <button type="button" class="cms-map__zoom-btn" data-map-zoom="out" aria-label="Zoom out" title="Zoom out">&minus;</button>
-                            <button type="button" class="cms-map__zoom-btn" data-map-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
-                            <button type="button" class="cms-map__zoom-btn" data-map-zoom="reset" aria-label="Reset map zoom" title="Reset map zoom">Reset</button>
-                        </div>
-                    </div>
-                </figure>
-            {% endfor %}
+        <div class="cms-map__stage-area">
+            {% include 'map/stage.twig' %}
         </div>
+
+        <section class="cms-map__instances" aria-labelledby="map-instances"{% if instances is empty %} hidden{% endif %}>
+            <h2 class="cms-map__instances-title" id="map-instances">In instances and other maps</h2>
+            <ul class="cms-map__instance-list">
+                {% for player in instances %}
+                    <li class="cms-map__instance{{ player.is_bot|default(false) ? ' cms-map__instance--bot' : '' }}">
+                        <span class="cms-map__instance-name">{{ player.name }}</span>
+                        <span class="cms-map__instance-zone">{{ player.zone }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
     </div>
 {% endblock %}
