@@ -24,6 +24,8 @@ DB_INDEXES_USER=wow_cms_dev
 DB_INDEXES_PASSWORD=dev-only-change-me
 ```
 
+Local Compose uses the synthetic `acore_auth_test`, `acore_characters_test` and `acore_world_test` databases by default, and supplies a fixed development-only `APP_KEY`. Do not reuse either value in production.
+
 Then start the containers:
 
 ```bash

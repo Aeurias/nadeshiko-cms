@@ -41,18 +41,24 @@ fi
 # resolving to the file the operator named, after the cd below.
 source_file="$(cd "$(dirname "$source_file")" && pwd)/$(basename "$source_file")"
 
-if [ -f "${source_file}.sha256" ]; then
-    # The manifest records the path from the repo root (backups/x.sql),
-    # so verify the digest against the named file instead of trusting
-    # that path relative to the current directory.
-    expected="$(cut -d ' ' -f 1 "${source_file}.sha256")"
-    if command -v sha256sum >/dev/null 2>&1; then
-        computed="$(sha256sum "$source_file")"
-    else
-        computed="$(shasum -a 256 "$source_file")"
-    fi
-    [ "$expected" = "${computed%% *}" ] \
-        || { echo "Backup checksum verification failed; refusing to restore." >&2; exit 1; }
+if [ ! -f "${source_file}.sha256" ]; then
+    echo "Missing checksum manifest: ${source_file}.sha256" >&2
+    exit 1
+fi
+
+# The manifest records the path from the repo root (backups/x.sql), so
+# verify the digest against the named file instead of trusting that path.
+expected="$(cut -d ' ' -f 1 "${source_file}.sha256")"
+if command -v sha256sum >/dev/null 2>&1; then
+    computed="$(sha256sum "$source_file")"
+else
+    computed="$(shasum -a 256 "$source_file")"
+fi
+[ "$expected" = "${computed%% *}" ] \
+    || { echo "Backup checksum verification failed; refusing to restore." >&2; exit 1; }
+
+if [ -n "${AGE_IDENTITY_FILE:-}" ] && [ -f "$AGE_IDENTITY_FILE" ]; then
+    AGE_IDENTITY_FILE="$(cd "$(dirname "$AGE_IDENTITY_FILE")" && pwd)/$(basename "$AGE_IDENTITY_FILE")"
 fi
 
 cd "$(dirname "$0")/.."

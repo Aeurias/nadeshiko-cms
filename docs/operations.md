@@ -63,7 +63,7 @@ Encrypted backups need `AGE_IDENTITY_FILE`. Restoring over `wow_cms` requires th
 Run the purge daily from your host scheduler:
 
 ```cron
-30 3 * * * cd /srv/nadeshiko-cms && APP_DOMAIN=cms.example.com docker compose -f docker-compose.prod.yml exec -T app php bin/purge-expired.php >> backups/purge.log 2>&1
+30 3 * * * cd /srv/nadeshiko-cms && mkdir -p backups && APP_DOMAIN=cms.example.com docker compose -f docker-compose.prod.yml exec -T app php bin/purge-expired.php >> backups/purge.log 2>&1
 ```
 
 The purge deletes expired tokens, sessions, rate-limit buckets and passkey challenges, plus security events, tool audit rows and expired website bans older than the cutoff. The cutoff is `--event-retention-days=<days>`, otherwise `retention.security_event_days`, otherwise 180 days. A period below one day is rejected.
