@@ -31,14 +31,27 @@ final class PasskeyAuthRateLimitGate
         ServerRequestInterface $request,
         ResponseInterface $response,
     ): ?ResponseInterface {
-        $identifier = HttpSupport::rateLimitIpIdentifier($this->http->clientIp($request));
+        $identifier = $this->identifier($request);
         $decision = $this->http->checkRateLimit(RateLimitScope::PasskeyAuth->value, $identifier);
         if (!$decision->allowed) {
             return HttpSupport::rateLimitedResponse($response, $decision->retryAfterSeconds);
         }
 
-        $this->http->recordRateLimitFailure(RateLimitScope::PasskeyAuth->value, $identifier);
-
         return null;
+    }
+
+    public function recordFailure(ServerRequestInterface $request): void
+    {
+        $this->http->recordRateLimitFailure(RateLimitScope::PasskeyAuth->value, $this->identifier($request));
+    }
+
+    public function recordSuccess(ServerRequestInterface $request): void
+    {
+        $this->http->recordRateLimitSuccess(RateLimitScope::PasskeyAuth->value, $this->identifier($request));
+    }
+
+    private function identifier(ServerRequestInterface $request): string
+    {
+        return HttpSupport::rateLimitIpIdentifier($this->http->clientIp($request));
     }
 }

@@ -236,11 +236,10 @@ final class OAuthCallbackFlow
 
         return $this->responses->redirectTo($response, $destination)
             ->withAddedHeader('Set-Cookie', HttpSupport::cookieHeader($parameters))
-            ->withAddedHeader(
-                'Set-Cookie',
-                CsrfService::SESSION_CSRF_COOKIE_NAME . '=' . $created->rawCsrfToken
-                . '; Path=' . CsrfService::COOKIE_PATH . '; Secure; HttpOnly; SameSite=Lax',
-            );
+            ->withAddedHeader('Set-Cookie', LoginSessionCookies::sessionCsrfCookieHeader(
+                $created->rawCsrfToken,
+                $created->record->absoluteExpiresAt->getTimestamp(),
+            ));
     }
 
     private function callbackFailure(

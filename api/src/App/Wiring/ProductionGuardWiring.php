@@ -60,5 +60,9 @@ final class ProductionGuardWiring
         if (trim($environmentValue('APP_URL')) === '') {
             throw new RuntimeException('APP_URL must be set in production.');
         }
+
+        if (strlen(trim($environmentValue('APP_KEY'))) < 32) {
+            throw new RuntimeException('APP_KEY must be at least 32 characters in production.');
+        }
     }
 }

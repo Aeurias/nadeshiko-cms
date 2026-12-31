@@ -97,11 +97,10 @@ final class PasskeySignIn
         $successResponse = $response
             ->withHeader('Set-Cookie', HttpSupport::cookieHeader($parameters))
             ->withAddedHeader('Set-Cookie', HttpSupport::expiredPreAuthCookieHeader())
-            ->withAddedHeader(
-                'Set-Cookie',
-                CsrfService::SESSION_CSRF_COOKIE_NAME . '=' . $created->rawCsrfToken
-                    . '; Path=' . CsrfService::COOKIE_PATH . '; Secure; HttpOnly; SameSite=Lax',
-            );
+            ->withAddedHeader('Set-Cookie', LoginSessionCookies::sessionCsrfCookieHeader(
+                $created->rawCsrfToken,
+                $created->record->absoluteExpiresAt->getTimestamp(),
+            ));
 
         return HttpSupport::jsonResponse($successResponse, 200, [
             'status' => 'ok',

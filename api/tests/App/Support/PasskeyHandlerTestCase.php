@@ -80,6 +80,8 @@ abstract class PasskeyHandlerTestCase extends TestCase
 
     protected InMemoryRateLimiter $rateLimiter;
 
+    protected CsrfService $csrf;
+
     /**
      * @var App<null>
      */
@@ -107,10 +109,10 @@ abstract class PasskeyHandlerTestCase extends TestCase
             $clock,
             new TokenService($clock),
         );
-        $csrf = new CsrfService(static fn (): string => 'test-app-key');
+        $this->csrf = new CsrfService(static fn (): string => 'test-app-key');
         $this->rateLimiter = new InMemoryRateLimiter(new ProgressiveDelayPolicy($clock));
-        $this->http = new HttpSupport($csrf, $this->sessions, new FailClosedTurnstileVerifier(), $this->rateLimiter);
-        $pages = new AuthPageRenderer($csrf);
+        $this->http = new HttpSupport($this->csrf, $this->sessions, new FailClosedTurnstileVerifier(), $this->rateLimiter);
+        $pages = new AuthPageRenderer($this->csrf);
 
         $this->accounts = new PasskeyHandlerFakeAccountRepository();
         $this->accounts->add(new GameAccountRecord(
@@ -244,6 +246,19 @@ abstract class PasskeyHandlerTestCase extends TestCase
         return [
             SessionService::COOKIE_NAME => $created->rawToken,
             CsrfService::SESSION_CSRF_COOKIE_NAME => $created->rawCsrfToken,
+        ];
+    }
+
+    /**
+     * @return array{cookies: array<string, string>, token: string}
+     */
+    protected function preAuthCsrf(): array
+    {
+        $token = $this->csrf->issuePreAuthToken();
+
+        return [
+            'cookies' => [CsrfService::COOKIE_NAME => $this->csrf->preAuthCookieValue($token)],
+            'token' => $token,
         ];
     }
 

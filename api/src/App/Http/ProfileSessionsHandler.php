@@ -13,6 +13,7 @@ namespace App\App\Http;
 use App\Auth\AccountRepositoryInterface;
 use App\Auth\AdminAccountRepositoryInterface;
 use App\Auth\Srp6Verifier;
+use App\RateLimit\RateLimitScope;
 use App\Session\SessionRecord;
 use App\Session\SessionRepositoryInterface;
 use App\Session\SessionService;
@@ -181,11 +182,22 @@ final class ProfileSessionsHandler
             return null;
         }
 
+        $limiterIdentifier = (string) $current->accountId;
+        $decision = $this->http->checkRateLimit(RateLimitScope::PasswordChange->value, $limiterIdentifier);
+        if (!$decision->allowed) {
+            return HttpSupport::rateLimitedResponse($response, $decision->retryAfterSeconds);
+        }
+
         $password = HttpSupport::stringValue($values, 'current_password');
         if ($this->accounts !== null && $password !== '' && $this->passwordVerifies($current, $password)) {
+            $this->http->recordRateLimitSuccess(RateLimitScope::PasswordChange->value, $limiterIdentifier);
             $this->sessions->markStepUp($this->http->sessionTokenFromRequest($request));
 
             return null;
+        }
+
+        if ($password !== '') {
+            $this->http->recordRateLimitFailure(RateLimitScope::PasswordChange->value, $limiterIdentifier);
         }
 
         return HttpSupport::jsonResponse($response, 403, ['error' => 'step_up_required']);

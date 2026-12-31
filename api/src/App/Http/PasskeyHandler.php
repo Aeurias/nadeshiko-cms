@@ -150,6 +150,12 @@ final class PasskeyHandler
 
     public function authenticationOptions(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
+        $values = $this->http->formValues($request);
+        $failure = $this->http->requireCsrf($request, $response, $values);
+        if ($failure !== null) {
+            return $failure;
+        }
+
         $limited = $this->rateLimit->blocked($request, $response);
         if ($limited !== null) {
             return $limited;
@@ -163,6 +169,11 @@ final class PasskeyHandler
     public function authenticationFinish(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $values = $this->http->formValues($request);
+        $failure = $this->http->requireCsrf($request, $response, $values);
+        if ($failure !== null) {
+            return $failure;
+        }
+        unset($values['_csrf']);
 
         $limited = $this->rateLimit->blocked($request, $response);
         if ($limited !== null) {
@@ -172,6 +183,7 @@ final class PasskeyHandler
         try {
             $accountId = $this->passkeys->authenticationFinish($values);
         } catch (PasskeyVerificationException) {
+            $this->rateLimit->recordFailure($request);
             $this->events->recordLoginFailure(
                 $this->http->clientIp($request),
                 HttpSupport::userAgent($request),
@@ -179,6 +191,8 @@ final class PasskeyHandler
 
             return HttpSupport::jsonResponse($response, 400, ['error' => 'passkey_verification_failed']);
         }
+
+        $this->rateLimit->recordSuccess($request);
 
         return $this->signIn->complete($accountId, $request, $response);
     }

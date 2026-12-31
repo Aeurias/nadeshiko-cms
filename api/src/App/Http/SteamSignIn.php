@@ -96,11 +96,10 @@ final class SteamSignIn
             ->withStatus(303)
             ->withAddedHeader('Set-Cookie', $this->expiredStateCookieHeader())
             ->withAddedHeader('Set-Cookie', HttpSupport::cookieHeader($parameters))
-            ->withAddedHeader(
-                'Set-Cookie',
-                CsrfService::SESSION_CSRF_COOKIE_NAME . '=' . $created->rawCsrfToken
-                . '; Path=' . CsrfService::COOKIE_PATH . '; Secure; HttpOnly; SameSite=Lax',
-            );
+            ->withAddedHeader('Set-Cookie', LoginSessionCookies::sessionCsrfCookieHeader(
+                $created->rawCsrfToken,
+                $created->record->absoluteExpiresAt->getTimestamp(),
+            ));
     }
 
     private function claimRestrictedFor(int $accountId): bool

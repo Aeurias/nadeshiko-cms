@@ -625,8 +625,6 @@ try {
         $mailer,
         $emailLinks,
         $rateLimiter,
-        $characterRepository,
-        $characterDumpTool,
         $storedEmailLookup,
     ))->handler();
     $leaderboardsHandler = (new LeaderboardsHandlerWiring(
@@ -738,8 +736,8 @@ if ($defaultErrorHandler instanceof ErrorHandler) {
     );
 }
 
-$app->add(new SecurityHeadersMiddleware());
 $app->add(new ModuleMiddleware($moduleRegistry));
 $app->add(new HtmlErrorMiddleware($view->getEnvironment(), $app->getResponseFactory()));
+$app->add(new SecurityHeadersMiddleware());
 
 $app->run();

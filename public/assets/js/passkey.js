@@ -224,7 +224,9 @@
     }
 
     async function finishPasskeySignIn(credential) {
-        var result = await postJson(AUTHENTICATION_FINISH_URL, credentialToJson(credential));
+        var payload = credentialToJson(credential);
+        payload._csrf = csrfToken();
+        var result = await postJson(AUTHENTICATION_FINISH_URL, payload);
         return result && typeof result.redirect === 'string'
             ? result.redirect
             : AFTER_SIGN_IN_URL;
@@ -237,7 +239,7 @@
         clearError();
         try {
             showStatus('Follow your device prompt to sign in with a passkey.');
-            var options = decodeRequestOptions(await postJson(AUTHENTICATION_OPTIONS_URL, {}));
+            var options = decodeRequestOptions(await postJson(AUTHENTICATION_OPTIONS_URL, { _csrf: csrfToken() }));
             var credential = await navigator.credentials.get({ publicKey: options });
             if (!credential) {
                 throw new Error('No passkey sign-in was completed. Try again.');
