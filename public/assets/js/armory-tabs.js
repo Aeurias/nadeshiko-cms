@@ -27,7 +27,14 @@
         }
     });
 
-    const isUsablePageResponse = (response) => window.__cmsUsablePageResponse(response);
+    const isUsablePageResponse = (response) => {
+        if (typeof window.__cmsUsablePageResponse === 'function') {
+            return window.__cmsUsablePageResponse(response);
+        }
+        return response.ok
+            && new URL(response.url).origin === window.location.origin
+            && (response.headers.get('content-type') ?? '').includes('text/html');
+    };
 
     const fetchPage = (url) =>
         fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } }).then((response) => {

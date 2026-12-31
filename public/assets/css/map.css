@@ -199,6 +199,10 @@
     gap: 4px;
 }
 
+.cms-map__zoom[hidden] {
+    display: none;
+}
+
 .cms-map__zoom-btn {
     min-width: 32px;
     height: 32px;
@@ -781,7 +785,7 @@ body:has(.cms-map--page) main {
     border-radius: 0;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1024px), (max-height: 600px) {
     body:has(.cms-map--page) {
         height: auto;
         overflow: visible;

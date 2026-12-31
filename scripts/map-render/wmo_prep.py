@@ -1,4 +1,4 @@
-﻿# Copyright (c) 2026 Nadeshiko
+# Copyright (c) 2026 Nadeshiko
 # Licensed under the EUPL.
 # SPDX-License-Identifier: EUPL-1.2
 import hashlib
@@ -17,6 +17,18 @@ Image.MAX_IMAGE_PIXELS=None
 WORK=os.path.abspath(os.environ.get("WOW_MAP_WORK", os.path.join(tempfile.gettempdir(), "wow-map-work")))
 ROOT=am.ROOT
 FACTORS={"outland":1024/(am.TILE_WORLD*0.051446),"northrend":1024/(am.TILE_WORLD*0.050085),"az":1024/(am.TILE_WORLD*0.025140)}
+
+
+def client_path(rel):
+ key=rel.replace("\\","/").lower()
+ found=am.INDEX.get(key)
+ if found:
+  return found
+ base=key.rsplit("/",1)[-1]
+ matches=[path for name,path in am.INDEX.items() if name.endswith("/"+base)]
+ return matches[0] if len(matches)==1 else None
+
+
 def chunks(buf,start=0,end=None):
  pos=start
  end=end or len(buf)
@@ -26,7 +38,7 @@ def chunks(buf,start=0,end=None):
   yield fcc,pos+8,size
   pos+=8+size
 def adt_placements(folder, fn, layer):
- data=open(os.path.join(ROOT,"World","Maps",folder,fn),"rb").read()
+ data=open(os.path.join(am.resolve_client_dir("World","Maps",folder),fn),"rb").read()
  top={f:(of,s) for f,of,s in chunks(data)}
  mwmo=data[top["MWMO"][0]:sum(top["MWMO"])] if "MWMO" in top else b""
  names=[x.decode().lower().replace("\\","/") for x in mwmo.split(b"\0") if x]
@@ -72,7 +84,7 @@ def placement_transform(layer, factor, posx,posy,posz, rx,ry,rz,scale=1.0):
  a=[[cols[0][0],cols[1][0],cols[2][0]],[cols[0][1],cols[1][1],cols[2][1]],[cols[0][2],cols[1][2],cols[2][2]]]
  return (c0,a)
 def _iter_adt_files(folder):
- for n in os.listdir(os.path.join(ROOT,"World","Maps",folder)):
+ for n in os.listdir(am.resolve_client_dir("World","Maps",folder)):
   if not n.lower().endswith(".adt"): continue
   parts=n[:-4].split("_")
   if len(parts)!=3: continue
@@ -101,8 +113,12 @@ def list_jobs(mapid):
 M2_CACHE={}
 def m2_info(rel):
  if rel in M2_CACHE: return M2_CACHE[rel]
+ path=client_path(rel)
+ if not path:
+  M2_CACHE[rel]=None
+  return None
  try:
-  d=open(os.path.join(ROOT,*rel.split("/")),"rb").read()
+  d=open(path,"rb").read()
  except OSError:
   M2_CACHE[rel]=None
   return None
@@ -167,8 +183,15 @@ if __name__=="__main__":
     info=m2_info(r)
     if info: texs.update(info[1])
     continue
-   p=os.path.join(ROOT,*r.split("/"))
-   d=open(p,"rb").read()
+   p=client_path(r)
+   if not p:
+    miss.append(r)
+    continue
+   try:
+    d=open(p,"rb").read()
+   except OSError:
+    miss.append(r)
+    continue
    top={f:(of,s) for f,of,s in chunks(d)}
    motx=d[top["MOTX"][0]:sum(top["MOTX"])] if "MOTX" in top else b""
    if "MOMT" in top:

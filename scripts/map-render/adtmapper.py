@@ -16,10 +16,18 @@ TILE_WORLD = 533.333333333333
 ORIGIN = 17066.6666666667
 
 INDEX = {}
+DIR_INDEX = {}
 for root, dirs, files in os.walk(ROOT):
+    rel_dir = os.path.relpath(root, ROOT).replace("\\", "/").lower()
+    DIR_INDEX[rel_dir] = root
     for f in files:
         rel = os.path.relpath(os.path.join(root, f), ROOT).replace("\\", "/").lower()
         INDEX[rel] = os.path.join(root, f)
+
+
+def resolve_client_dir(*parts):
+    key = "/".join(str(part).strip("/\\").lower() for part in parts if str(part).strip("/\\"))
+    return DIR_INDEX.get(key, os.path.join(ROOT, *parts))
 
 TEX_RAW = {}
 TEX_SMALL = {}
@@ -661,8 +669,7 @@ def _render_parallel(out, jobs, workers, t0):
                 res = fut.result()
                 if res is None:
                     continue
-                y0, x0, h, w, raw = res
-                out[y0:y0 + h, x0:x0 + w] = np.frombuffer(raw, dtype=np.uint8).reshape(h, w, 3)
+                _blit_serial(out, res)
                 drawn += 1
                 if drawn % 100 == 0:
                     print(f"  drawn={drawn}/{len(jobs)} elapsed={time.time()-t0:.1f}s", flush=True)
@@ -672,7 +679,7 @@ def render_continent(layer, map_folder, factor, out_path, workers=1):
     W = round(966 * factor)
     H = round(732 * factor)
     out = np.zeros((H, W, 3), dtype=np.uint8)
-    jobs = _continent_jobs(layer, factor, os.path.join(ROOT, "World", "Maps", map_folder))
+    jobs = _continent_jobs(layer, factor, resolve_client_dir("World", "Maps", map_folder))
     t0 = time.time()
     if workers <= 1:
         _render_serial(out, jobs, t0)

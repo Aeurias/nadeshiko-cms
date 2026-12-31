@@ -9,6 +9,17 @@
  */
 
 (function () {
+    function nextBoardTab(key, index, count) {
+        if (window.CmsTabNavigation && typeof window.CmsTabNavigation.target === 'function') {
+            return window.CmsTabNavigation.target(key, index, count, false);
+        }
+        if (key === 'ArrowRight') return (index + 1) % count;
+        if (key === 'ArrowLeft') return (index - 1 + count) % count;
+        if (key === 'Home') return 0;
+        if (key === 'End') return count - 1;
+        return null;
+    }
+
     function updateBoardHash(id) {
         if (!window.history || !window.history.replaceState) {
             return;
@@ -36,7 +47,7 @@
             selectBoardTab(tabs, panels, index, true);
         });
         tab.addEventListener('keydown', function (event) {
-            var next = window.CmsTabNavigation.target(event.key, index, tabs.length, false);
+            var next = nextBoardTab(event.key, index, tabs.length);
             if (next === null) {
                 return;
             }

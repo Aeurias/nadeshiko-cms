@@ -469,8 +469,9 @@ def gen_map(mapid,outdir,workers=12,band_rows=8,only_bands=None,target_maxlevel=
     missing=_count_missing(level_dir,rows,cols)
     if missing:
         print("max level missing tiles",missing,"skipping mips (resume needed)",flush=True)
-        return
+        return False
     build_mips(outdir,W,H,maxlevel,workers,level_dir)
+    return True
 
 
 def encode_level_tile(task):
@@ -531,4 +532,5 @@ if __name__=="__main__":
     band_rows=int(sys.argv[4]) if len(sys.argv)>4 else 8
     only=parse_only_bands(sys.argv[5]) if len(sys.argv)>5 else None
     target_maxlevel=int(sys.argv[6]) if len(sys.argv)>6 else None
-    gen_map(mapid,outdir,workers,band_rows,only,target_maxlevel)
+    if not gen_map(mapid,outdir,workers,band_rows,only,target_maxlevel):
+        raise SystemExit(1)

@@ -55,7 +55,9 @@ param(
     [string] $Client = 'C:\World of Warcraft',
     [string] $ExtractedDir = (Join-Path $env:TEMP 'wow-client'),
     [string] $MapWork = (Join-Path $env:TEMP 'wow-map-work'),
+    [ValidateRange(1, 2147483647)]
     [int] $Workers = 12,
+    [ValidateRange(1, 2147483647)]
     [int] $BandRows = 8,
     [string[]] $Maps = @('az', 'northrend', 'outland'),
     [switch] $SkipArmory,
@@ -63,10 +65,19 @@ param(
     [switch] $Force
 )
 
+function Get-FullDirectoryPath([string] $path) {
+    $fullPath = [System.IO.Path]::GetFullPath($path)
+    $pathRoot = [System.IO.Path]::GetPathRoot($fullPath)
+    if ($fullPath.Length -gt $pathRoot.Length) {
+        $fullPath = $fullPath.TrimEnd('\', '/')
+    }
+    return $fullPath
+}
+
 $ErrorActionPreference = 'Stop'
-$Client = $Client.TrimEnd('\', '/')
-$ExtractedDir = $ExtractedDir.TrimEnd('\', '/')
-$MapWork = $MapWork.TrimEnd('\', '/')
+$Client = Get-FullDirectoryPath $Client
+$ExtractedDir = Get-FullDirectoryPath $ExtractedDir
+$MapWork = Get-FullDirectoryPath $MapWork
 $root = Split-Path $PSScriptRoot -Parent
 $mapsDir = Join-Path $root 'public\assets\img\maps'
 $mapInfo = @{
@@ -89,6 +100,10 @@ function Invoke-Step([string] $label, [scriptblock] $action) {
     }
 }
 
+$Maps = @($Maps | ForEach-Object { $_.ToLowerInvariant() })
+if ($Maps.Count -eq 0) {
+    throw "At least one map id is required. Use az, northrend or outland."
+}
 foreach ($mapId in $Maps) {
     if (-not $mapInfo.ContainsKey($mapId)) {
         throw "Unknown map id '$mapId'. Use az, northrend or outland."
@@ -118,6 +133,25 @@ if ($Force -and (-not $SkipArmory -or -not $SkipMaps)) {
 if (-not $needExtract) {
     Write-Host "==> Reusing the extracted client at $ExtractedDir"
 } else {
+    $extractRoot = [System.IO.Path]::GetPathRoot($ExtractedDir)
+    $repoPath = Get-FullDirectoryPath $root
+    $separator = [System.IO.Path]::DirectorySeparatorChar
+    if ($ExtractedDir -eq $extractRoot) {
+        throw "Refusing to extract into a drive root: $ExtractedDir"
+    }
+    $overlapsRepo = $ExtractedDir -eq $repoPath
+    $overlapsRepo = $overlapsRepo -or $repoPath.StartsWith($ExtractedDir + $separator, [System.StringComparison]::OrdinalIgnoreCase)
+    $overlapsRepo = $overlapsRepo -or $ExtractedDir.StartsWith($repoPath + $separator, [System.StringComparison]::OrdinalIgnoreCase)
+    if ($overlapsRepo) {
+        throw "Refusing to clean '$ExtractedDir' because it overlaps the repository at '$repoPath'."
+    }
+    if (Test-Path -LiteralPath $ExtractedDir) {
+        $entries = @(Get-ChildItem -LiteralPath $ExtractedDir -Force)
+        $looksExtracted = (Test-Path (Join-Path $ExtractedDir 'enUS\DBFilesClient')) -or (Test-Path (Join-Path $ExtractedDir 'World\Maps'))
+        if ($entries.Count -gt 0 -and -not $looksExtracted) {
+            throw "Refusing to clean '$ExtractedDir' because it is not empty and does not look like an extracted client tree."
+        }
+    }
     Assert-Command 'node' 'Install Node.js 22 or newer to extract the client.'
     Invoke-Step 'Extracting the client (about 18 GB)' {
         npx --yes --package '@roboto_/wotlk-viewer-server@1.1.2' wotlk-viewer-extract --client $Client --out $ExtractedDir --clean
@@ -126,9 +160,6 @@ if (-not $needExtract) {
 
 if (-not $SkipArmory) {
     & (Join-Path $PSScriptRoot 'setup-armory-data.ps1') -Client $Client -ExtractedDir $ExtractedDir
-    if ($LASTEXITCODE -ne 0) {
-        throw "Armory data setup failed with exit code $LASTEXITCODE"
-    }
 }
 
 if (-not $SkipMaps) {

@@ -26,7 +26,7 @@ Machine endpoints are `/healthz`, `/health`, `/ready` and `/status`. `api/openap
 
 ## Databases
 
-The CMS owns `wow_cms`. Migrations in `api/database/` are forward-only and safe to re-run with `php bin/migrate.php`. The schema works on MariaDB 11.8 and MySQL 8.0.
+The CMS owns `wow_cms`. Migrations in `api/database/` are forward-only and safe to re-run with `php bin/migrate.php`. The schema works on MariaDB 13.1 and MySQL 8.0.
 
 | Database | CMS access | Purpose |
 | --- | --- | --- |

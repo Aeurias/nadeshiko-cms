@@ -1,4 +1,4 @@
-﻿# Copyright (c) 2026 Nadeshiko
+# Copyright (c) 2026 Nadeshiko
 # Licensed under the EUPL.
 # SPDX-License-Identifier: EUPL-1.2
 """Tests for the map render scripts."""
@@ -39,6 +39,17 @@ class MapRenderScriptsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(SystemExit):
                 module.build_fallback(Path(tmp), "test", "missing-hd_files", 1000, 800, 12)
+
+    def test_build_fallback_rejects_incomplete_level(self) -> None:
+        module = load_script("build-fallbacks.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            maps = Path(tmp)
+            level_dir = maps / "outland-hd_files" / str(module.FALLBACK_LEVEL)
+            level_dir.mkdir(parents=True)
+            Image.new("RGB", (512, 512), (30, 60, 90)).save(level_dir / "0_0.webp", "WEBP")
+            with self.assertRaises(SystemExit):
+                module.build_fallback(maps, "outland", "outland-hd_files", 36052, 27319, 16)
+            self.assertFalse((maps / "outland.webp").exists())
 
     def test_decode_alpha_compressed_and_4bit(self) -> None:
         module = load_script("adtmapper.py")
@@ -86,7 +97,9 @@ class MapRenderScriptsTest(unittest.TestCase):
             maps = Path(tmp)
             level_dir = maps / "outland-hd_files" / str(module.FALLBACK_LEVEL)
             level_dir.mkdir(parents=True)
-            Image.new("RGB", (512, 512), (30, 60, 90)).save(level_dir / "0_0.webp", "WEBP")
+            for row in range(2):
+                for col in range(3):
+                    Image.new("RGB", (512, 512), (30, 60, 90)).save(level_dir / f"{col}_{row}.webp", "WEBP")
             argv = module.sys.argv
             module.sys.argv = ["build-fallbacks.py", str(maps), "outland"]
             try:
@@ -109,6 +122,34 @@ class MapRenderScriptsTest(unittest.TestCase):
         self.assertIsNone(module.parse_only_bands(" "))
         self.assertEqual(module.parse_only_bands("1,2,5"), {1, 2, 5})
         self.assertEqual(module.parse_only_bands("3"), {3})
+
+    def test_gen_map_reports_incomplete_native_level(self) -> None:
+        module = load_script("gen_map.py")
+        old = (
+            module._render_grid, module._patch_boxes, module._halo_context,
+            module._parse_placements, module._band_ranges, module._band_complete,
+            module._count_missing, module.build_mips,
+        )
+        mip_calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            module._render_grid = lambda mapid, target: (1.0, 1024, 1024, 10)
+            module._patch_boxes = lambda *args: []
+            module._halo_context = lambda *args: (None, None, None, None)
+            module._parse_placements = lambda mapid: []
+            module._band_ranges = lambda rows, band_rows, only: [(0, 0)]
+            module._band_complete = lambda *args: True
+            module._count_missing = lambda *args: 1
+            module.build_mips = lambda *args: mip_calls.append("mips")
+            try:
+                result = module.gen_map("outland", tmp)
+            finally:
+                (
+                    module._render_grid, module._patch_boxes, module._halo_context,
+                    module._parse_placements, module._band_ranges, module._band_complete,
+                    module._count_missing, module.build_mips,
+                ) = old
+        self.assertFalse(result)
+        self.assertEqual([], mip_calls)
 
 
 if __name__ == "__main__":

@@ -21,7 +21,21 @@ use App\Armory\ArmoryViewerConfig;
  */
 final readonly class AdminClientDataStatus
 {
-    private const DBC_EXPECTED = 9;
+    private const array DBC_FILES = [
+        'Achievement_3.3.5_12340.csv',
+        'AchievementCategory_3.3.5_12340.csv',
+        'GlyphProperties_3.3.5_12340.csv',
+        'ItemDisplayInfo_3.3.5_12340.csv',
+        'Item_3.3.5_12340.csv',
+        'SpellIcon_3.3.5_12340.csv',
+        'Talent_3.3.5_12340.csv',
+        'TalentTab_3.3.5_12340.csv',
+        'Spell_armory.csv',
+    ];
+
+    private const array CLASS_ICON_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11];
+
+    private const array RACE_ICON_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11];
 
     public function __construct(
         private string $appRoot,
@@ -66,24 +80,41 @@ final readonly class AdminClientDataStatus
     public function items(): array
     {
         $assets = $this->appRoot . '/public/assets';
-        $dbcCount = $this->countFiles($this->appRoot . '/resources/armory/dbc', 'csv');
+        $dbcCount = $this->countPresent($this->appRoot . '/resources/armory/dbc', self::DBC_FILES);
         $armoryIcons = $this->countFiles($assets . '/armory/icons', 'webp');
-        $classIcons = $this->countFiles($assets . '/img/wow/class', 'webp');
-        $raceIcons = $this->countFiles($assets . '/img/wow/race', 'webp');
+        $classIcons = $this->countPresent(
+            $assets . '/img/wow/class',
+            array_map(static fn (int $id): string => $id . '.webp', self::CLASS_ICON_IDS),
+        );
+        $raceIcons = $this->countPresent(
+            $assets . '/img/wow/race',
+            self::raceIconFiles(),
+        );
+        $dbcExpected = count(self::DBC_FILES);
+        $classExpected = count(self::CLASS_ICON_IDS);
+        $raceExpected = count(self::RACE_ICON_IDS) * 2;
 
         $items = [
-            $this->item('dbc', 'DBC exports', $dbcCount >= self::DBC_EXPECTED ? 'ready' : 'missing', $dbcCount . ' of ' . self::DBC_EXPECTED . ' CSV tables'),
+            $this->item('dbc', 'DBC exports', $dbcCount === $dbcExpected ? 'ready' : 'missing', $dbcCount . ' of ' . $dbcExpected . ' CSV tables'),
             $this->item('armory_icons', 'Armory icons', $armoryIcons > 0 ? 'ready' : 'missing', $armoryIcons . ' WebP icons'),
-            $this->item('player_icons', 'Class and race icons', ($classIcons >= 10 && $raceIcons >= 20) ? 'ready' : 'missing', $classIcons . ' class, ' . $raceIcons . ' race'),
+            $this->item('player_icons', 'Class and race icons', ($classIcons === $classExpected && $raceIcons === $raceExpected) ? 'ready' : 'missing', $classIcons . ' class, ' . $raceIcons . ' race'),
         ];
 
-        foreach (self::maps() as $key => [$label, $folder, $level]) {
+        foreach (self::maps() as $key => [$label, $folder, $level, $width, $height]) {
             $hasTiles = is_file($assets . '/img/maps/' . $folder . '/' . $level . '/0_0.webp');
-            $hasFallback = is_file($assets . '/img/maps/' . $key . '.webp');
-            $state = ($hasTiles && $hasFallback) ? 'ready' : 'missing';
-            $detail = $hasTiles
-                ? ($hasFallback ? 'tiles and fallback ready' : 'tiles ready, fallback missing')
-                : 'no rendered tiles';
+            $hasFallbackLevel = $this->hasCompleteFallbackLevel($assets . '/img/maps/' . $folder, $level, $width, $height);
+            $fallbackPath = $assets . '/img/maps/' . $key . '.webp';
+            $hasFallback = is_file($fallbackPath) && @filesize($fallbackPath) > 0;
+            $state = ($hasTiles && $hasFallbackLevel && $hasFallback) ? 'ready' : 'missing';
+            if (!$hasTiles) {
+                $detail = 'no rendered tiles';
+            } elseif (!$hasFallbackLevel) {
+                $detail = 'tile pyramid incomplete';
+            } elseif (!$hasFallback) {
+                $detail = 'tiles ready, fallback missing';
+            } else {
+                $detail = 'tiles and fallback ready';
+            }
             $items[] = $this->item('map_' . $key, $label . ' map', $state, $detail);
         }
 
@@ -98,15 +129,33 @@ final readonly class AdminClientDataStatus
     }
 
     /**
-     * @return array<string, array{0: string, 1: string, 2: int}>
+     * @return array<string, array{0: string, 1: string, 2: int, 3: int, 4: int}>
      */
     private static function maps(): array
     {
         return [
-            'azeroth' => ['Azeroth', 'azeroth-hd_files', 17],
-            'northrend' => ['Northrend', 'northrend-hd_files', 16],
-            'outland' => ['Outland', 'outland-hd_files', 16],
+            'azeroth' => ['Azeroth', 'azeroth-hd_files', 17, 73776, 55905],
+            'northrend' => ['Northrend', 'northrend-hd_files', 16, 37031, 28061],
+            'outland' => ['Outland', 'outland-hd_files', 16, 36052, 27319],
         ];
+    }
+
+    private function hasCompleteFallbackLevel(string $folder, int $level, int $width, int $height): bool
+    {
+        $shift = $level - 11;
+        $levelWidth = (int) ceil($width / (2 ** $shift));
+        $levelHeight = (int) ceil($height / (2 ** $shift));
+        $cols = (int) ceil($levelWidth / 512);
+        $rows = (int) ceil($levelHeight / 512);
+        for ($row = 0; $row < $rows; $row++) {
+            for ($col = 0; $col < $cols; $col++) {
+                if (!is_file($folder . '/11/' . $col . '_' . $row . '.webp')) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -136,5 +185,35 @@ final readonly class AdminClientDataStatus
         }
 
         return $count;
+    }
+
+    /**
+     * @param list<string> $files
+     */
+    private function countPresent(string $directory, array $files): int
+    {
+        $count = 0;
+        foreach ($files as $file) {
+            if (is_file($directory . '/' . $file)) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function raceIconFiles(): array
+    {
+        $files = [];
+        foreach (self::RACE_ICON_IDS as $raceId) {
+            foreach ([0, 1] as $gender) {
+                $files[] = $raceId . '-' . $gender . '.webp';
+            }
+        }
+
+        return $files;
     }
 }

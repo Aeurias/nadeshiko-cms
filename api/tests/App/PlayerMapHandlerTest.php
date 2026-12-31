@@ -163,6 +163,32 @@ final class PlayerMapHandlerTest extends TestCase
         self::assertStringContainsString('authentication_required', (string) $response->getBody());
     }
 
+    public function testDataEndpointReturnsEmptyLayersWhenOnlinePlayersAreHidden(): void
+    {
+        $settings = $this->publicMapSettings();
+        $settings->setPlain('realm.show_online_count', '0');
+        $characters = new HomeFakeCharacterRepository();
+        $characters->online = [
+            $this->character(1, 'Stormwind Hero', 0, -8913.2, 554.6, 1519),
+        ];
+        $templates = [];
+        $handler = new PlayerMapHandler(
+            $this->renderer($templates),
+            $characters,
+            new OnlinePlayerList($this->assetsDir),
+            settings: $settings,
+        );
+
+        $payload = $this->dataPayload($handler);
+
+        self::assertSame(0, $payload['online_total']);
+        self::assertCount(3, $payload['layers']);
+        foreach ($payload['layers'] as $layer) {
+            self::assertSame(0, $layer['count']);
+            self::assertSame([], $layer['players']);
+        }
+    }
+
     public function testMapSurfaceHidesListedBotsUnlessShown(): void
     {
         $settings = $this->publicMapSettings();
