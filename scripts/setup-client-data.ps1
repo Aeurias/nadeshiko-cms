@@ -139,9 +139,10 @@ if (-not $needExtract) {
     if ($ExtractedDir -eq $extractRoot) {
         throw "Refusing to extract into a drive root: $ExtractedDir"
     }
-    if ($ExtractedDir -eq $repoPath
-        -or $repoPath.StartsWith($ExtractedDir + $separator, [System.StringComparison]::OrdinalIgnoreCase)
-        -or $ExtractedDir.StartsWith($repoPath + $separator, [System.StringComparison]::OrdinalIgnoreCase)) {
+    $overlapsRepo = $ExtractedDir -eq $repoPath
+    $overlapsRepo = $overlapsRepo -or $repoPath.StartsWith($ExtractedDir + $separator, [System.StringComparison]::OrdinalIgnoreCase)
+    $overlapsRepo = $overlapsRepo -or $ExtractedDir.StartsWith($repoPath + $separator, [System.StringComparison]::OrdinalIgnoreCase)
+    if ($overlapsRepo) {
         throw "Refusing to clean '$ExtractedDir' because it overlaps the repository at '$repoPath'."
     }
     if (Test-Path -LiteralPath $ExtractedDir) {

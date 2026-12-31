@@ -25,10 +25,8 @@ def client_path(rel):
  if found:
   return found
  base=key.rsplit("/",1)[-1]
- for name,path in am.INDEX.items():
-  if name.endswith("/"+base):
-   return path
- return None
+ matches=[path for name,path in am.INDEX.items() if name.endswith("/"+base)]
+ return matches[0] if len(matches)==1 else None
 
 
 def chunks(buf,start=0,end=None):
