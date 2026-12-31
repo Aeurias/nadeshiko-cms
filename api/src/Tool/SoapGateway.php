@@ -14,17 +14,12 @@ use Closure;
 use DateTimeImmutable;
 
 /**
- * Allowlist builder for player SOAP tools.
- *
- * Each method builds exactly one fixed command template from a
- * validated character name and integer ids, runs it once, and
- * audits the outcome. There is no free-text command method:
- * the executor runs on a gmlevel credential, so everything
- * interpolated here is either a server-side constant or a value
- * that passed SoapCommandValidator.
- *
- * Auditing is best-effort: an audit write failure never masks
- * the command result or the command exception.
+ * One fixed template per method, validated name/ids only,
+ * audited outcome. No free-text path exists and none is coming:
+ * the executor runs on a GM credential, so anything interpolated
+ * here is a constant or SoapCommandValidator-approved. Audit
+ * failures are swallowed - they must never mask the command
+ * result or its exception.
  */
 final class SoapGateway
 {
@@ -104,11 +99,10 @@ final class SoapGateway
     /**
      * `.pdump load $filename $account [$characterName] [#characterGUID]`
      *
-     * The second slot is the destination account, never the
-     * character name. The character name is optional upstream and
-     * only selects the loaded character's new name; the dump's own
-     * name is kept when it is omitted. The destination account here
-     * is the account that already owns the character row.
+     * Slot 2 is the destination ACCOUNT, never the character name.
+     * Name is optional upstream (keeps dump name when omitted).
+     * Callers pass the current owner's account - yes, that makes
+     * "transfer" a restore-in-place. See CharacterDumpTool.
      */
     public function pdumpLoad(
         int $actorAccountId,
@@ -162,14 +156,11 @@ final class SoapGateway
     /**
      * `.character deleted list $name`
      *
-     * Read-only lookup used to verify a deleted character
-     * before restoring it, so it is deliberately not audited:
-     * the audited action is the restore that follows. The
-     * needle is a name fragment upstream (a LIKE match), and
-     * the console reply lines carry guid, name, level, account
-     * name, account id and delete date; callers must parse the
-     * reply and check the exact name and account id before
-     * restoring anything.
+     * Read-only ownership check before restore, deliberately
+     * unaudited (the restore is the audited act). Needle is a
+     * LIKE fragment upstream - parse the reply and check EXACT
+     * name + account id yourself. Trusting the fragment is how
+     * some melt restores a stranger's corpse.
      */
     public function deletedList(int $actorAccountId, string $characterName): string
     {
@@ -179,12 +170,10 @@ final class SoapGateway
     /**
      * `.character deleted restore #guid`
      *
-     * The needle is the exact guid parsed from the deleted
-     * list reply, never a name fragment: with a name needle
-     * the upstream handler restores every deleted character
-     * whose name contains the fragment, including other
-     * accounts' characters. The character name is carried
-     * only for the audit row; the guid is the audit reference.
+     * Guid needle ONLY, parsed from the deleted-list reply.
+     * A name fragment restores every matching corpse including
+     * other accounts'. Proper mess. Name is audit decoration;
+     * guid is the reference.
      */
     public function deletedRestore(int $actorAccountId, string $characterName, int $characterGuid): string
     {

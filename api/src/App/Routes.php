@@ -44,13 +44,12 @@ use Slim\App as SlimApplication;
 final class Routes
 {
     /**
-     * Registers every route through the per-area routing classes.
-     *
-     * The delegation order is part of the contract: Slim matches in
-     * registration order, and FastRoute rejects a static route that a
-     * previously registered variable route would shadow. Register the
-     * fixed Steam routes before the variable /auth/oauth/{provider}
-     * routes, so /auth/oauth/steam/callback reaches the Steam handler.
+     * Registration order IS routing behaviour: Slim/FastRoute
+     * match in order and reject shadowed statics. Fixed Steam
+     * routes go BEFORE variable /auth/oauth/{provider}, or
+     * /auth/oauth/steam/callback dies screaming about shadowed
+     * routes at boot. This ordering broke once. It is
+     * load-bearing. Do not alphabetise this method.
      *
      * @param SlimApplication<ContainerInterface|null> $app
      */

@@ -112,8 +112,6 @@ abstract class AdminOpsHandlerTestCase extends TestCase
 
     protected function makeHandler(
         ?RateLimiterInterface $rateLimiter = null,
-        ?CharacterRepositoryInterface $characters = null,
-        ?CharacterDumpTool $characterDump = null,
     ): AdminOpsHandler {
         return new AdminOpsHandler(
             $this->resolver,
@@ -128,8 +126,6 @@ abstract class AdminOpsHandlerTestCase extends TestCase
             $this->mailer,
             new EmailTokenLinkFactory('https://example.com'),
             $rateLimiter,
-            $characters,
-            $characterDump,
             $this->storedEmailLookup,
         );
     }

@@ -216,13 +216,10 @@
  * Panel parity. The auth templates opt in with the --panel modifier so
  * profile, admin and PlayerTools pages keep their current look.
  *
- * Every value below is measured from the live panel login on
- * 17 December 2026: a 512px card, 48px padding (12px at the foot when
- * the Turnstile note is present), a 22px label row, 38px inputs with
- * 6px 12px text padding, 42px icon buttons, a 38px submit, a 24px
- * rhythm and 8px between a label and its input. The wordmark reads
- * brand_name through --nd-font-brand, so a deployment can swap the
- * font through THEME_DIR without touching the engine.
+ * Measured from the live panel login, 17 December 2026 - copied
+ * values, not vibes: 512px card, 48px padding (12px foot with the
+ * Turnstile note), 38px inputs, 42px icon buttons, 38px submit,
+ * 24px rhythm. Wordmark font swaps via --nd-font-brand/THEME_DIR.
  */
 
 .cms-auth-page--panel {
@@ -726,7 +723,7 @@
 }
 
 .cms-auth-checkbox__input:focus-visible + label::before {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
 }
 
@@ -780,12 +777,12 @@
     border-color: rgb(255 255 255 / 0.2);
 }
 
-[data-theme="dark"] .cms-auth-page--panel .cms-auth-checkbox__input:checked + label::before {
+[data-theme="dark"] .cms-auth-checkbox__input:checked + label::before {
     background: var(--nd-pink);
     border-color: var(--nd-pink);
 }
 
-[data-theme="dark"] .cms-auth-page--panel .cms-auth-checkbox label::after {
+[data-theme="dark"] .cms-auth-checkbox label::after {
     border-color: var(--nd-ink);
 }
 

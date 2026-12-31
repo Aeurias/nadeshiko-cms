@@ -3,26 +3,9 @@
 # Licensed under the EUPL.
 # SPDX-License-Identifier: EUPL-1.2
 #
-# Check PHP file lengths.
-#
-# Hard limits fail the check:
-# - api/src PHP files: 300 lines
-# - api/tests PHP files: 500 lines
-#
-# Targets only warn:
-# - api/src PHP files: 250 lines
-# - api/tests PHP files: 400 lines
-#
+# PHP file lengths. Hard fail: src 300, tests 500. Warn: 250/400.
 # Usage: check-line-counts.sh [--src-only] [file ...]
-# With --src-only, the tests tree is skipped. CI uses this flag:
-# the tests tree still holds oversized files.
-# With file arguments, only those files are checked, so the
-# Lefthook hook gates new work on the files a commit touches
-# while the full-tree debt stays visible in CI. In that mode a
-# hard-limit breach is a FAIL only when it is new (the file was
-# within the limit at HEAD); a file already over the limit is a
-# WARN naming it as existing debt on the split queue, so fixes
-# to an oversized file are not blocked by its pre-existing size.
+# With files, only NEW breaches fail. Old debt warns only.
 set -u
 
 src_only=0

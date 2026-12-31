@@ -23,14 +23,11 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Retention purge across every expiring store in wow_cms.
- *
- * Each store is purged in isolation: one failing store records
- * only its exception class name and never stops the others.
- * The result carries counts and exception class names only.
- * It never carries secrets, identifiers, connection details
- * or exception messages, so it is safe to print as JSON from
- * a console command or a scheduled job.
+ * Retention purge, every expiring store. Each store fails alone:
+ * one exploding table records only its exception CLASS name and
+ * the rest still purge. Result is counts + class names only -
+ * no secrets, ids, connection details or exception messages -
+ * so cron can print it as JSON without leaking the farm.
  */
 final class PurgeExpiredService
 {

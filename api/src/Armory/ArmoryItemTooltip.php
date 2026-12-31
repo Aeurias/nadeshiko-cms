@@ -11,8 +11,9 @@ declare(strict_types=1);
 namespace App\Armory;
 
 /**
- * Builds the WoW-style tooltip lines for one item from its
- * item_template row.
+ * WoW tooltip lines from one item_template row. Yes, the client
+ * format is a pile of special cases wearing a trench coat. Every
+ * branch here exists because some item broke the obvious version.
  */
 final class ArmoryItemTooltip
 {
@@ -246,9 +247,9 @@ final class ArmoryItemTooltip
     }
 
     /**
-     * Bitmask names for AllowableClass (bit class-1) and AllowableRace
-     * (bit race-1). A zero mask, or every known value allowed, renders no
-     * restriction line.
+     * AllowableClass/Race bitmask names (bit class-1 / race-1).
+     * Zero mask or everything allowed = NO restriction line.
+     * Printing "Classes: everything" is noise, not information.
      *
      * @param array<int, string> $names
      * @return list<string>

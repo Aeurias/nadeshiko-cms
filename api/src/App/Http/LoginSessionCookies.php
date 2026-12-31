@@ -37,16 +37,10 @@ final class LoginSessionCookies
         return $response
             ->withHeader('Set-Cookie', HttpSupport::cookieHeader($parameters))
             ->withAddedHeader('Set-Cookie', HttpSupport::expiredPreAuthCookieHeader())
-            ->withAddedHeader('Set-Cookie', HttpSupport::cookieHeader([
-                'name' => CsrfService::SESSION_CSRF_COOKIE_NAME,
-                'value' => $created->rawCsrfToken,
-                'expires' => $created->record->absoluteExpiresAt->getTimestamp(),
-                'path' => CsrfService::COOKIE_PATH,
-                'domain' => null,
-                'secure' => true,
-                'httponly' => true,
-                'samesite' => 'Lax',
-            ]));
+            ->withAddedHeader('Set-Cookie', self::sessionCsrfCookieHeader(
+                $created->rawCsrfToken,
+                $created->record->absoluteExpiresAt->getTimestamp(),
+            ));
     }
 
     public function clear(ResponseInterface $response): ResponseInterface
@@ -59,5 +53,19 @@ final class LoginSessionCookies
                     . '; Expires=Thu, 01 Jan 1970 00:00:00 GMT'
                     . '; Path=' . CsrfService::COOKIE_PATH . '; Secure; HttpOnly; SameSite=Lax',
             );
+    }
+
+    public static function sessionCsrfCookieHeader(string $rawToken, int $expiresAt): string
+    {
+        return HttpSupport::cookieHeader([
+            'name' => CsrfService::SESSION_CSRF_COOKIE_NAME,
+            'value' => $rawToken,
+            'expires' => $expiresAt,
+            'path' => CsrfService::COOKIE_PATH,
+            'domain' => null,
+            'secure' => true,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
     }
 }

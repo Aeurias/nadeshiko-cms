@@ -13,14 +13,11 @@ namespace App\Characters;
 use PDO;
 
 /**
- * Keeps staff accounts out of the bot exclusion sources.
- *
- * account_access rows mark staff on the auth database, and a bot
- * identity table can name their characters by mistake. Excluding
- * such an identity would hide the operator from boards, the armory
- * and the online count, so staff accounts and their characters are
- * filtered before any exclusion is written. Without an auth
- * connection nothing is filtered (tests and unwired runs).
+ * Staff never get bot-excluded, full stop. account_access marks
+ * staff; bot tables name their characters by mistake with
+ * depressing regularity, and excluding those hides the operator
+ * from boards, armory and online count. Filter BEFORE writing.
+ * No auth connection = no filtering (tests/unwired only).
  */
 final class StaffAccountGuard
 {

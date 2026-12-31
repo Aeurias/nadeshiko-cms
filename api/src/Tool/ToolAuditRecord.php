@@ -14,20 +14,13 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
- * One stored tool run row, as the repository keeps it.
- *
- * tool holds the SoapGateway template key ('character.unstuck',
- * 'send.items', 'mail.return', 'item.restore',
- * 'character.pdump'). itemId is the tool's numeric subject id:
- * the item entry for 'send.items', the recovery-item id for
- * 'item.restore', and the mail id for 'mail.return'; it is null
- * for tools with no numeric subject.
- *
- * Nullable strings are trimmed, empty becomes null, invalid
- * UTF-8 becomes null, and every value is capped at its column
- * length in code points by mb_substr, so a long value can never
- * split a multibyte character or fail a strict-mode insert.
- * No command text or credential is ever carried here.
+ * One tool_audit row. tool = SoapGateway key ('character.unstuck',
+ * 'send.items', 'mail.return', 'item.restore', 'character.pdump').
+ * itemId is the numeric subject: item entry, recovery id or mail
+ * id by tool, null when the tool has none. Strings trimmed,
+ * empty/invalid-UTF8 becomes null, mb_substr-capped so nothing splits
+ * a multibyte char or fails strict inserts. NO command text,
+ * NO credentials, ever. The audit trail is evidence, not a diary.
  */
 final readonly class ToolAuditRecord
 {

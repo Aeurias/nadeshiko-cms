@@ -30,15 +30,17 @@ Fill in at least these values:
 | `APP_URL` | `https://<your-public-host-name>` |
 | `TURNSTILE_EXPECTED_HOSTNAME` | `<your-public-host-name>` |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | One Cloudflare widget pair. |
+| `MAIL_TRANSPORT`, `MAIL_SMTP_HOST`, `MAIL_FROM_ADDRESS` | A working delivery path. Registration verification and first-admin promotion require real mail. |
+| `MAIL_SMTP_USERNAME`, `MAIL_SMTP_PASSWORD` | SMTP credentials when your relay requires authentication. |
 | `DB_CMS_HOST`, `DB_CMS_USER`, `DB_CMS_PASS` | CMS database connection. |
 | `DB_ACORE_AUTH_HOST`, `DB_ACORE_AUTH_USER`, `DB_ACORE_AUTH_PASS` | Auth database connection. |
 | `DB_ACORE_CHARACTERS_HOST`, `DB_ACORE_CHARACTERS_USER`, `DB_ACORE_CHARACTERS_PASS` | Characters database connection. |
 | `RATE_LIMIT_ENABLED` | `1`. |
 | `TRUSTED_PROXIES` | Only the Caddy peer addresses in your network. |
 
-Optional values include mail, SOAP, OAuth, Steam, WebAuthn, `REALMLIST_HOST`, `REALM_HOST`, `THEME_DIR`, `MODULES_DIR` and `BRANDING_DIR`. Stored admin settings override matching environment values.
+Optional values include SOAP, OAuth, Steam, WebAuthn, `REALMLIST_HOST`, `REALM_HOST`, `THEME_DIR`, `MODULES_DIR` and `BRANDING_DIR`. Stored admin settings override matching environment values. Mail is not optional for a deployment that needs email verification, password reset or the first administrator.
 
-Production wiring fails closed when database hosts or users are missing, when auth or characters passwords are missing, when `APP_URL` is empty, or when `TURNSTILE_EXPECTED_HOSTNAME` is empty. See [Configuration](configuration.md).
+Production wiring fails closed when database hosts or users are missing, when auth or characters passwords are missing, when `APP_URL` or `TURNSTILE_EXPECTED_HOSTNAME` is empty, or when `APP_KEY` is shorter than 32 characters. See [Configuration](configuration.md).
 
 ## Create database users
 
@@ -74,7 +76,7 @@ GRANT SELECT ON acore_characters.character_achievement TO '<characters-db-user>'
 GRANT SELECT ON acore_characters.mail TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.mail_items TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.recovery_item TO '<characters-db-user>'@'<db-client-host>';
-GRANT SELECT ON acore_world.item_template TO '<world-db-user>'@'<db-client-host>';
+GRANT SELECT ON acore_world.item_template TO '<characters-db-user>'@'<db-client-host>';
 -- The armory reads these too (equipment, talents, glyphs, stats).
 GRANT SELECT ON acore_characters.character_inventory TO '<characters-db-user>'@'<db-client-host>';
 GRANT SELECT ON acore_characters.item_instance TO '<characters-db-user>'@'<db-client-host>';
@@ -152,7 +154,7 @@ docker compose -f docker-compose.prod.yml exec app php bin/admin.php promote YOU
 docker compose -f docker-compose.prod.yml exec app php bin/admin.php list
 ```
 
-Promotion requires a verified CMS email. The last remaining administrator cannot be demoted. Do not promote accounts with ad-hoc SQL.
+Promotion requires a verified CMS email, so configure working SMTP before registering and use the verification link. A deployment with `MAIL_TRANSPORT` empty or set to `log` cannot complete this step. The last remaining administrator cannot be demoted. Do not promote accounts with ad-hoc SQL.
 
 ## Caddy and cookies
 

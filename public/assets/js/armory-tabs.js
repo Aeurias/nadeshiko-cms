@@ -3,10 +3,9 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Instant tab switching on the armory character pages: the tabs are
- * fetched ahead (on hover/focus and when the browser is idle) and
- * swapped into the page without a full reload. Any failure falls
- * back to a normal navigation.
+ * Instant armory tab swaps: preload on hover/focus, fetch HTML once,
+ * warm from that same HTML, swap in place, fall back on failure.
+ * Helper scripts inject once; no idle preload for tabs nobody opened.
  */
 (() => {
     // The page scripts re-run after each swap; keep one instance.
@@ -53,7 +52,7 @@
             prefetched.set(url, promise);
             // Warm the page's scripts, styles and icons too, so the swap
             // does not have to fetch them.
-            promise.then(() => window.__armoryWarm?.(url)).catch(() => {});
+            promise.then((html) => window.__armoryWarmHtml?.(html)).catch(() => {});
         }
         return prefetched.get(url);
     };
@@ -67,7 +66,11 @@
     };
 
     const initPageScripts = (scriptSrcs) => {
-        const known = new Set(scriptSrcs.map((src) => src.split('?')[0]));
+        const known = new Set([...document.querySelectorAll('script[src]')].map((script) => {
+            const src = script.getAttribute('src') || '';
+            return src.split('?')[0];
+        }));
+        scriptSrcs.forEach((src) => known.add(src.split('?')[0]));
         for (const src of scriptSrcs) {
             loadScript(src);
         }
@@ -195,15 +198,4 @@
         void navigate(window.location.href, false);
     });
 
-    const idle = window.requestIdleCallback ?? ((callback) => window.setTimeout(callback, 1500));
-    idle(() => {
-        if (navigator.connection?.saveData) {
-            return;
-        }
-        document.querySelectorAll('a.cms-armory__tab').forEach((link) => {
-            if (link.href !== window.location.href) {
-                preload(link.href).catch(() => {});
-            }
-        });
-    }, { timeout: 3000 });
 })();

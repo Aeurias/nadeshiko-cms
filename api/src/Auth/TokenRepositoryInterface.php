@@ -14,12 +14,10 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
- * One stored single-use token row, as read from token_records.
- *
- * Only the SHA-256 hash is stored; the raw token exists only in
- * the link shown to the user once. TokenRecord lives in this file
- * because the allowlist for this change names only the interface
- * file; move it to its own file in a later tidy-up.
+ * One token_records row. Only the SHA-256 hash is stored; the raw
+ * token exists once, in the link already handed to the user.
+ * TokenRecord squatting in this file is historical mess from an
+ * allowlist. Move it someday. Lowercase someday priority.
  */
 final readonly class TokenRecord
 {

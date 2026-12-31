@@ -62,16 +62,20 @@
         });
     });
 
-    // The page navigation re-runs this script after each swap; keep one
-    // resize listener instead of stacking them.
+    // Re-run after every swap. Replace both resize and scroll listeners;
+    // a fresh closure per run would stack them and keep dead DOM alive.
     if (window.__armoryTooltipResize) {
         window.removeEventListener('resize', window.__armoryTooltipResize);
+    }
+    if (window.__armoryTooltipScroll) {
+        window.removeEventListener('scroll', window.__armoryTooltipScroll);
     }
     window.__armoryTooltipResize = () => {
         if (active !== null) {
             place(active);
         }
     };
+    window.__armoryTooltipScroll = window.__armoryTooltipResize;
     window.addEventListener('resize', window.__armoryTooltipResize);
-    window.addEventListener('scroll', window.__armoryTooltipResize, { passive: true });
+    window.addEventListener('scroll', window.__armoryTooltipScroll, { passive: true });
 })();

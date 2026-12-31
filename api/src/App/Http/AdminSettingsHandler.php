@@ -30,20 +30,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\UploadedFileInterface;
 
 /**
- * Admin site settings page and its actions.
- *
- * This is the HTTP facade: it owns the gate order and delegates the
- * form work. Gate order for every method: resolve the signed-in
- * session (401 authentication_required when there is none), then
- * check it belongs to an administrator (403 admin_required). These
- * are read-only lookups. save() and sendTestMail() then run the
- * CSRF gate before any validation, file or repository call.
- *
- * SettingsFormReader assembles the page data, SettingsFormValidator
- * checks the whole form, SettingsFormWriter collects the write map
- * and stores it in one batch, BrandingAssets validates and stores the
- * branding uploads from the same form, and TestMailSender sends the
- * test email to the administrator's stored address.
+ * Admin settings page. Gate order: session, admin row, then
+ * CSRF before anything is validated or written. Do not reorder.
  */
 final class AdminSettingsHandler
 {

@@ -3,10 +3,10 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Map page at /map. The stage is the classic 966x732
- * playermap layout the map sheets are drawn for. The world map
- * renderer draws the sheet and every marker on a canvas; the
- * static map image stays as the no-WebGL fallback.
+ * /map styles. Stage is the classic 966x732 playermap layout -
+ * marker percentages assume it, do not resize casually. Canvas
+ * draws sheet+markers; the static image is the no-WebGL fallback
+ * and must stay visible until the first tile actually draws.
  */
 
 .cms-map {
@@ -128,8 +128,10 @@
     color: var(--nd-ink);
 }
 
-.cms-map__radio:focus-visible ~ .cms-map__tabs label[for='map-layer-0'] {
-    outline: 2px solid var(--nd-pink, #fbdfe1);
+#map-layer-0:focus-visible ~ .cms-map__tabs label[for='map-layer-0'],
+#map-layer-1:focus-visible ~ .cms-map__tabs label[for='map-layer-1'],
+#map-layer-2:focus-visible ~ .cms-map__tabs label[for='map-layer-2'] {
+    outline: 2px solid var(--text);
     outline-offset: 2px;
 }
 
@@ -172,7 +174,7 @@
 }
 
 .cms-map__canvas:focus-visible {
-    outline: 2px solid var(--nd-pink, #fbdfe1);
+    outline: 2px solid var(--text);
     outline-offset: -2px;
 }
 
@@ -244,7 +246,7 @@
 }
 
 .cms-map__zoom-btn:focus-visible {
-    outline: 2px solid var(--nd-pink, #fbdfe1);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
 }
 
@@ -552,7 +554,7 @@
 }
 
 .cms-map__tip-player:focus-visible {
-    outline: 2px solid var(--nd-pink, #fbdfe1);
+    outline: 2px solid var(--text);
     outline-offset: 1px;
 }
 

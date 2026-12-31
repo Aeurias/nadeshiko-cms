@@ -28,8 +28,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * The armory character pages (character, talents, achievements),
- * ported from the AzerothCore armory.
+ * Armory character/talents/achievements pages, ported from the
+ * AzerothCore armory. House layout on purpose - the upstream
+ * look was rejected on sight, twice. Keep new sections in house
+ * style or they will be sent back, however faithful they are.
  */
 final class ArmoryCharacterHandler
 {

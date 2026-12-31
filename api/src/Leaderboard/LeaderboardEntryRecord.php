@@ -15,16 +15,12 @@ use InvalidArgumentException;
 use UnexpectedValueException;
 
 /**
- * One row of a leaderboard snapshot, as stored in wow_cms by
- * database/017_leaderboard_snapshots.sql.
- *
- * characterGuid, accountId, guildId and characterName are plain
- * copies read from acore_characters at build time. There is no
- * foreign key to the game databases: they live in separate
- * databases. Score meaning is board-specific and documented in
- * LeaderboardBuilderService. achievedAt is a stored
- * 'Y-m-d H:i:s' UTC string, or null where the board has no
- * meaningful achievement date.
+ * One snapshot row (database/017). Guid/account/guild/name are
+ * plain copies from acore_characters at build time - no FK to
+ * the game DBs, they live in another database and pretending
+ * otherwise breaks deploys. Score meaning is per-board, see
+ * LeaderboardBuilderService. achievedAt is a UTC string or null
+ * where the board has no meaningful date.
  */
 final readonly class LeaderboardEntryRecord
 {

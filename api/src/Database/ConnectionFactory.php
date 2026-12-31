@@ -15,18 +15,11 @@ use RuntimeException;
 use Throwable;
 
 /**
- * PDO connections built from environment variables.
- *
- * Primary variable names are DB_CMS_HOST, DB_CMS_PORT, DB_CMS_NAME,
- * DB_CMS_USER and DB_CMS_PASS for the CMS database, the same
- * DB_ACORE_AUTH_* names for the game auth database, and the same
- * DB_ACORE_CHARACTERS_* names for the game characters database. The legacy
- * DB_INDEXES_* names and DB_CMS_PASS-style fallbacks stay as
- * secondary names so the existing single-host deployment keeps
- * working; the primary name wins whenever it is set.
- *
- * The default fetch mode is left untouched on purpose. Call sites
- * must pass an explicit fetch mode such as PDO::FETCH_ASSOC.
+ * PDO from env: DB_CMS_*, DB_ACORE_AUTH_*, DB_ACORE_CHARACTERS_*,
+ * with legacy DB_INDEXES_* fallbacks for the single-host setup.
+ * Primary name wins when set. Fetch mode deliberately untouched:
+ * every call site passes FETCH_ASSOC explicitly. Default-mode
+ * Guessing fetch modes is how numeric-string bugs are born.
  */
 final class ConnectionFactory
 {
@@ -126,11 +119,10 @@ final class ConnectionFactory
     }
 
     /**
-     * Roll back a transaction a previous request on a persistent
-     * connection may have left open. PDO cannot see a server-side
-     * transaction through a fresh wrapper, so the rollback runs
-     * unconditionally and any error (no transaction active on some
-     * drivers) is ignored.
+     * Roll back whatever a previous request on this persistent
+     * connection left open. PDO cannot see a server-side transaction
+     * through a fresh wrapper, so rollback runs unconditionally and
+     * errors are ignored. Proper haunted-connection insurance.
      */
     private static function discardLeftoverTransaction(PDO $pdo): void
     {

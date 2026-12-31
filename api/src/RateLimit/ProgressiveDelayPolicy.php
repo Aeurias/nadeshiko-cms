@@ -16,26 +16,9 @@ use DateTimeZone;
 use InvalidArgumentException;
 
 /**
- * Pure thresholds for progressive delay, with the clock injected.
- *
- * Delay table within one window:
- * attempts 1-2 no delay, 3 delay 2 s, 4 delay 5 s, 5 delay 15 s,
- * 6 delay 30 s, 7 or more delay 60 s (the cap). Sign-in and OAuth
- * scopes get a longer free run before the ladder starts, so a
- * mistyped password or a few failed provider attempts do not lock
- * a person out: attempts 1-9 no delay, 10 delay 2 s, 11 delay 5 s,
- * 12 delay 15 s, 13 delay 30 s, 14 or more delay 60 s. There is no
- * hard lockout: the counter keeps rising but the delay never passes
- * the cap, and the bucket resets when its window expires.
- *
- * The player tool scopes use this same ladder over their own
- * windows, so a first use is always allowed and repeats inside
- * the window are progressively delayed. The tool windows below
- * are code defaults; a settings screen may replace
- * them later.
- *
- * A window is expired at exactly windowStart + window seconds:
- * an attempt at that instant starts a fresh window.
+ * Delay ladder. Two free tries, then 2s, 5s, 15s, 30s, capped
+ * at 60s. Login gets more free tries. No hard lockout. A window
+ * ends exactly at start plus window length. Boundary matters.
  */
 final class ProgressiveDelayPolicy
 {

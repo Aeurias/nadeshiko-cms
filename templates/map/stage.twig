@@ -37,6 +37,6 @@
 
 {% for layer in layers %}
     <figure class="cms-map__layer cms-map__layer--{{ layer.index }}" data-layer="{{ layer.index }}">
-        {% include 'map/_stage.twig' %}
+        {% include 'map/_stage.twig' with {'eager_fallback': layer.index == active_layer} %}
     </figure>
 {% endfor %}

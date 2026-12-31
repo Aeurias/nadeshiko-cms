@@ -21,17 +21,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Armory search by exact character name, with a guild-name
- * fallback when no visible character matches.
- *
- * Visibility comes from the 'armory.visibility' plain setting:
- * 'public' needs no session for the form or the search, while
- * 'signed_in' (the default when the setting is absent or no
- * settings service is wired) and 'allowlist' (treated as
- * signed-in for v1) need a live session, checked through
- * ArmoryVisibilityGate. A bot-excluded match
- * reads exactly like a missing character, with the same
- * 'No character found.' message, in every mode.
+ * Character search, guild fallback. Default visibility is
+ * signed in. Bot-excluded looks exactly like missing, in every
+ * mode. Do not change the wording, it would leak existence.
  */
 final class ArmorySearchHandler
 {

@@ -23,16 +23,11 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * One character's armory page.
- *
- * Visibility comes from the 'armory.visibility' plain setting:
- * 'public' needs no session, while 'signed_in' (the default when
- * the setting is absent or no settings service is wired) and
- * 'allowlist' (treated as signed-in for v1) need a live session.
- * A missing character and a bot-excluded character answer with
- * the same 404 in every mode, so existence never leaks. The class
- * and race name maps duplicate ProfileCharactersHandler until the
- * parent dedupe follow-up extracts a shared table.
+ * One character's armory page. Visibility as search: public open,
+ * signed_in (default) and allowlist need a live session. Missing
+ * and bot-excluded characters get the SAME 404 in every mode -
+ * existence never leaks by status code either. Class/race maps
+ * duplicate ProfileCharactersHandler; known mess, dedupe later.
  */
 final class CharacterDetailHandler
 {

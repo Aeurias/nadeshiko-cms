@@ -16,11 +16,10 @@ use InvalidArgumentException;
 use UnexpectedValueException;
 
 /**
- * One stored website_bans row, as read from wow_cms.
- *
- * accountId is a plain copy of the game account id in acore_auth;
- * there is no cross-database foreign key. bannedBy is the acting
- * admin account id. A null expiresAt is a permanent ban.
+ * One website_bans row. accountId is a plain copy of the game
+ * account id (no cross-DB FK, stop looking). bannedBy = acting
+ * admin. Null expiresAt = permanent. Expiry is exclusive: a ban
+ * expiring exactly now is already over.
  */
 final readonly class WebsiteBanRecord
 {

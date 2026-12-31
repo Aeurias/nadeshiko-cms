@@ -30,17 +30,9 @@ use Slim\Psr7\Factory\ResponseFactory;
 use Slim\Psr7\Factory\ServerRequestFactory;
 
 /**
- * Shared HTTP plumbing for the auth handlers: one CSRF and Turnstile
- * gate implementation, so no flow drifts in gate order (CSRF first).
- *
- * Delegating facade over the single-purpose gates in Support/:
- * CsrfGate, TurnstileGate, RateLimitGate and FormValues. Every
- * public signature here is unchanged, so handlers call this class
- * exactly as before. jsonResponse and the cookie header builders
- * stay here: every handler answers through them directly.
- *
- * Client IP resolution honours the trusted proxies from the
- * injected provider; with no provider it is REMOTE_ADDR only.
+ * One gate order for every auth flow: CSRF, then Turnstile.
+ * Facade over the Support/ gates. Client IP trusts proxies only
+ * when injected; otherwise REMOTE_ADDR, full stop.
  */
 final class HttpSupport
 {

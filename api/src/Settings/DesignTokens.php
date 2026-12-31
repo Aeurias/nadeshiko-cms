@@ -13,12 +13,11 @@ namespace App\Settings;
 use InvalidArgumentException;
 
 /**
- * Editable design tokens: the closed allowlist, validation and CSS rendering.
- *
- * Each token maps to one CSS custom property and one theme block. Overrides
- * are stored as plain settings under design.tokens.<token>, so an absent or
- * empty setting means the engine default from tokens.css. Token names mirror
- * the CSS alias, and a -dark suffix edits the same alias in the dark theme.
+ * Editable colour tokens. Closed allowlist, one token = one CSS
+ * property in one theme block. Stored under design.tokens.<token>;
+ * absent/empty means engine default. -dark suffix edits the same
+ * alias in dark. Anything off-allowlist is rejected whole-save,
+ * not silently dropped - half-applied colour schemes are cursed.
  */
 final class DesignTokens
 {

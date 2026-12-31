@@ -40,7 +40,7 @@
             {% endif %}
 
             <form class="cms-auth-form" method="post" action="/auth/login" autocomplete="on">
-                <input type="hidden" name="_csrf" value="{{ csrf_token|default('') }}">
+                <input type="hidden" id="passkey-csrf-token" name="_csrf" value="{{ csrf_token|default('') }}">
                 <input type="hidden" name="return" value="{{ return_path|default('/profile') }}">
 
                 <div class="cms-auth-field">

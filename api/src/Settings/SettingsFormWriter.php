@@ -11,20 +11,12 @@ declare(strict_types=1);
 namespace App\Settings;
 
 /**
- * Builds the admin settings write map and stores it in one batch.
+ * One batch save or nothing. Writes collect in a fixed order
+ * (plain then secret, per section) and hit SiteSettingsService
+ * once, so a failed write stores fuck all instead of half the form.
  *
- * Writes are collected in a fixed order: general booleans, mail
- * plain settings then the mail secret, Turnstile plain setting then
- * its secret, OAuth plain settings then its secret for every
- * provider (Authentik also writes its issuer URL), session and
- * retention integers, realm settings, player tool toggles, tool
- * cooldowns, the appearance theme, then design token overrides. The
- * whole batch goes to SiteSettingsService once, so a failed write
- * stores nothing.
- *
- * An empty secret field keeps the stored value; a non-empty secret
- * replaces it. An empty design token clears its override after the
- * batch save.
+ * Empty secret field = keep the stored secret. Non-empty = replace.
+ * Empty design token = clear that override after the save.
  */
 final class SettingsFormWriter
 {

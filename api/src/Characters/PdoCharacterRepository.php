@@ -15,23 +15,10 @@ use PDO;
 use PDOException;
 
 /**
- * PDO read access to acore_characters.characters and guild_member.
- *
- * Prepared statements only, with fixed table and column
- * identifiers: nothing about the SQL shape comes from
- * the caller. The injected connection must default to the
- * characters database. Guild membership is read from guild_member
- * with a join, because characters carries no guildid column.
- *
- * findByName() runs in two steps. The fast path uses a plain
- * `name = ?` comparison, so on the utf8mb4_bin schema it can use
- * idx_name for an exact stored-name match. Only on a miss does the
- * fallback pin an explicit utf8mb4_unicode_ci collation to keep the
- * case-insensitive contract. That fallback cannot use idx_name and
- * scans, so it pays the collation cost only when the fast path
- * misses. A functional index on the collated expression would
- * remove the scan, but it would need DDL on acore_characters, a
- * database the CMS does not own.
+ * PDO reads on characters and guild_member. Prepared statements
+ * only. Guild comes from the join: there is no guildid column.
+ * findByName tries exact match first (uses the index), then a
+ * case-insensitive match that scans. Do not swap the order.
  */
 final class PdoCharacterRepository implements CharacterRepositoryInterface
 {

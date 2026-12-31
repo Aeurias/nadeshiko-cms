@@ -14,16 +14,8 @@ use App\Characters\BotExclusionService;
 use App\Characters\CharacterRecord;
 
 /**
- * Maps online characters to the rows the public pages render.
- *
- * Bot filtering follows the Player bots settings for the surface
- * the caller names: the online list by default, or the map or a
- * guild roster. is_bot is set from the operator lists whenever the
- * feature is enabled, so the map can render shown bots fainter
- * than real players. Each row also carries the character identity
- * plus the generated class and race icon URLs, or null when the art
- * is missing. The race icon clamps unknown genders to the neutral
- * icon and falls back to it when the gendered file is absent.
+ * Online characters as public rows. Bot hiding follows the
+ * surface setting. Missing icons are null, never guessed URLs.
  */
 final class OnlinePlayerList
 {
@@ -172,12 +164,11 @@ final class OnlinePlayerList
     }
 
     /**
-     * Collect up to $limit eligible players by paging the online set.
-     *
-     * The repository orders by level, so excluded bots can fill the
-     * first pages completely; filtering after one limited query would
-     * leave a real player below them invisible. Pages are fetched
-     * until enough eligible rows exist or the online set ends.
+     * Page until $limit ELIGIBLE players exist. Repository orders
+     * by level, so bots can fill page one entirely; filter-after-
+     * LIMIT would hide every real player underneath them. That
+     * bug shipped once, proper shitshow, emptied the home list.
+     * Never again. Page properly, don't hope.
      *
      * @param callable(int, int): list<CharacterRecord> $fetchPage Receives (limit, offset)
      *
@@ -189,11 +180,11 @@ final class OnlinePlayerList
     }
 
     /**
-     * Collect every eligible online player by paging the whole online
-     * set. The map pages use this: capping the level-ordered pages
-     * would drop whole places from the map whenever enough
-     * higher-level players are online elsewhere, including real
-     * players standing in a city full of low-level bots.
+     * Every eligible player, no cap. The map needs whole places,
+     * not the top 200 by level: a cap silently deletes cities full
+     * of low-levels whenever enough high-levels are online elsewhere.
+     * That is how your own character vanished from your own map.
+     * Gutted doesn't cover it. Page the lot.
      *
      * @param callable(int, int): list<CharacterRecord> $fetchPage Receives (limit, offset)
      *

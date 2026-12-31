@@ -28,15 +28,9 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Login page, login submission and logout.
- *
- * CSRF runs before Turnstile, and both run before any repository
- * call. Unknown users verify against a fixed dummy pair so the SRP6
- * recompute runs either way, then both failures answer with the same
- * generic error. A successful sign-in from a network with no earlier
- * successful sign-in sends a best-effort alert to the stored email
- * address when the mailer, the stored-email lookup and the
- * security-event repository are all wired.
+ * Login and logout. CSRF, then Turnstile, then database calls.
+ * Unknown users still run the password hash so timing matches.
+ * New-network alerts go to the stored email only.
  */
 final class LoginHandler
 {
@@ -155,10 +149,9 @@ final class LoginHandler
 
     private function destroyPriorSession(ServerRequestInterface $request): void
     {
-        // Revoke any prior session carried by this request before
-        // issuing the new one, so a planted or pre-login session
-        // token cannot survive authentication (fixation). An
-        // absent or invalid cookie is a no-op.
+        // Kill any carried session BEFORE issuing the new one.
+        // A planted pre-login token surviving authentication is
+        // textbook fixation. Absent/invalid cookie = no-op here.
         $priorSessionToken = $this->http->sessionTokenFromRequest($request);
         if ($priorSessionToken !== '' && $this->sessions->find($priorSessionToken) !== null) {
             $this->sessions->destroy($priorSessionToken);
@@ -167,12 +160,10 @@ final class LoginHandler
 
     private function claimVerified(int $accountId): bool
     {
-        // Claim restriction is decided before the session exists:
-        // an unverified CMS email yields a restricted session that
-        // profile pages refuse, while game login itself is never
-        // gated. Without a CMS repository (legacy wiring and tests)
-        // there is no verified-email state to restrict on, so the
-        // session stays unrestricted exactly as before.
+        // Restriction decided BEFORE the session exists: unverified
+        // CMS email = restricted session that profile pages refuse.
+        // Game login itself is never gated. No CMS repository
+        // (legacy tests) = unrestricted, exactly as before.
         if ($this->cmsAccounts === null) {
             return true;
         }

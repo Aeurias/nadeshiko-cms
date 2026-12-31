@@ -21,7 +21,6 @@ use App\Auth\WebsiteBanRepositoryInterface;
 use App\Mail\MailDeliveryException;
 use App\Mail\MailerInterface;
 use App\Mail\OutgoingEmail;
-use App\Session\CsrfService;
 use App\Session\SessionRecord;
 use App\Session\SessionService;
 use Closure;
@@ -33,20 +32,9 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Authenticated password change for a signed-in session.
- *
- * CSRF runs before any repository call. The caller must already
- * hold a live session, taken from the session cookie and never
- * from a posted field: without one the answer is 401. The current
- * password is verified against the stored salt and verifier, so a
- * stolen session cookie alone cannot take over the credential. A
- * wrong current password records a LoginFailure event with the
- * 'password-change' method and never saves a new verifier. On
- * success every other session for the account is revoked, the
- * current session is marked as stepped up, and a PasswordChanged
- * event is recorded best-effort. A best-effort mail then tells
- * the stored address, looked up by canonical username, that the
- * password changed.
+ * Password change. CSRF first, session from cookie, current password
+ * checked under a rate limit. Success regenerates this session and
+ * revokes the rest, so old copied tokens and other devices stop working.
  */
 final class PasswordChangeHandler
 {
@@ -179,9 +167,24 @@ final class PasswordChangeHandler
         }
 
         $this->http->recordRateLimitSuccess(RateLimitScope::PasswordChange->value, $limiterIdentifier);
-        $this->sessions->destroyAllForAccount($account->id, $rawSessionToken);
-        $rotatedCsrf = $this->rotateCsrf($rawSessionToken);
-        $this->markStepUp($rawSessionToken);
+        $regenerated = $this->sessions->regenerate($rawSessionToken);
+        if ($regenerated === null) {
+            $this->sessions->destroyAllForAccount($account->id);
+            $this->recordEvent(
+                $account->id,
+                $canonicalUsername,
+                SecurityEventType::PasswordChanged,
+                'password-change',
+                $this->http->clientIp($request),
+                HttpSupport::userAgent($request),
+            );
+            $this->notifier->notifyPasswordChanged($canonicalUsername);
+
+            return HttpSupport::jsonResponse($response, 200, ['status' => 'ok']);
+        }
+
+        $this->sessions->destroyAllForAccount($account->id, $regenerated->rawToken);
+        $this->sessions->markStepUp($regenerated->rawToken);
         $this->recordEvent(
             $account->id,
             $canonicalUsername,
@@ -191,35 +194,19 @@ final class PasswordChangeHandler
             HttpSupport::userAgent($request),
         );
         $this->notifier->notifyPasswordChanged($canonicalUsername);
-        $answer = ['status' => 'ok'];
-        if ($rotatedCsrf !== null) {
-            $answer['csrf_token'] = $rotatedCsrf;
-            $response = $response->withAddedHeader('Set-Cookie', HttpSupport::cookieHeader([
-                'name' => CsrfService::SESSION_CSRF_COOKIE_NAME,
-                'value' => $rotatedCsrf,
-                'expires' => $session->absoluteExpiresAt->getTimestamp(),
-                'path' => CsrfService::COOKIE_PATH,
-                'domain' => null,
-                'secure' => true,
-                'httponly' => true,
-                'samesite' => 'Lax',
-            ]));
-        }
+        $response = $response
+            ->withAddedHeader('Set-Cookie', HttpSupport::cookieHeader(
+                $this->sessions->cookieParametersFor($regenerated->rawToken, $regenerated->record),
+            ))
+            ->withAddedHeader('Set-Cookie', LoginSessionCookies::sessionCsrfCookieHeader(
+                $regenerated->rawCsrfToken,
+                $regenerated->record->absoluteExpiresAt->getTimestamp(),
+            ));
 
-        return HttpSupport::jsonResponse($response, 200, $answer);
-    }
-
-    /**
-     * Rotates the surviving session's CSRF token after a credential
-     * change. Best-effort: a failure keeps the old token usable.
-     */
-    private function rotateCsrf(string $rawSessionToken): ?string
-    {
-        try {
-            return $this->sessions->rotateCsrfToken($rawSessionToken);
-        } catch (Throwable) {
-            return null;
-        }
+        return HttpSupport::jsonResponse($response, 200, [
+            'status' => 'ok',
+            'csrf_token' => $regenerated->rawCsrfToken,
+        ]);
     }
 
     private function sessionFromRequest(ServerRequestInterface $request): ?SessionRecord
@@ -230,17 +217,6 @@ final class PasswordChangeHandler
         }
 
         return $this->sessions->find($token);
-    }
-
-    private function markStepUp(string $rawToken): void
-    {
-        try {
-            $this->sessions->markStepUp($rawToken);
-        } catch (Throwable) {
-            // Best-effort: the verifier has already rotated and the
-            // other sessions are already revoked, so a step-up
-            // failure must not change the answer.
-        }
     }
 
     private function recordEvent(

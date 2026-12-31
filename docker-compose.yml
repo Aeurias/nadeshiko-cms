@@ -45,6 +45,10 @@ services:
     # the shell only when a root .env or `--env-file` is in use.
     environment:
       APP_ENV: "${APP_ENV:-local}"
+      APP_KEY: "${APP_KEY:-local-development-only-app-key-change-before-deploying}"
+      DB_ACORE_AUTH_NAME: "${DB_ACORE_AUTH_NAME:-acore_auth_test}"
+      DB_ACORE_CHARACTERS_NAME: "${DB_ACORE_CHARACTERS_NAME:-acore_characters_test}"
+      DB_ACORE_WORLD_NAME: "${DB_ACORE_WORLD_NAME:-acore_world_test}"
       # Local development only: the built-in server defaults to one
       # process, so concurrent asset, data and prefetch requests queue,
       # and OPcache is off for the CLI SAPI. Workers and OPcache for CLI

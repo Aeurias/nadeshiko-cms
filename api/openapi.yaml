@@ -1744,29 +1744,6 @@ paths:
           content:
             application/json:
               schema: {type: object}
-  /admin/character-transfer:
-    post:
-      tags: [Admin]
-      summary: Transfer a character via pdump write and load (admin only, offline only)
-      operationId: postAdminCharacterTransfer
-      security:
-        - sessionCookie: []
-      responses:
-        '200':
-          description: Transfer commands accepted.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/StatusOkResponse'}
-        '409':
-          description: Character is online.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ErrorResponse'}
-        '502':
-          description: Tool command failed.
-          content:
-            application/json:
-              schema: {$ref: '#/components/schemas/ErrorResponse'}
   /admin/audit:
     get:
       tags: [Admin]

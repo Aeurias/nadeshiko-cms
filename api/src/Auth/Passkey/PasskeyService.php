@@ -21,32 +21,13 @@ use Webauthn\PublicKeyCredentialCreationOptions;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * WebAuthn ceremonies: register a passkey and sign in with one.
- *
- * All cryptography lives in web-auth/webauthn-lib 5.3, which is
- * stateless: there is no Server facade and no repository interface to
- * adapt to. PasskeyCeremonyValidators owns the library wiring,
- * PasskeyOptionsBuilder the option and credential shapes, and
- * PasskeyChallengeIssuer the single-use challenge lifecycle. This
- * service keeps the ceremony flow and the account-binding checks.
- *
- * Challenge mapping: issuing options mints 32 random bytes, stores
- * them via PasskeyChallengeRepositoryInterface with the ceremony
- * purpose, and places the raw bytes in the options. Finishing consumes
- * by the challenge inside clientDataJSON (purpose-scoped,
- * expiry-checked, delete on consume) and rebuilds the identical
- * options object around the consumed challenge, so the library
- * challenge step compares the presented value against the stored one.
- * Consumption happens before signature validation, so a failed
- * ceremony also burns its challenge.
- *
- * Every rejection raises PasskeyVerificationException with one fixed
- * message; callers cannot tell a malformed payload from a bad
- * signature. Full finish-ceremony verification (registrationFinish /
- * authenticationFinish against a real or virtual authenticator) is
- * UNVERIFIED until the browser pass with a virtual authenticator;
- * options generation and challenge persistence are covered by unit
- * tests.
+ * Register and sign in with passkeys. The library does the crypto.
+ * Challenges are single-use: finish deletes the challenge before
+ * checking the signature, so a failed try burns it. Retry needs a
+ * fresh one. That is deliberate.
+ * Every rejection says the same thing. Finish ceremonies are not
+ * yet verified against a real authenticator. Tests cover options,
+ * challenges and rejection paths.
  */
 final class PasskeyService
 {

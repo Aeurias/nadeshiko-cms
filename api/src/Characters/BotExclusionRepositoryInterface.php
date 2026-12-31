@@ -11,14 +11,11 @@ declare(strict_types=1);
 namespace App\Characters;
 
 /**
- * Operator-maintained bot exclusion lists in wow_cms.
- *
- * Implementations must use prepared statements. The lists are
- * populated by operators (characters seeded from
- * llm_bot_identities; accounts from _ahbot_accts and the
- * operator-confirmed playerbot account list); heuristic signals
- * from the spike must never be encoded as runtime rules in this
- * interface. Enforcement reads these lists only.
+ * Bot exclusion lists in wow_cms. Prepared statements only.
+ * Populated by operators (llm_bot_identities characters;
+ * _ahbot_accts + confirmed playerbot accounts). Spike heuristics
+ * NEVER become runtime rules here - guessing is how real players
+ * got hidden. Enforcement reads these lists and nothing else.
  */
 interface BotExclusionRepositoryInterface
 {

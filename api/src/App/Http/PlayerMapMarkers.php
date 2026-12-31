@@ -11,13 +11,10 @@ declare(strict_types=1);
 namespace App\App\Http;
 
 /**
- * Turns the mapped online rows into per-layer map markers.
- *
- * Rows keep the zone, class and faction names the online list
- * already resolves. Players on instance maps have no world sheet
- * position and are listed separately by their zone. Markers within
- * three pixels of each other are clustered so a crowded city reads as
- * one dot with every name in its tooltip.
+ * Online rows - per-layer markers. Instance players have no sheet
+ * position, so they list by zone instead. Markers within 3px
+ * cluster into one dot: a crowded city as 90 overlapping dots
+ * helps nobody, and the tooltip carries every name anyway.
  */
 final class PlayerMapMarkers
 {
@@ -50,10 +47,12 @@ final class PlayerMapMarkers
 
     /**
      * The unclustered shaped points per layer for the client renderer.
+ * Privacy shaping as above. One line if you can. Keep it short.
      *
-     * The privacy shaping matches build() exactly: while the armory
-     * is gated, names collapse to race and class, levels and zones
-     * are blanked, and bot membership is withheld with them.
+     * Privacy shaping identical to build(): armory gated means
+     * names collapse to race+class, level/zone blanked, is_bot
+     * withheld with them. Signed-out visitors learn race/class
+     * and nothing else. That includes bot status. Especially that.
      *
      * @param list<array{guid: int, name: string, level: int, class_id: int, class_name: string, race_id: int, race_name: string, faction: string, zone_name: ?string, map_id: ?int, x: ?float, y: ?float, race_icon: ?string, class_icon: ?string, is_bot?: bool}> $players
      *

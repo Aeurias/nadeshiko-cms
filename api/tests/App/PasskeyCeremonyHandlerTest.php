@@ -86,7 +86,12 @@ final class PasskeyCeremonyHandlerTest extends PasskeyHandlerTestCase
 
     public function testAuthenticationOptionsNeedNoSession(): void
     {
-        $response = $this->app->handle($this->postJson('/auth/passkey/authentication/options', [], []));
+        $csrf = $this->preAuthCsrf();
+        $response = $this->app->handle($this->postJson(
+            '/auth/passkey/authentication/options',
+            $csrf['cookies'],
+            ['_csrf' => $csrf['token']],
+        ));
 
         self::assertSame(200, $response->getStatusCode(), (string) $response->getBody());
 
@@ -108,7 +113,12 @@ final class PasskeyCeremonyHandlerTest extends PasskeyHandlerTestCase
             $this->rateLimiter->recordFailure($scope, $identifier);
         }
 
-        $response = $this->app->handle($this->postJson('/auth/passkey/authentication/options', [], []));
+        $csrf = $this->preAuthCsrf();
+        $response = $this->app->handle($this->postJson(
+            '/auth/passkey/authentication/options',
+            $csrf['cookies'],
+            ['_csrf' => $csrf['token']],
+        ));
 
         self::assertSame(429, $response->getStatusCode());
         self::assertSame('rate_limited', $this->errorCode($response));
@@ -148,7 +158,12 @@ final class PasskeyCeremonyHandlerTest extends PasskeyHandlerTestCase
 
     public function testAuthenticationFinishGarbageFailsWithGenericError(): void
     {
-        $response = $this->app->handle($this->postJson('/auth/passkey/authentication/finish', [], ['id' => 'x']));
+        $csrf = $this->preAuthCsrf();
+        $response = $this->app->handle($this->postJson(
+            '/auth/passkey/authentication/finish',
+            $csrf['cookies'],
+            ['id' => 'x', '_csrf' => $csrf['token']],
+        ));
 
         self::assertSame(400, $response->getStatusCode());
         self::assertSame('passkey_verification_failed', $this->errorCode($response));
@@ -162,9 +177,23 @@ final class PasskeyCeremonyHandlerTest extends PasskeyHandlerTestCase
     {
         $this->securityEvents->fail = true;
 
-        $response = $this->app->handle($this->postJson('/auth/passkey/authentication/finish', [], ['id' => 'x']));
+        $csrf = $this->preAuthCsrf();
+        $response = $this->app->handle($this->postJson(
+            '/auth/passkey/authentication/finish',
+            $csrf['cookies'],
+            ['id' => 'x', '_csrf' => $csrf['token']],
+        ));
 
         self::assertSame(400, $response->getStatusCode());
         self::assertSame('passkey_verification_failed', $this->errorCode($response));
+    }
+
+    public function testAuthenticationOptionsWithoutCsrfDoesNotMintChallenge(): void
+    {
+        $response = $this->app->handle($this->postJson('/auth/passkey/authentication/options', [], []));
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertSame('csrf_failed', $this->errorCode($response));
+        self::assertSame([], $this->challengesRepository->records);
     }
 }

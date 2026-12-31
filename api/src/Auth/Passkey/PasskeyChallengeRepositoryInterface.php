@@ -13,16 +13,11 @@ namespace App\Auth\Passkey;
 use DateTimeImmutable;
 
 /**
- * One issued passkey_challenges row, as consumed at ceremony
- * finish time.
- *
- * consume() returns this record once, at the moment the row
- * is deleted, and null for every failure (unknown challenge,
- * wrong purpose, expired). A record with a null accountId is
- * a successful consume of a pre-login authentication
- * challenge, which is exactly why validity is signalled by
- * the record itself rather than by the account id. Datetimes
- * are UTC.
+ * One consumed challenge row. consume() hands this back exactly
+ * once, as it deletes the row; every failure is null (unknown,
+ * wrong purpose, expired). Null accountId here means a SUCCESSFUL
+ * pre-login consume - validity is the record existing at all,
+ * not the account id. Read it that way or sign-in breaks.
  */
 final readonly class PasskeyChallengeRecord
 {
@@ -38,13 +33,11 @@ final readonly class PasskeyChallengeRecord
 }
 
 /**
- * Persistence for single-use WebAuthn ceremony challenges.
- *
- * Implementations must use prepared statements. save()
- * stores one freshly minted challenge before its options
- * reach the browser; consume() proves presence and deletes
- * the row in one transaction, so each challenge finishes at
- * most one ceremony even under concurrent retries.
+ * Single-use challenges. Prepared statements only. save() stores
+ * before options reach the browser; consume() deletes in the
+ * same transaction it proves presence, so one challenge finishes
+ * at most one ceremony even under concurrent retries. Replay
+ * is the entire threat model here. Act like it.
  */
 interface PasskeyChallengeRepositoryInterface
 {

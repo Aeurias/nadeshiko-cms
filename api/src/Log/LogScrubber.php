@@ -11,49 +11,13 @@ declare(strict_types=1);
 namespace App\Log;
 
 /**
- * Best-effort denylist scrubbing for log-bound strings and arrays.
- *
- * This is defence in depth, not a licence to log secrets: callers
- * must never write passwords, tokens, salts, verifiers or session
- * values to a log in the first place. Scrubbing only narrows the
- * damage when a secret lands in log-bound data by accident.
- *
- * Rules, in order:
- *
- * - Explicit secret values supplied by the caller (8 or more
- *   characters) are replaced wherever they appear as substrings.
- * - `Authorization` headers lose their scheme and credential, and
- *   standalone `Bearer` credentials lose the token that follows.
- * - Assignments for denylisted keys lose their value: `key=value`,
- *   `key: value`, `key => value` and JSON `"key":"value"` shapes,
- *   where the key contains password, passwd, secret, token,
- *   verifier, salt, cookie, authorization, api_key, apikey or
- *   api-key (case-insensitive). A quoted value is matched as one
- *   unit, spaces included. This also covers signed URLs, whose
- *   credentials ride in `token=...` query parameters.
- * - A long hex value (32 or more hex digits) directly after a
- *   denylisted word loses that value too.
- * - In arrays, any string key containing a denylisted part loses
- *   its whole value, whatever type that value has. Remaining
- *   string values are scrubbed as text, recursively.
- *
- * The stance is deliberately conservative and false negatives are
- * expected: a secret written in prose with no denylisted key name
- * (for example `the password is hunter2`), a split or encoded
- * secret, and a short secret below the explicit-value floor all
- * pass through. Bare long hex and base64-looking text with no
- * denylisted context are left alone, so request ids and content
- * hashes in ordinary logs survive. Pass known secret values
- * through $extraSecrets when the surrounding shape is unknown.
- *
- * LogMailer is excluded by design: it is a development-only
- * mailer that refuses to run when APP_ENV is production, and its
- * one job is showing the developer the full mail body, live
- * token links included, so mailbox debugging stays possible
- * locally. Scrubbing those bodies would remove the exact thing
- * the tool exists to show and would imply a production safety
- * it must never have. Treat the LogMailer log file itself as
- * secret-bearing.
+ * Last defence before a secret hits a log. Not a licence to log
+ * secrets: never write them there in the first place.
+ * Scrubs caller secrets, auth headers, values of keys like
+ * password/token/secret/salt, and long hex after such keys.
+ * Holes are expected: plain prose secrets sail through. Pass
+ * known secrets via $extraSecrets. LogMailer is not scrubbed:
+ * dev only, and its log holds live tokens. Treat it as secret.
  */
 final class LogScrubber
 {

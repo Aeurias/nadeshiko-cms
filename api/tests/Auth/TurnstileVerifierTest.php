@@ -116,6 +116,29 @@ final class TurnstileVerifierTest extends TestCase
         self::assertSame(5, $capturedTimeout);
     }
 
+    public function testNullAndEmptyOptionalFieldsAreOmitted(): void
+    {
+        $capturedFields = [];
+        $transport = static function (string $url, array $fields, int $timeoutSeconds) use (&$capturedFields): array {
+            $capturedFields[] = $fields;
+
+            return [
+                'status' => 200,
+                'body' => json_encode([
+                    'success' => true,
+                    'hostname' => 'wow.example.com',
+                ], JSON_THROW_ON_ERROR),
+            ];
+        };
+        $verifier = $this->verifierWithTransport($transport);
+
+        self::assertTrue($verifier->verify('token-value')->success);
+        self::assertTrue($verifier->verify('token-value', '', null, '')->success);
+        $expected = ['secret' => 'test-secret', 'response' => 'token-value'];
+        self::assertSame($expected, $capturedFields[0]);
+        self::assertSame($expected, $capturedFields[1]);
+    }
+
     public function testEmptyTokenFailsWithoutCallingTransport(): void
     {
         $calls = 0;
@@ -211,7 +234,9 @@ final class TurnstileVerifierTest extends TestCase
 
         self::assertFalse($result->success);
         self::assertSame(['hostname-mismatch'], $result->errorCodes);
-        self::assertStringContainsString('hostname-mismatch', (string) file_get_contents($this->errorLogFile));
+        $this->assertLoggedMessage(
+            'nadeshiko-cms: turnstile rejected (codes=hostname-mismatch; hostname=other.example; action=-)',
+        );
     }
 
     public function testEmptyExpectedHostnameAcceptsAnyHostname(): void
@@ -244,6 +269,9 @@ final class TurnstileVerifierTest extends TestCase
 
         self::assertFalse($result->success);
         self::assertSame(['action-mismatch'], $result->errorCodes);
+        $this->assertLoggedMessage(
+            'nadeshiko-cms: turnstile rejected (codes=action-mismatch; hostname=wow.example.com; action=register)',
+        );
     }
 
     public function testInvalidTimeoutIsRejected(): void
@@ -258,6 +286,23 @@ final class TurnstileVerifierTest extends TestCase
             'wow.example.com',
             0,
         );
+    }
+
+    public function testMinimumTimeoutIsAcceptedAndForwarded(): void
+    {
+        $capturedTimeout = null;
+        $verifier = new HttpTurnstileVerifier(
+            static fn (): string => 'test-secret',
+            $this->jsonTransport([
+                'success' => true,
+                'hostname' => 'wow.example.com',
+            ], $capturedTimeout),
+            'wow.example.com',
+            1,
+        );
+
+        self::assertTrue($verifier->verify('token-value')->success);
+        self::assertSame(1, $capturedTimeout);
     }
 
     public function testStreamTransportFactoryReturnsCallableWithoutCallingNetwork(): void
@@ -296,5 +341,13 @@ final class TurnstileVerifierTest extends TestCase
 
         self::assertFalse($result->success);
         self::assertSame(['http-error'], $result->errorCodes);
+    }
+
+    private function assertLoggedMessage(string $message): void
+    {
+        self::assertMatchesRegularExpression(
+            '/^\[[^\]]+\] ' . preg_quote($message, '/') . '$/',
+            trim((string) file_get_contents($this->errorLogFile)),
+        );
     }
 }

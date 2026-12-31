@@ -18,29 +18,16 @@ use RuntimeException;
 use Throwable;
 
 /**
- * PDO rate limiter over wow_cms.rate_limit_counters.
+ * One row per bucket hash. No scans, no N+1.
  *
- * Every operation touches exactly one row by its bucket_key
- * primary key: there are no scans and no N+1 queries. Only the
- * SHA-256 hash of scope:identifier is stored, never the raw IP
- * address, email or username. Hashing is not anonymisation: IP
- * addresses and usernames are low-entropy and reversible by
- * enumeration from a leaked table, so hashed identifiers must
- * still be treated as personal data. Datetimes are UTC
- * 'Y-m-d H:i:s' strings, matching database/002_rate_limits.sql.
+ * Hashing is not anonymising. Account ids are easy to guess, so
+ * these rows are personal data. Erasure deletes account-linked
+ * buckets; IP-only buckets stay until they expire.
  *
- * recordFailure() runs one upsert and one SELECT inside one
- * transaction. The upsert is portable ON DUPLICATE KEY UPDATE
- * syntax: the RETURNING clause MariaDB 11.4 offers after it is
- * not available in MySQL 8.0, so the counter is read back in the
- * same transaction instead. The attempts assignment runs before
- * the window_start assignment, so both IF expressions still see
- * the stored window_start: when that window has expired (stored
- * start at or before now minus the scope window) the counter
- * resets to 1 and the window restarts at now, otherwise the
- * counter increments and the window stands. The row lock held by
- * the upsert lasts until commit, so the SELECT reads exactly the
- * row this call wrote.
+ * recordFailure() upserts and reads back in one transaction because
+ * MariaDB's RETURNING does not exist on MySQL 8. Keep the attempts
+ * assignment before window_start in that SQL: both IFs must see the
+ * stored window start, or expired windows stop resetting to 1.
  */
 final class PdoRateLimiter implements RateLimiterInterface
 {

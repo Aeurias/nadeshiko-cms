@@ -21,27 +21,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Facade for the auth route handlers.
- *
- * All work delegates to the per-flow handlers: LoginHandler,
- * RegisterHandler and PasswordResetHandler, on the shared
- * HttpSupport gates. AuthHandlerGraph builds that graph so this
- * class only exposes the route entry points.
- *
- * Handlers call services only. They never log or echo passwords,
- * salts, verifiers, session tokens or reset tokens, and every POST
- * answer is JSON in this task. Form redirects (303 on success for
- * browser posts) are a follow-up once the templates post for real.
- *
- * A null mailer resolves to NullMailer, a null link factory
- * resolves from APP_URL, and a null stored-email lookup means no
- * account mail is ever sent. A null rate limiter means no
- * limiting and is acceptable only for legacy test wiring:
- * production wiring in public/index.php must supply a limiter and
- * treats RATE_LIMIT_ENABLED=0 as a wiring error. The facade env
- * toggle itself applies only to direct (test) construction. A null
- * security-event repository means no events are recorded;
- * recording itself is best-effort in every handler.
+ * Wrapper over login, register and reset handlers. Gate order
+ * lives in HttpSupport. Null dependencies are for tests only:
+ * production must pass a rate limiter and a mailer.
  */
 final class AuthHandlers
 {

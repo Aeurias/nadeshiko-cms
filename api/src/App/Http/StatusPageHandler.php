@@ -109,7 +109,7 @@ final class StatusPageHandler
         try {
             return $this->settings->getBool('realm.show_online_count', true);
         } catch (Throwable) {
-            return true;
+            return false;
         }
     }
 }

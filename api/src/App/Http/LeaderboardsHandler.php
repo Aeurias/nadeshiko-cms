@@ -18,15 +18,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Leaderboard boards page, signed-in only for v1.
- *
- * Every entry resolves the session first; a public toggle is a
- * later setting. Entries come from the snapshot rows alone, and
- * bot exclusion already happened at snapshot build time. Guild
- * names are the one acore_characters read: the snapshot keeps
- * guild ids only, so names are resolved by id when the repository
- * is injected (the template falls back to the id). Empty boards
- * render their empty state, never an error.
+ * Boards page, signed in only. Entries come from snapshots only:
+ * bots were excluded at build time. Guild names are the only
+ * game-database read. Empty board shows an empty state.
  */
 final class LeaderboardsHandler
 {

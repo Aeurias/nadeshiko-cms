@@ -13,38 +13,25 @@ namespace App\Session;
 use DateTimeImmutable;
 
 /**
- * Server-side session persistence.
- *
- * The PDO implementation lands in a separate task. Implementations must
- * use prepared statements and store only the SHA-256 token hash from
- * SessionRecord; raw session tokens never reach a repository.
+ * Server-side sessions. Prepared statements only. Store the
+ * SHA-256 token hash from SessionRecord and NOTHING resembling
+ * the raw token - a leaked DB must not hand out live sessions.
  */
 interface SessionRepositoryInterface
 {
     public function create(SessionRecord $record): void;
 
     /**
-     * Atomically insert the new session record and delete the old
-     * one identified by token hash, so regeneration never leaves
-     * both (or neither) sessions live. Implementations must make
-     * the pair all-or-nothing: PDO in a single transaction,
-     * in-memory stores as one equivalent step.
+     * Insert new, delete old, all or nothing. Regeneration must
+     * never leave both live, or neither.
      */
     public function replaceSession(SessionRecord $newRecord, string $oldTokenHash): void;
 
     public function findByTokenHash(string $tokenHash): ?SessionRecord;
 
     /**
-     * List one account's sessions, newest first, for the sessions
-     * page. Only non-expired sessions are returned: a session whose
-     * idle or absolute expiry has passed at the time of the call is
-     * excluded (see SessionRecord::isExpiredAt()). Excluded rows are
-     * not deleted here; expiry cleanup stays with the caller.
-     *
-     * IP address and user-agent are not returned: SessionRecord does
-     * not carry them yet. database/003_session_listing.sql adds
-     * their columns for the follow-up that captures them at login
-     * and projects them to the listing.
+     * Live sessions only, newest first. Expired rows stay put:
+     * cleanup is the caller's job, not this listing's.
      *
      * @return list<SessionRecord>
      */
@@ -60,12 +47,8 @@ interface SessionRepositoryInterface
     public function setClaimRestricted(string $tokenHash, bool $restricted): void;
 
     /**
-     * Slide one live session's idle expiry in a single update:
-     * sets idle_expires_at to $idleExpiresAt and last_seen_at to
-     * $now, only where the stored idle and absolute expiries are
-     * both still after $now. Returns true iff one row changed, so
-     * an expired or already-revoked session returns false and is
-     * left unchanged.
+     * Slide idle expiry if both expiries are still in the future.
+     * True only when one row changed. Expired sessions stay put.
      */
     public function touchSession(string $tokenHash, DateTimeImmutable $idleExpiresAt, DateTimeImmutable $now): bool;
 

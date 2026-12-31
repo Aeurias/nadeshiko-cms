@@ -3,15 +3,9 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Prefetches a page when a link to it is hovered or focused: the HTML
- * first, then the scripts, stylesheets and icons it loads, so the click
- * renders without waiting. Each URL is fetched at most once, and
- * nothing runs on a data-saver connection.
- *
- * Links that change state (sign out) or leave the site are skipped, and
- * a link can opt out with data-no-prefetch. The 3D model data comes
- * from the viewer's own code at runtime, so it is only warmed once the
- * page is actually opened.
+ * Hover/focus warms a link's page, scripts, stylesheets and up to 20 images,
+ * minus the ~650 KiB wotlk-armory.js viewer bundle. The rest is still wasteful;
+ * saveData is the brake. Each URL once; opt-outs apply; 3D data warms on open.
  *
  * It also exposes the shared HTML response guard and tablist keyboard
  * target lookup used by the other browser scripts.
@@ -98,9 +92,18 @@
     };
 
     const warmDocument = (doc) => {
-        doc.querySelectorAll('script[src]').forEach((script) => prefetch(script.getAttribute('src'), 'script'));
+        doc.querySelectorAll('script[src]').forEach((script) => {
+            const src = script.getAttribute('src') || '';
+            if (!src.includes('wotlk-armory.js')) {
+                prefetch(src, 'script');
+            }
+        });
         doc.querySelectorAll('link[rel=stylesheet]').forEach((style) => prefetch(style.getAttribute('href'), 'style'));
         doc.querySelectorAll('img[src]').forEach(warmImage);
+    };
+
+    window.__armoryWarmHtml = (html) => {
+        warmDocument(new DOMParser().parseFromString(html, 'text/html'));
     };
 
     const warm = async (url) => {

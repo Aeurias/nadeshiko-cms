@@ -3,10 +3,9 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Drag to reorder the header links on the admin settings page.
- * The row order is written back into the hidden nav_order field,
- * which the settings form saves as nav.order, and the layout reads
- * that order when it renders the header.
+ * Drag or use Move up and Move down to reorder the header links. Row order
+ * syncs into the hidden nav_order field. HTML5 drag is spotty on touch, so
+ * the buttons are the real keyboard and touch path, not more drag code.
  */
 (function () {
     var list = document.querySelector('[data-nav-order]');
@@ -16,6 +15,7 @@
     }
 
     var dragged = null;
+    var status = document.querySelector('[data-nav-order-status]');
 
     var syncOrder = function () {
         var order = Array.prototype.map.call(
@@ -27,7 +27,17 @@
         input.value = order.join(',');
     };
 
-    Array.prototype.forEach.call(list.querySelectorAll('[data-nav-key]'), function (row) {
+    var rows = Array.prototype.slice.call(list.querySelectorAll('[data-nav-key]'));
+    var announce = function (row) {
+        if (!status || !row) {
+            return;
+        }
+        var index = rows.indexOf(row);
+        var label = row.querySelector('.cms-admin-switch__label');
+        status.textContent = (label ? label.textContent : 'Link') + ' moved to position ' + (index + 1) + ' of ' + rows.length + '.';
+    };
+
+    rows.forEach(function (row) {
         row.addEventListener('dragstart', function (event) {
             dragged = row;
             row.classList.add('is-dragging');
@@ -43,6 +53,7 @@
             list.classList.remove('is-dragging');
             dragged = null;
             syncOrder();
+            announce(row);
         });
 
         row.addEventListener('dragover', function (event) {
@@ -54,6 +65,24 @@
             var rect = row.getBoundingClientRect();
             var after = event.clientY - rect.top > rect.height / 2;
             list.insertBefore(dragged, after ? row.nextSibling : row);
+        });
+
+        row.querySelectorAll('[data-nav-move]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var direction = button.getAttribute('data-nav-move') === 'up' ? 'up' : 'down';
+                var sibling = direction === 'up' ? row.previousElementSibling : row.nextElementSibling;
+                if (!sibling) {
+                    return;
+                }
+                if (direction === 'up') {
+                    list.insertBefore(row, sibling);
+                } else {
+                    list.insertBefore(sibling, row);
+                }
+                syncOrder();
+                announce(row);
+                button.focus();
+            });
         });
     });
 

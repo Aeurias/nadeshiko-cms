@@ -3,13 +3,18 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Small-screen layout and touch rules. The layout template gates
- * this sheet behind a max-width media attribute, and every rule sits
- * inside a max-width query (plus the print reset at the end), so the
- * large-screen layout stays as designed.
+ * Small-screen + touch rules. Media-gated by the template AND by
+ * queries here (print reset excepted at the end) so desktop stays
+ * exactly as designed. Ungate this sheet and desktop pays for
+ * mobile CSS whether it needs it or not.
  */
 
 @media (max-width: 1024px) {
+    .cms-command-copy {
+        width: 44px;
+        height: 44px;
+    }
+
     .ui-button,
     .cms-auth-submit,
     .cms-admin-save__button,

@@ -4,6 +4,14 @@ vendor
 **/vendor
 .env
 **/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+api/var
+.github
+docs
+spikes
+frontend
 dumps
 **/dumps
 backups

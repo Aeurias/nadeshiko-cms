@@ -11,13 +11,12 @@ declare(strict_types=1);
 namespace App\Settings;
 
 /**
- * Typed reads from the admin settings form.
- *
- * POST names are the flat underscore form of the stored keys. A
- * text field arrives as a string (or an integer), and a checkbox
- * posts '1' when ticked and is absent otherwise. The validator and
- * the writer both read values through these helpers, so they agree
- * on what a posted value means.
+ * Typed reads from the settings form, shared by validator and
+ * writer so they cannot disagree on what a post means. POST names
+ * are flat underscore keys. Text arrives string|int. Checkbox
+ * posts '1' when ticked and is ABSENT otherwise - unchecked is
+ * not false, it is missing. Forget that once and every toggle
+ * in admin silently sticks on.
  */
 final class SettingsFormValues
 {

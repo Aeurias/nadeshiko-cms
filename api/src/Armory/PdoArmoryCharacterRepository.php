@@ -13,8 +13,10 @@ namespace App\Armory;
 use PDO;
 
 /**
- * Read-side queries for the armory character pages, mirroring the
- * original armory's SQL against the AzerothCore databases.
+ * Armory character-page SQL against the AzerothCore databases,
+ * mirroring upstream armory queries. Read-only. If a query here
+ * needs a column you are not sure exists, check the dump first -
+ * guessing column names is how armory pages 500 in production.
  */
 final class PdoArmoryCharacterRepository implements ArmoryCharacterRepositoryInterface
 {

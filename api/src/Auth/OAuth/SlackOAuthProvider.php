@@ -15,16 +15,13 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Slack sign-in behind the generic provider interface.
- *
- * Slack's OAuth v2 token response is not the standard shape
- * (the user token lives at authed_user.access_token), so the
- * factory uses manual form posts through an injected
- * transport instead of League. Slack does not accept PKCE,
- * so a supplied code verifier is accepted and ignored.
- * Identity scopes are identity.basic and identity.email,
- * requested as user scopes so the exchange returns a user
- * token; the profile comes from users.info with that token.
+ * Slack behind the generic interface. Slack's token response is
+ * NOT the standard shape (user token hides at
+ * authed_user.access_token), so this hand-posts forms through
+ * an injected transport instead of League. PKCE is accepted
+ * and ignored - Slack does not take it, stop offering. Scopes
+ * identity.basic/email as USER scopes or you get a bot token
+ * and a profile lookup that fails.
  */
 final class SlackOAuthProvider implements OAuthProviderInterface
 {

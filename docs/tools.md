@@ -31,7 +31,7 @@ Character names must match 2 to 12 plain letters. Names with spaces, apostrophes
 Gateway-only commands with no player route:
 
 - `send.items` (`.send items ...`) uses fixed CMS text.
-- `character.pdump_load` (`.pdump load ...`) is used by admin character transfer only.
+- `character.pdump_load` (`.pdump load ...`) has no player or admin route; ownership transfer needs a deliberate core-supported migration process.
 
 ## Cooldowns and toggles
 

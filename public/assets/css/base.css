@@ -142,11 +142,11 @@ textarea {
 }
 
 /*
- * House checkboxes (the site's recipe): a flat square that fills with
- * the soft accent on hover and with ink when checked, using the paper
- * colour for the tick. In dark mode the checked box is the pink accent
- * with an ink tick. The admin switches style their own hidden input,
- * so they are excluded.
+ * House checkboxes: flat square, soft accent on hover, ink tick
+ * when checked (pink + ink tick in dark). Admin switches excluded
+ * - they style their own hidden input. Focus ring here uses
+ * --accent, which is nearly invisible in light mode. Known issue.
+ * Use --text if you are in here anyway.
  */
 input[type="checkbox"]:not(.cms-admin-switch__input) {
     appearance: none;

@@ -79,13 +79,15 @@ final class AdminOpsPasswordReset
         }
 
         $issued = $this->tokens->generate(TokenPurpose::PasswordReset);
+        if (!$this->sendResetEmail($recipient, $issued->rawToken)) {
+            return HttpSupport::jsonResponse($response, 502, ['error' => 'mail_failed']);
+        }
         $this->tokenRepository->replaceActive(
             $canonicalUsername,
             TokenPurpose::PasswordReset,
             $issued->tokenHash,
             $issued->expiresAt,
         );
-        $this->sendResetEmail($recipient, $issued->rawToken);
         $this->sessions->destroyAllForAccount($accountId);
 
         return HttpSupport::jsonResponse($response, 200, ['status' => 'ok']);
@@ -93,10 +95,8 @@ final class AdminOpsPasswordReset
 
     /**
      * A request-supplied address is never used as a recipient.
-     * Delivery failure is swallowed, mirroring PasswordResetHandler,
-     * so the answer never depends on the mail transport.
      */
-    private function sendResetEmail(string $recipient, string $rawToken): void
+    private function sendResetEmail(string $recipient, string $rawToken): bool
     {
         try {
             $this->mailer->send(new OutgoingEmail(
@@ -106,7 +106,10 @@ final class AdminOpsPasswordReset
                     . $this->emailLinks->passwordResetUrl($rawToken),
             ));
         } catch (MailDeliveryException|InvalidArgumentException) {
+            return false;
         }
+
+        return true;
     }
 
     private function storedEmailFor(string $canonicalUsername): string

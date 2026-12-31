@@ -13,15 +13,12 @@ namespace App\Tool;
 use DateTimeImmutable;
 
 /**
- * Tool run persistence for the tool_audit table.
- *
- * One row per SOAP tool run, success or failure. Implementations
- * must use prepared statements and store only the fields named
- * here: never command text, subjects, bodies or credentials.
- * The caller supplies the timestamp from its own clock; the
- * gateway passes its injected clock reading. Nullable strings
- * are trimmed, empty becomes null, invalid UTF-8 becomes null,
- * and values are capped at their column lengths in code points.
+ * tool_audit rows: one per SOAP run, success or failure.
+ * Prepared statements, named fields ONLY - never command text,
+ * subjects, bodies or credentials. This table is evidence for
+ * "who did what", not a transcript archive. Caller clock supplies
+ * the timestamp. Strings trimmed, empty/invalid-UTF8 becomes null,
+ * mb_substr-capped in code points.
  */
 interface ToolAuditRepositoryInterface
 {

@@ -28,13 +28,16 @@
         tab.setAttribute('tabindex', stop);
     }
 
-    function showTab(index, moveFocus, tabs, panels) {
+    function showTab(index, moveFocus, tabs, panels, updateHash) {
         tabs.forEach(function (tab, tabIndex) {
             setTabAppearance(tab, tabIndex === index);
             panels[tabIndex].hidden = tabIndex !== index;
         });
         if (moveFocus) {
             tabs[index].focus();
+        }
+        if (updateHash && window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', '#' + panels[index].id);
         }
     }
 
@@ -43,7 +46,7 @@
             var next = nextSettingsTab(event.key, index, tabs.length);
             if (next !== null) {
                 event.preventDefault();
-                showTab(next, true, tabs, panels);
+                showTab(next, true, tabs, panels, true);
             }
         });
     }
@@ -57,11 +60,22 @@
             panels[index].setAttribute('aria-labelledby', tab.id);
             tab.addEventListener('click', function (event) {
                 event.preventDefault();
-                showTab(index, false, tabs, panels);
+                showTab(index, false, tabs, panels, true);
             });
             bindTabKey(tab, index, tabs, panels);
         });
-        showTab(0, false, tabs, panels);
+        var start = tabs.findIndex(function (tab) {
+            return tab.getAttribute('href') === window.location.hash;
+        });
+        showTab(start === -1 ? 0 : start, false, tabs, panels, false);
+        window.addEventListener('hashchange', function () {
+            var next = tabs.findIndex(function (tab) {
+                return tab.getAttribute('href') === window.location.hash;
+            });
+            if (next !== -1) {
+                showTab(next, false, tabs, panels, false);
+            }
+        });
     }
 
     function tabsUsable(tabs, panels) {
@@ -257,6 +271,9 @@
         });
         context.backButton.addEventListener('click', function () {
             showOAuthStep(context, 1);
+            if (context.nextButton) {
+                context.nextButton.focus();
+            }
         });
         context.closeButton.addEventListener('click', function () {
             closeOAuthDialog(context);

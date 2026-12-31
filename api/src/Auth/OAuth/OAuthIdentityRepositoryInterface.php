@@ -13,20 +13,15 @@ namespace App\Auth\OAuth;
 use DateTimeImmutable;
 
 /**
- * Linked OAuth identity persistence in wow_cms.
+ * Linked identities in wow_cms. Rows are created ONLY by
+ * linkAccount() during a valid owner session - linking by
+ * matching email is banned, emails prove nothing. Sign-in only
+ * looks up; it creates nothing. No provider token stored, ever.
  *
- * Rows are created only by linkAccount(), which the handler
- * calls only while the account owner holds a valid session:
- * linking is by intent, never by a matching email address.
- * Sign-in looks a row up with findByProvider() and creates
- * nothing. No provider token is ever stored here.
- *
- * linkAccount() upserts on the (provider, providerUserId)
- * unique key but never moves a row to another account: a
- * re-link from a different account is refused, not reassigned.
- * When the caller is the owning account it replaces the stored
- * email only with a supplied one, so a null email never erases
- * the address captured earlier.
+ * Upsert key is (provider, providerUserId) but ownership NEVER
+ * moves: re-link from another account is refused outright.
+ * Owner re-link replaces email only when a new one is supplied;
+ * null never erases the captured address.
  */
 interface OAuthIdentityRepositoryInterface
 {

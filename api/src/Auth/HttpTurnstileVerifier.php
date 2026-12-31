@@ -15,20 +15,12 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Turnstile siteverify over an injected HTTP transport.
- *
- * The verifier builds the form-encoded POST to Cloudflare's
- * siteverify endpoint and hands it to the transport callable,
- * which returns the HTTP status and body. Tests inject a fake
- * transport, so no test ever calls the network; production wiring
- * supplies a stream or cURL transport that honours the timeout
- * passed here.
- *
- * Fail-closed throughout (architecture report section 3.5): a
- * missing token, a missing secret, a transport error, a non-200
- * status, malformed JSON, success !== true, a hostname mismatch,
- * or an action mismatch are all failed verifications. The token
- * and secret never appear in the result.
+ * siteverify POST via injected transport (tests fake it; no test
+ * touches the network, ever). FAIL CLOSED on everything: missing
+ * token/secret, transport error, non-200, malformed JSON,
+ * success!==true, hostname or action mismatch. Token and secret
+ * never appear in the result. A mysterious pass here is a free
+ * bot signup, so there are no mysterious passes.
  */
 final class HttpTurnstileVerifier implements TurnstileVerifierInterface
 {

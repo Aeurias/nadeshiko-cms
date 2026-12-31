@@ -32,19 +32,9 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Registration submission.
- *
- * Account creation sits behind the $createAccount seam: (canonical
- * username, salt, verifier) in, new account id out. Registration
- * without the seam answers 503 rather than pretending an account
- * exists.
- *
- * CSRF runs before Turnstile, and both run before any repository
- * call. A valid posted email is persisted on the new account;
- * verification mail is addressed only to that stored address
- * resolved through the StoredEmailResolver, never to a
- * request-supplied address at send time. With no lookup (or no
- * stored email) no mail is sent.
+ * Registration. No create seam means 503, not fake success.
+ * CSRF, then Turnstile, then database calls. Verification mail
+ * goes only to the stored address, never a posted one.
  */
 final class RegistrationFlow
 {

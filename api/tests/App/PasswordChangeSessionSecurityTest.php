@@ -63,7 +63,11 @@ final class PasswordChangeSessionSecurityTest extends PasswordChangeHandlerTestC
         ));
 
         self::assertNull($this->sessionService->find($other->rawToken));
-        $current = $this->sessionService->find($created->rawToken);
+        self::assertNull($this->sessionService->find($created->rawToken));
+        $newSessionToken = $this->cookieValue($response, SessionService::COOKIE_NAME);
+        self::assertNotSame('', $newSessionToken);
+        self::assertNotSame($created->rawToken, $newSessionToken);
+        $current = $this->sessionService->find($newSessionToken);
         self::assertNotNull($current);
         self::assertNotNull($current->stepUpAt);
 
@@ -100,8 +104,11 @@ final class PasswordChangeSessionSecurityTest extends PasswordChangeHandlerTestC
         );
         self::assertStringContainsString('Path=/; Secure; HttpOnly; SameSite=Lax', $cookie);
 
+        $newSessionToken = $this->cookieValue($response, SessionService::COOKIE_NAME);
+        self::assertNotSame('', $newSessionToken);
+        self::assertNotSame($created->rawToken, $newSessionToken);
         $show = $this->app->handle($this->getRequest('/auth/password/change', [
-            SessionService::COOKIE_NAME => $created->rawToken,
+            SessionService::COOKIE_NAME => $newSessionToken,
             CsrfService::SESSION_CSRF_COOKIE_NAME => $rotated,
         ]));
         self::assertSame(200, $show->getStatusCode());
@@ -146,7 +153,10 @@ final class PasswordChangeSessionSecurityTest extends PasswordChangeHandlerTestC
         );
 
         self::assertSame(200, $response->getStatusCode());
-        $stored = $this->sessionService->find($created->rawToken);
+        $newSessionToken = $this->cookieValue($response, SessionService::COOKIE_NAME);
+        self::assertNotSame('', $newSessionToken);
+        self::assertNull($this->sessionService->find($created->rawToken));
+        $stored = $this->sessionService->find($newSessionToken);
         self::assertNotNull($stored);
         self::assertNotNull($stored->stepUpAt);
     }

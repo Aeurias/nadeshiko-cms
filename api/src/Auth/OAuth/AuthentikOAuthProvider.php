@@ -15,17 +15,14 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Authentik OIDC sign-in behind the generic provider interface.
- *
- * Unlike the fixed-endpoint providers, Authentik endpoints
- * come from OIDC discovery at the configured issuer. The
- * factory performs discovery lazily inside each closure call
- * through an injected transport (no network at wiring time),
- * exchanges the code with HTTP Basic client authentication,
- * and reads the profile from the userinfo endpoint over TLS
- * with the access token, so no ID-token signature handling
- * is needed in v1. PKCE S256 is sent when the handler
- * supplies a code verifier.
+ * Authentik OIDC. Endpoints come from discovery at the issuer -
+ * nothing is hardcoded, nothing is fetched at wiring time.
+ * Discovery runs lazily per closure call via the injected
+ * transport. Code exchange uses HTTP Basic client auth; profile
+ * comes from userinfo over TLS with the access token, which is
+ * why v1 does zero ID-token signature handling. PKCE S256 goes
+ * out when the handler supplies a verifier. Pin the discovery
+ * origins or this whole paragraph is theatre.
  */
 final class AuthentikOAuthProvider implements OAuthProviderInterface
 {

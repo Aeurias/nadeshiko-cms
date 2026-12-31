@@ -14,36 +14,11 @@ use PDO;
 use UnexpectedValueException;
 
 /**
- * Operator bootstrap for the bot exclusion lists.
- *
- * This service copies operator-confirmed bot identities from the
- * characters database into the CMS exclusion lists. It reads the AH
- * bot account table and an optional operator playerbot list file,
- * plus the LLM bot table by default; --no-llm-identities skips that
- * source and retires its rows. It never applies a name, playtime or
- * count heuristic: only these explicit sources create entries.
- *
- * llm_bot_identities is a game-mod table that mixes real players
- * with bots, so it is filtered carefully: its characters are only
- * excluded when their owning account has never signed in (see
- * HumanAccountGuard), and it is always character-level, never
- * account-level, because one mislabelled character must not hide
- * every character on a real player's account. Account rows
- * previously seeded from it are retired on every run.
- *
- * Staff accounts (rows in acore_auth.account_access) are never
- * excluded from any source, even when a bot identity table names
- * their characters: a mislabelled identity must not hide the
- * operator from boards, the armory or the online count. That
- * check needs the auth connection, so it only runs when one is
- * injected. Rows a source already seeded for a staff account are
- * removed on apply(), from every source, so promoting an account
- * to staff untags it on the next run.
- *
- * preview() collects the ids and returns counts only, so an
- * operator can check a run before writing anything. apply()
- * writes through the exclusion repository, whose idempotent adds
- * make a repeat run safe.
+ * Seeds bot exclusions from named sources only. No guessing from
+ * names or playtime: that hid real players once. Proper own goal.
+ * llm_bot_identities is character-level only, and only for
+ * accounts that never signed in. Never account-level.
+ * Staff accounts are never excluded. preview() counts only.
  */
 final class BotBootstrapService
 {
@@ -90,12 +65,10 @@ final class BotBootstrapService
 
     /**
      * Positive account ids from an operator playerbot list file.
-     *
-     * The file holds one account id per line. Blank lines and
-     * lines starting with '#' after trimming are skipped. Any
-     * other line must be a positive integer: an invalid line
-     * raises an exception that names its line number only, never
-     * the line contents.
+     * One id per line; blanks and #-comments skipped. Anything else
+     * must be a positive int or it throws - line number only, never
+     * the contents. If an operator pastes a secret into this file,
+     * we are not echoing it back at them.
      *
      * @return list<int>
      */

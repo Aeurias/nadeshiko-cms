@@ -103,6 +103,12 @@ jobs:
       id-token: write
       attestations: write
     steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
       - name: Download the image digests
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -129,9 +135,13 @@ jobs:
           for digest_file in digests/digest-*.txt; do
             sources+=("${IMAGE}@$(cat "$digest_file")")
           done
+          latest_tag=$(git tag --list 'v*.*.*' --sort=-v:refname | grep -Ev '-' | head -n 1)
+          tags=(-t "${IMAGE}:${TAG_NAME}")
+          if [ "${TAG_NAME}" = "${latest_tag}" ]; then
+            tags+=(-t "${IMAGE}:latest")
+          fi
           docker buildx imagetools create \
-            -t "${IMAGE}:${TAG_NAME}" \
-            -t "${IMAGE}:latest" \
+            "${tags[@]}" \
             "${sources[@]}"
           digest=$(docker buildx imagetools inspect "${IMAGE}:${TAG_NAME}" --format '{{json .Manifest}}' | jq -r .digest)
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"

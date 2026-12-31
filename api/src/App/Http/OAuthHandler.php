@@ -28,17 +28,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * OAuth start, callback and unlink entry points.
- *
- * start() mints a signed state value, binds it to this browser in
- * the __Host- state cookie, and redirects to the provider. callback()
- * delegates to OAuthCallbackFlow, which verifies the state cookie,
- * signature and expiry before exchanging the code and then links or
- * signs in. unlink() removes one provider identity from the
- * signed-in account after the claim, CSRF and step-up gates.
- *
- * The CSRF collaborator is injected for a follow-up and is stored
- * but not read yet.
+ * OAuth start, callback and unlink. State verifies before any
+ * exchange. Unlink needs step-up and CSRF, in that order.
  */
 final class OAuthHandler
 {

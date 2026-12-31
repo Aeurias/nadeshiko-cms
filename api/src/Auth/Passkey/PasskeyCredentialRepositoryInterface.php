@@ -13,16 +13,13 @@ namespace App\Auth\Passkey;
 use DateTimeImmutable;
 
 /**
- * Persistence for passkey_credentials rows.
- *
- * Implementations must use prepared statements and keep the
- * credential id and public key as raw bytes end to end.
- * Ownership is enforced in SQL: rename() and delete() carry
- * the account id in the WHERE clause, so a credential can
- * never be mutated through another account's id. create() is
- * a plain INSERT: registering a credential id that already
- * exists fails on the UNIQUE key instead of silently
- * reassigning the credential to a new account.
+ * passkey_credentials rows. Prepared statements only. Credential
+ * id and public key stay RAW BYTES end to end - encoding them
+ * corrupts the credential and the authenticator will simply
+ * never match again. Ownership lives in SQL: rename/delete
+ * carry account_id in WHERE, so another account cannot mutate
+ * it. create() is a plain INSERT: duplicate id blows up on the
+ * UNIQUE key instead of silently reassigning the credential.
  */
 interface PasskeyCredentialRepositoryInterface
 {

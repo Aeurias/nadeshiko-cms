@@ -31,16 +31,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Pre-CMS account claim page for restricted sessions.
- *
- * A sign-in without a verified CMS email lands here until the
- * address is verified. Submitting an address saves it as pending,
- * issues one verification token and mails the link only to that
- * pending address. The token is keyed by the canonical game
- * username when an account repository is injected (resolved by
- * session account id), so claim tokens can never collide with a
- * registrable numeric username; without one it falls back to the
- * decimal account id for legacy wiring.
+ * Claim page for restricted sessions without a verified email.
+ * The address is saved pending and one token is mailed to it.
+ * Tokens key by canonical username, never the account id alone.
  */
 final class ClaimHandler
 {

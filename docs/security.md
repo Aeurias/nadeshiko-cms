@@ -88,7 +88,7 @@ Rate limiting uses progressive delay, not a hard lockout.
 
 ## Headers and cookies
 
-Every response sets:
+Every dynamic application response sets:
 
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: no-referrer`
@@ -97,6 +97,8 @@ Every response sets:
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 - A restrictive `Content-Security-Policy`
 - `Cache-Control: no-store` on `/auth` and `/profile` paths
+
+Static files served directly by Caddy or the development server carry cache and MIME headers only; the middleware does not wrap those responses.
 
 ## Trusted proxies and client IP
 

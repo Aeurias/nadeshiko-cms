@@ -17,15 +17,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * CSRF gate for the auth handlers: a live session token must match
- * its hash, else (only with no live session) the pre-auth pair must.
- * Signed-in pages render the session CSRF token, so the pre-auth
- * fallback never applies to an authenticated request.
- *
- * Owns the session cookie read as well as the cookie parsing both
- * branches share, so session token extraction stays with the gate
- * that consumes it. Failure responses go through
- * HttpSupport::jsonResponse so the JSON shape never drifts.
+ * Live session: token must match its hash. No live session: pre-auth
+ * pair must match. Never mix the two. Known gap: register, forgot and
+ * reset pages still render a pre-auth token for signed-in visitors, so
+ * this gate rejects it. Render the live session CSRF token there.
  */
 final class CsrfGate
 {

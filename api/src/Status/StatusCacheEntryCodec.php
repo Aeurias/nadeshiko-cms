@@ -13,12 +13,10 @@ namespace App\Status;
 use JsonException;
 
 /**
- * Reads and writes the JSON shape of a status cache entry.
- *
- * An entry is exactly two keys: `stored_at` (epoch seconds) and
- * `payload` (the four-key status payload). Anything else is a miss.
- * Decoding never throws: corrupt JSON and the wrong shape both return
- * null, so a damaged cache file can only ever cause a recompute.
+ * Cache entry JSON: exactly stored_at + payload, nothing else.
+ * Anything else is a miss. Decoding NEVER throws - corrupt file,
+ * wrong shape, all null. Worst case is a recompute. That is the
+ * correct failure mode for a cache, unlike your database.
  */
 final class StatusCacheEntryCodec
 {

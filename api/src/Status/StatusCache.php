@@ -16,29 +16,13 @@ use DateTimeZone;
 use InvalidArgumentException;
 
 /**
- * Sixty-second file cache for realm status payloads.
- *
- * Freshness is decided from the entry's `stored_at` against the
- * injected clock: an age below the TTL is fresh, an age at or beyond
- * the TTL is stale, and a `stored_at` in the future is treated as
- * stale. On write the file mtime is set to `stored_at`, so mtime plus
- * TTL gives the same expiry for files written here. The stored
- * timestamp stays authoritative because copying or touching a file
- * changes its mtime, not its content.
- *
- * Cache problems on read never throw: StatusCacheEntryCodec turns a
- * missing, unreadable, corrupt, wrong-shape or stale entry into a
- * miss. Writes are best effort: StatusCacheFileStore returns the fresh
- * payload even when the directory, temporary file or rename fails. A
- * producer payload with the wrong shape is returned as produced, but
- * it is not cached.
- *
- * If the producer throws, the exception propagates and nothing is
- * written, so a failed probe is never cached as a status.
- *
- * get() holds an advisory lock across the re-check, compute and write,
- * so a TTL stampede computes once; if the lock cannot be taken quickly
- * the caller computes unlocked rather than stalling.
+ * 60-second file cache for status. The stored time decides
+ * freshness, not the file time: copying a file changes its time
+ * but not its contents. Future stored times count as stale.
+ * Bad cache entries are misses, never errors. A failed write
+ * still returns the fresh payload, just uncached. If the probe
+ * itself fails, nothing is cached. get() locks so expiry does
+ * not stampede the probes; busy lock means compute unlocked.
  */
 final class StatusCache
 {

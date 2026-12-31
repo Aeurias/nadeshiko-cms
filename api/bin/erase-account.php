@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 use App\Auth\AdminAccountRepositoryInterface;
+use App\Auth\CmsAccountRecord;
 use App\Auth\CmsAccountRepositoryInterface;
 use App\Auth\OAuth\OAuthIdentityRecord;
 use App\Auth\OAuth\OAuthIdentityRepositoryInterface;
@@ -25,6 +26,7 @@ use App\Auth\Srp6Verifier;
 use App\Auth\TokenRepositoryInterface;
 use App\Auth\WebsiteBanRepositoryInterface;
 use App\Database\ConnectionFactory;
+use App\RateLimit\RateLimitScope;
 use App\Session\PdoSessionRepository;
 use App\Session\SessionRepositoryInterface;
 use App\Auth\Passkey\PdoPasskeyChallengeRepository;
@@ -35,12 +37,10 @@ use App\Tool\ToolAuditRepositoryInterface;
 require __DIR__ . '/../vendor/autoload.php';
 
 /**
- * Delete every passkey for one account, one capped listing at a time.
- *
- * listForAccount() returns at most 50 rows, so deleting only that
- * batch leaves the rest behind. Each pass deletes what the listing
- * returned and stops when the listing is empty. A pass that deletes
- * nothing would loop forever, so it fails instead.
+ * Delete every passkey, 50 at a time. listForAccount caps at 50,
+ * so one delete pass leaves the rest behind like a tease. Loop
+ * until empty; a pass that deletes nothing throws instead of
+ * spinning forever. Erasure code that hangs is worse than none.
  */
 function eraseAllPasskeys(PasskeyCredentialRepositoryInterface $passkeys, int $accountId): int
 {
@@ -62,6 +62,89 @@ function eraseAllPasskeys(PasskeyCredentialRepositoryInterface $passkeys, int $a
     }
 
     return $deleted;
+}
+
+/**
+ * @return array{rate_limit_buckets: int, announcements_anonymized: int, bot_rows_removed: int, ban_operator_refs_anonymized: int}
+ */
+function eraseAccountExtras(
+    PDO $cmsPdo,
+    int $accountId,
+    string $canonicalUsername,
+    ?CmsAccountRecord $cmsAccount,
+): array {
+    $identifiers = [$canonicalUsername];
+    if ($cmsAccount !== null) {
+        foreach ([$cmsAccount->email, $cmsAccount->pendingEmail] as $email) {
+            if (is_string($email) && trim($email) !== '') {
+                $identifiers[] = mb_strtolower(trim($email));
+            }
+        }
+    }
+    $identifiers = array_values(array_unique($identifiers));
+
+    $bucketKeys = [];
+    $accountScopes = [
+        RateLimitScope::PasswordChange,
+        RateLimitScope::ToolUnstuck,
+        RateLimitScope::ToolMailReturn,
+        RateLimitScope::ToolItemRestore,
+        RateLimitScope::ToolDump,
+        RateLimitScope::ToolRename,
+        RateLimitScope::ToolCustomise,
+        RateLimitScope::ToolRaceChange,
+        RateLimitScope::ToolDeletedRestore,
+    ];
+    foreach ($accountScopes as $scope) {
+        $bucketKeys[] = $scope->value . ':' . hash('sha256', $scope->value . ':' . (string) $accountId);
+    }
+    foreach ([RateLimitScope::LoginAccount, RateLimitScope::ResetAccount] as $scope) {
+        foreach ($identifiers as $identifier) {
+            $bucketKeys[] = $scope->value . ':' . hash('sha256', $scope->value . ':' . $identifier);
+        }
+    }
+    $rateLimit = $cmsPdo->prepare(
+        'DELETE FROM rate_limit_counters WHERE bucket_key IN (' . implode(',', array_fill(0, count($bucketKeys), '?')) . ')',
+    );
+    foreach ($bucketKeys as $index => $bucketKey) {
+        $rateLimit->bindValue($index + 1, $bucketKey, PDO::PARAM_STR);
+    }
+    $rateLimit->execute();
+    $rateLimitDeleted = $rateLimit->rowCount();
+
+    $announcements = $cmsPdo->prepare('UPDATE announcements SET created_by = 0 WHERE created_by = ?');
+    $announcements->bindValue(1, $accountId, PDO::PARAM_INT);
+    $announcements->execute();
+    $announcementsAnonymized = $announcements->rowCount();
+
+    $botRows = 0;
+    $botAccount = $cmsPdo->prepare('DELETE FROM bot_excluded_accounts WHERE account_id = ?');
+    $botAccount->bindValue(1, $accountId, PDO::PARAM_INT);
+    $botAccount->execute();
+    $botRows += $botAccount->rowCount();
+    foreach ($identifiers as $identifier) {
+        $botCharacters = $cmsPdo->prepare('DELETE FROM bot_excluded_characters WHERE added_by = ?');
+        $botCharacters->bindValue(1, $identifier, PDO::PARAM_STR);
+        $botCharacters->execute();
+        $botRows += $botCharacters->rowCount();
+        $botOperators = $cmsPdo->prepare('UPDATE bot_excluded_accounts SET added_by = NULL WHERE added_by = ?');
+        $botOperators->bindValue(1, $identifier, PDO::PARAM_STR);
+        $botOperators->execute();
+        $botOperatorsChars = $cmsPdo->prepare('UPDATE bot_excluded_characters SET added_by = NULL WHERE added_by = ?');
+        $botOperatorsChars->bindValue(1, $identifier, PDO::PARAM_STR);
+        $botOperatorsChars->execute();
+    }
+
+    $bans = $cmsPdo->prepare('UPDATE website_bans SET banned_by = 0 WHERE banned_by = ?');
+    $bans->bindValue(1, $accountId, PDO::PARAM_INT);
+    $bans->execute();
+
+    return [
+        'rate_limit_buckets' => $rateLimitDeleted,
+        'announcements_anonymized' => $announcementsAnonymized,
+        'bot_rows_removed' => $botRows,
+        'ban_operator_refs_anonymized' => $bans->rowCount(),
+    ];
 }
 
 /**
@@ -226,6 +309,7 @@ function eraseAccountCounts(
  */
 function applyEraseAccount(
     array $services,
+    PDO $cmsPdo,
     int $accountId,
     string $canonicalUsername,
     array $counts,
@@ -244,9 +328,11 @@ function applyEraseAccount(
 
     $passkeysDeleted = eraseAllPasskeys($services['passkeys'], $accountId);
     $services['passkeyChallenges']->deleteForAccount($accountId);
+    $cmsAccount = $services['cmsAccounts']->findByAccountId($accountId);
     $services['cmsAccounts']->deleteForAccount($accountId);
     $services['admins']->revoke($accountId);
     $services['bans']->unban($accountId);
+    $extraErasure = eraseAccountExtras($cmsPdo, $accountId, $canonicalUsername, $cmsAccount);
     $securityAnonymized = $services['securityEvents']->anonymizeForAccount($accountId);
     $toolAnonymized = $services['toolAudit']->anonymizeForActor($accountId);
 
@@ -261,6 +347,10 @@ function applyEraseAccount(
         'website_ban' => $counts['website_ban'],
         'security_events_anonymized' => $securityAnonymized,
         'tool_audit_anonymized' => $toolAnonymized,
+        'rate_limit_buckets' => $extraErasure['rate_limit_buckets'],
+        'announcements_anonymized' => $extraErasure['announcements_anonymized'],
+        'bot_rows_removed' => $extraErasure['bot_rows_removed'],
+        'ban_operator_refs_anonymized' => $extraErasure['ban_operator_refs_anonymized'],
     ];
 }
 
@@ -317,13 +407,24 @@ function eraseAccount(array $arguments): int
         ];
 
         if ($confirm) {
-            $output['applied'] = applyEraseAccount(
-                $services,
-                $accountId,
-                $canonicalUsername,
-                $counts,
-                $erasure['identityRecords'],
-            );
+            $cmsPdo->beginTransaction();
+            try {
+                $output['applied'] = applyEraseAccount(
+                    $services,
+                    $cmsPdo,
+                    $accountId,
+                    $canonicalUsername,
+                    $counts,
+                    $erasure['identityRecords'],
+                );
+                $cmsPdo->commit();
+            } catch (Throwable $exception) {
+                if ($cmsPdo->inTransaction()) {
+                    $cmsPdo->rollBack();
+                }
+
+                throw $exception;
+            }
         }
 
         fwrite(STDOUT, json_encode($output, JSON_THROW_ON_ERROR) . PHP_EOL);

@@ -26,23 +26,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Passkey registration, sign-in and credential management.
- *
- * Management actions resolve the session from its cookie through
- * PasskeyManagementGate, which enforces the gate order session,
- * then step-up, then CSRF. Options objects are serialised by
- * PasskeyOptionsSerializer, sign-in completion is delegated to
- * PasskeySignIn, and security events go through
- * PasskeySecurityEvents, all best-effort.
- *
- * There is deliberately no last-credential guard on revoke: the
- * game password always remains as the root credential and passkeys
- * are only an additional sign-in factor for this site, so removing
- * the last passkey can never lock the account out. Full
- * finish-ceremony success (real attestation/assertion against an
- * authenticator) is UNVERIFIED until the browser pass with a
- * virtual authenticator; the rejection paths and the management
- * actions are covered by PasskeyHandlerTest.
+ * Passkey register, sign-in and management. Management order:
+ * session, then step-up, then CSRF. No last-passkey guard on
+ * revoke: the game password is always the root credential.
+ * Finish ceremonies unverified with a real authenticator yet.
  */
 final class PasskeyHandler
 {
@@ -150,6 +137,12 @@ final class PasskeyHandler
 
     public function authenticationOptions(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
+        $values = $this->http->formValues($request);
+        $failure = $this->http->requireCsrf($request, $response, $values);
+        if ($failure !== null) {
+            return $failure;
+        }
+
         $limited = $this->rateLimit->blocked($request, $response);
         if ($limited !== null) {
             return $limited;
@@ -163,6 +156,11 @@ final class PasskeyHandler
     public function authenticationFinish(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
     {
         $values = $this->http->formValues($request);
+        $failure = $this->http->requireCsrf($request, $response, $values);
+        if ($failure !== null) {
+            return $failure;
+        }
+        unset($values['_csrf']);
 
         $limited = $this->rateLimit->blocked($request, $response);
         if ($limited !== null) {
@@ -172,6 +170,7 @@ final class PasskeyHandler
         try {
             $accountId = $this->passkeys->authenticationFinish($values);
         } catch (PasskeyVerificationException) {
+            $this->rateLimit->recordFailure($request);
             $this->events->recordLoginFailure(
                 $this->http->clientIp($request),
                 HttpSupport::userAgent($request),
@@ -179,6 +178,8 @@ final class PasskeyHandler
 
             return HttpSupport::jsonResponse($response, 400, ['error' => 'passkey_verification_failed']);
         }
+
+        $this->rateLimit->recordSuccess($request);
 
         return $this->signIn->complete($accountId, $request, $response);
     }

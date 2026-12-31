@@ -30,9 +30,9 @@ Erasure is an operator action on the deployment host, never a web endpoint.
    docker compose exec app php bin/erase-account.php YOUR_USERNAME --confirm
    ```
 
-   This deletes sessions, tokens, OAuth identities, passkeys, the CMS identity row, admin grants and website bans. Security events are anonymised and tool audit rows keep the outcome with the actor reset and character name cleared.
+   This deletes sessions, tokens, OAuth identities, passkeys, the CMS identity row, admin grants and website bans inside one CMS transaction. Account-linked rate-limit buckets are removed, announcement authorship is anonymised, bot-list rows are removed or unlinked, ban-operator references are cleared, security events are anonymised and tool audit rows keep the outcome with the actor reset and character name cleared. IP-only rate-limit buckets expire normally.
 
-5. Remove or rebuild `leaderboard_snapshots` rows for the account, then re-run the dry run to verify.
+5. Remove or rebuild `leaderboard_snapshots` rows for the account, then re-run the dry run to verify. Snapshots are derived from the untouched game account and can otherwise restore the character name on the next rebuild.
 6. The game account in `acore_auth` is not changed. Deleting the game account is a separate game-master decision.
 
 Backups keep erased data until they rotate out. Tell the requester and record the erasure date in your ticket system, not in the database.

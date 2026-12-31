@@ -31,13 +31,10 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Email verification landing page and confirmation.
- *
- * The landing page peeks at the token only: link scanners and
- * prefetchers must not burn it, so consumption happens solely on the
- * POST confirmation. A peek changes no account state; only the POST
- * consumes the token and promotes the verified email. Every failure
- * renders the same generic message.
+ * Landing page PEEKS, POST consumes. Link scanners and prefetchers
+ * eat GET links for breakfast; consuming here would verify people
+ * who never clicked anything. Peek changes fuck all. Every failure
+ * renders the same generic message - no oracle for token hunters.
  */
 final class EmailVerificationFlow
 {
@@ -185,9 +182,9 @@ final class EmailVerificationFlow
     }
 
     /**
-     * Best-effort promotion of the verified address into the CMS
-     * account after a token is consumed. The success message never
-     * changes when this fails.
+     * Best-effort promotion after consume. Yes, the user sees
+     * "verified" even when this silently fails. Fixing the mismatch
+     * means promoting first and reporting honestly. Not done yet.
      */
     private function promoteVerifiedEmailForRecord(TokenRecord $record): void
     {

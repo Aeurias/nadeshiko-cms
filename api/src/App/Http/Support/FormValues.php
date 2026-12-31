@@ -14,14 +14,10 @@ use App\Auth\CredentialShapeViolation;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Extraction helpers for form values and request metadata.
- *
- * Stateless reads from the parsed body, the raw body and the
- * server params, shared by every handler so no flow parses a
- * request differently. clientIp and userAgent live here as the
- * other request extractions; rate-limit identifier normalisation
- * stays with RateLimitGate, and session cookie reads stay with
- * CsrfGate.
+ * One way to read a request, shared by every handler so flows
+ * cannot drift into parsing the same request three different
+ * ways. Rate-limit identifiers stay in RateLimitGate and session
+ * cookie reads in CsrfGate - not here, do not sprawl this class.
  */
 final class FormValues
 {
@@ -50,16 +46,9 @@ final class FormValues
     public const string DEFAULT_SAFE_RETURN_PATH = '/';
 
     /**
-     * Client IP for rate-limit buckets and audit records.
-     *
-     * REMOTE_ADDR is the direct peer. X-Forwarded-For is honoured
-     * only when that peer is a trusted proxy: the chain is then
-     * walked right-to-left, trusted hops are skipped and the first
-     * untrusted hop is the client, so a spoofed leftmost entry
-     * cannot claim another bucket. An empty trusted list (the
-     * default) returns REMOTE_ADDR unchanged, exactly as before.
-     * X-Real-IP is ignored. Entries that are not valid IPs are
-     * ignored, as are invalid trusted-proxy entries.
+     * Client IP for rate limits and audit. X-Forwarded-For is only
+     * read from a trusted proxy, walking from the right. Empty trust
+     * list means REMOTE_ADDR. X-Real-IP and garbage are ignored.
      *
      * @param list<string> $trustedProxies exact IPs or IPv4 CIDRs; IPv6 matches exactly only
      */

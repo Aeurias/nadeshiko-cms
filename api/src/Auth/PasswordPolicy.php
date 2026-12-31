@@ -11,35 +11,12 @@ declare(strict_types=1);
 namespace App\Auth;
 
 /**
- * Web credential policy, layered on the AzerothCore shape limits.
- *
- * The SRP6 shape limits come from Srp6Verifier: username 1 to 17
- * code points, password 1 to 16 code points, valid UTF-8 throughout.
- * On top of that shape, this web policy requires:
- *
- * - a password of at least 12 code points (register and reset only;
- *   login verifies through Srp6Verifier directly, so legacy accounts
- *   with shorter passwords can still sign in);
- * - no ':' in the username or the password, because the SRP6 hash
- *   input is UPPER(username) . ':' . UPPER(password) and a colon in
- *   either half makes credential pairs ambiguous;
- * - no control characters (Unicode category Cc, including DEL) in
- *   the username or the password, which clients may normalise
- *   differently across the web/game boundary.
- *
- * The web rules report dedicated cases: PasswordTooShort for the
- * length floor and the ForbiddenCharacter cases for ':' or control
- * characters in each field.
- *
- * An optional BreachPasswordChecker adds breached-password
- * screening for register and reset only. It runs after the shape
- * rules for every non-empty password with valid UTF-8, whatever
- * its length, and reports PasswordBreached last. Screening adds
- * a range request for the password's hash prefix when a checker
- * is injected, and fails open when the range service is
- * unavailable, so an outage never rejects an otherwise valid
- * password. Login stays untouched: it verifies through
- * Srp6Verifier directly and never applies this policy.
+ * Extra web rules on top of the SRP6 limits (user max 17, password
+ * max 16 chars). Register and reset only. Main points:
+ * password needs 12+ chars. No colon in user or password, because
+ * the hash joins them with a colon. No control characters.
+ * Breach check runs last and fails open if the lookup is down:
+ * an outage must not reject people. Login does not use this.
  */
 final class PasswordPolicy
 {

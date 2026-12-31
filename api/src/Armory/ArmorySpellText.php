@@ -17,10 +17,9 @@ namespace App\Armory;
 final class ArmorySpellText
 {
     /**
-     * Substitutes effect values, arithmetic expressions and cross-spell
-     * references into a spell description. Client-only tokens (duration,
-     * ticks, radius, proc chance) have no data in the trimmed export, so
-     * they are dropped with their clause fragment.
+     * Client-only tokens (duration, ticks, radius, proc chance) have
+     * no data in the trimmed export, so they vanish with their clause.
+     * Ugly, but printing a raw $d is worse.
      *
      * @param array<string, mixed> $spell
      * @param array<int, array<string, mixed>> $spells
@@ -38,8 +37,9 @@ final class ArmorySpellText
     }
 
     /**
-     * Runs every placeholder pass in order. $last carries the most
-     * recent numeric value between passes ($l, ${...} and $+N use it).
+     * Pass order is load-bearing. $last carries the previous numeric
+     * value between passes ($l, ${...}, $+N depend on it). Reorder
+     * these and substitutions go quietly mad.
      *
      * @param array<int, array{0: float, 1: float}> $values
      * @param array<int, array<string, mixed>> $spells

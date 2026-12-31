@@ -186,6 +186,18 @@ abstract class PasswordChangeHandlerTestCase extends TestCase
         return (new DateTimeImmutable('@' . $timestamp))->format('D, d M Y H:i:s') . ' GMT';
     }
 
+    protected function cookieValue(ResponseInterface $response, string $name): string
+    {
+        $header = $this->cookieHeader($response, $name);
+        if ($header === '') {
+            return '';
+        }
+
+        $pair = explode(';', $header, 2)[0];
+
+        return substr($pair, strlen($name) + 1);
+    }
+
     /**
      * @return array<string, string>
      */

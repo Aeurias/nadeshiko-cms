@@ -96,6 +96,22 @@ final class AdminOpsAccountRecoveryHandlerTest extends AdminOpsHandlerTestCase
         self::assertSame([], $this->tokenRepository->records);
     }
 
+    public function testForcePasswordResetMailFailureKeepsSessionAndIssuesNoToken(): void
+    {
+        $this->mailer->throwsOnSend = true;
+        $targetSession = $this->sessionService->create(self::TARGET_ID, 'password');
+
+        $response = $this->makeHandler()->forcePasswordReset(
+            $this->postAs($this->adminSession(), ['account_id' => (string) self::TARGET_ID]),
+            $this->response(),
+        );
+
+        self::assertSame(502, $response->getStatusCode());
+        self::assertSame(['error' => 'mail_failed'], $this->jsonBody($response));
+        self::assertSame([], $this->tokenRepository->records);
+        self::assertNotNull($this->sessionService->find($targetSession->rawToken));
+    }
+
     public function testForcePasswordResetWithoutStoredEmailIs409AndIssuesNoToken(): void
     {
         $this->storedEmails = [];

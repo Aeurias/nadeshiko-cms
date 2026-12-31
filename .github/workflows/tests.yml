@@ -117,7 +117,9 @@ jobs:
 
       - name: Run mutation testing (Auth and Session)
         working-directory: api
-        run: vendor/bin/infection --threads=4 --no-progress
+        # Passing runs still have hundreds of escaped mutants and GitHub caps
+        # annotations at ten. The configured MSI gates still fail the job.
+        run: vendor/bin/infection --threads=4 --no-progress --logger-github=false
 
       - name: Audit Composer dependencies
         working-directory: api

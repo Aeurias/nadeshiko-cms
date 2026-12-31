@@ -15,32 +15,12 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Steam sign-in behind the generic provider interface.
- *
- * Steam has no OAuth 2.0 code flow. authorizationUrl() builds
- * an OpenID 2.0 checkid_setup redirect to the Steam endpoint,
- * and Steam returns the browser to the configured return URL
- * with a signed assertion in the query string. That assertion
- * is trusted only after direct verification: verifyAssertion()
- * posts every returned openid.* field back to Steam with the
- * mode rewritten to check_authentication, and accepts the
- * sign-in only when Steam answers is_valid:true. Until that
- * server-to-server answer arrives, the claimed identity in the
- * query string proves nothing.
- *
- * exchangeCode() therefore always throws. There is no code to
- * exchange, and accepting a bare claimed_id there would let
- * the generic OAuthHandler trust an unverified identity, so
- * the trap is deliberate: SteamAuthHandler must call
- * verifyAssertion() with the full assertion instead. A Steam
- * profile carries the SteamID64 as the provider user id, and
- * no email address or display name, because Steam's OpenID
- * endpoint provides neither.
- *
- * The transport closure performs the verification POST and
- * returns the response body, or null when the call fails for
- * any reason. Wiring supplies the real closure; unit tests
- * supply a fake and never touch the network.
+ * Steam has no OAuth code flow. The signed assertion in the query
+ * proves nothing until Steam confirms it server-to-server.
+ * Trusting the query alone lets any melt forge a SteamID64.
+ * exchangeCode() always throws on purpose. SteamAuthHandler must
+ * call verifyAssertion() with the full assertion. Transport is
+ * injected: wiring owns the real POST, tests fake it.
  */
 final class SteamOpenIdProvider implements OAuthProviderInterface
 {
@@ -98,20 +78,12 @@ final class SteamOpenIdProvider implements OAuthProviderInterface
     }
 
     /**
-     * Verify a returned OpenID assertion by direct verification.
-     *
-     * The claimed_id must be a SteamID64 URL and, when an
-     * identity field is present, it must match the claimed_id
-     * exactly, as Steam sets both to the same value. The
-     * return_to must target this relying party's configured
-     * return URL, because Steam's answer only proves the
-     * assertion was signed, not that it was minted for us.
-     * Every supplied openid.* field is then posted back
-     * unchanged except for the mode, which becomes
-     * check_authentication, and the assertion is trusted only
-     * when Steam answers is_valid:true. Every failure raises the
-     * fixed exchange message, so no response body or provider
-     * detail leaks.
+     * Direct verification, or it did not happen. claimed_id must
+     * be a SteamID64 URL; identity must match it exactly. return_to
+     * must be ours - Steam's yes only proves the assertion was
+     * signed, not minted for us. Post every openid.* field back
+     * with mode=check_authentication; trust only is_valid:true.
+     * All failures raise the same fixed message. No details leak.
      *
      * @param array<string, mixed> $openidParams assertion fields from the callback query
      */

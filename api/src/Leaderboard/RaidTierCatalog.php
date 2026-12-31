@@ -11,21 +11,13 @@ declare(strict_types=1);
 namespace App\Leaderboard;
 
 /**
- * Verified WotLK raid achievements, shallow tier first.
- *
- * Every id below was checked against the AzerothCore wiki
- * Achievement.dbc content list for version 3.3.5a, which names each
- * achievement id: Naxxramas quarters and Fall of Naxxramas, the
- * Spellweaver's Downfall and Besting the Black Dragonflight lines,
- * Onyxia's Lair (10/25 player), the Ulduar wing achievements (Siege,
- * Antechamber, Keepers, Secrets), the Trial of the Crusader boss
- * victories, and the Icecrown Citadel wing achievements in normal
- * and heroic modes.
- *
- * Boss-kill statistic rows and Ruby Sanctum are omitted: only
- * point-bearing raid achievements are shipped, and no unverified id
- * is guessed. A character reaches a tier when it holds at least one
- * listed achievement from that tier.
+ * Verified 3.3.5a raid achievement ids, shallow tier first.
+ * Checked against the wiki Achievement.dbc list, id by id:
+ * Naxxramas quarters + Fall, Spellweaver's Downfall, Besting the
+ * Black Dragonflight, Onyxia 10/25, Ulduar wings, Trial boss
+ * victories, ICC wings normal+heroic. Statistic-row boss kills
+ * and Ruby Sanctum are OMITTED on purpose: point-bearing raids
+ * only, no guessed ids. One achievement in a tier = tier reached.
  */
 final class RaidTierCatalog
 {

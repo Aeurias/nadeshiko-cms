@@ -11,16 +11,13 @@ declare(strict_types=1);
 namespace App\Mail;
 
 /**
- * Discards every message silently.
- *
- * This is the production-safe default when mail is not configured:
- * handlers can depend on MailerInterface unconditionally, and an
- * unconfigured deployment sends nothing instead of failing loudly
- * or pretending a message went out.
+ * This bastard sends fuck all and says so: callers get MailDeliveryException.
+ * A forced password reset must fail before touching the target's sessions.
  */
 final class NullMailer implements MailerInterface
 {
     public function send(OutgoingEmail $email): void
     {
+        throw new MailDeliveryException('Mail transport is not configured.');
     }
 }

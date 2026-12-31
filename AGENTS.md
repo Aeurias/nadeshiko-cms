@@ -17,7 +17,7 @@ Standards for anyone, human or AI, working in this repository. Read this before 
 - Keep functions small and focused. Split or extract a helper instead of suppressing a complexity warning.
 - Dependencies point inward: services depend on interfaces, PDO adapters implement them.
 - Use PDO prepared statements only. Never build SQL with values.
-- Comments explain why, not what.
+- Comments are minimal. One to three lines is the default, not a hard cap: plain English, ASCII only (no arrows/symbols). Say why, what breaks, or a trap. No essays or docblock novels: when a comment needs more, fix the names or link the doc. Exact limits and security contracts may take extra lines. Tags (`@param`, `@return`) stay where the checker needs them.
 
 ## Quality gates
 

@@ -30,14 +30,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Password reset submission.
- *
- * A reset POST looks the record up by purpose plus token hash
- * (findActiveByHash), so the token-only reset form works without
- * posting a username. CSRF runs before Turnstile, and both run
- * before any repository call. The reset consume() call is the
- * gate: a false answer means the token was already spent, so the
- * new verifier is never saved.
+ * Reset submit. Lookup by token only. consume() is the gate:
+ * a spent token never gets a new password saved.
  */
 final class PasswordResetSubmissionFlow
 {

@@ -74,7 +74,7 @@
         <div class="cms-map__main">
             {% for layer in layers %}
                 <figure class="cms-map__layer cms-map__layer--{{ layer.index }}" data-layer="{{ layer.index }}">
-                    {% include 'map/_stage.twig' with {'stage_players': false} %}
+                    {% include 'map/_stage.twig' with {'stage_players': false, 'eager_fallback': layer.index == active_layer} %}
                 </figure>
             {% endfor %}
         </div>
