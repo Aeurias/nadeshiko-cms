@@ -52,7 +52,7 @@ final class LoginSessionCookies
                 CsrfService::SESSION_CSRF_COOKIE_NAME . '='
                     . '; Expires=Thu, 01 Jan 1970 00:00:00 GMT'
                     . '; Path=' . CsrfService::COOKIE_PATH . '; Secure; HttpOnly; SameSite=Lax',
-        );
+            );
     }
 
     public static function sessionCsrfCookieHeader(string $rawToken, int $expiresAt): string
