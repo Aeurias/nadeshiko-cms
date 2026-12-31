@@ -19,14 +19,10 @@ use RuntimeException;
 use UnexpectedValueException;
 
 /**
- * PDO persistence for oauth_identities in wow_cms.
- *
- * Prepared statements only, one query per method. Datetimes
- * are stored as UTC 'Y-m-d H:i:s' strings, matching the
- * DATETIME columns in database/009_oauth_identities.sql.
- * There is no foreign key to acore_auth: that lives in a
- * separate database, so account_id is a plain copied value
- * learned while the account owner was signed in.
+ * oauth_identities PDO. One query per method, prepared only.
+ * UTC 'Y-m-d H:i:s' strings (009 migration). account_id is a
+ * plain copy learned during an owner session - no FK to
+ * acore_auth exists or can exist across databases.
  */
 final class PdoOAuthIdentityRepository implements OAuthIdentityRepositoryInterface
 {

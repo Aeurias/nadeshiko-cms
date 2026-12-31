@@ -11,12 +11,11 @@ declare(strict_types=1);
 namespace App\Armory;
 
 /**
- * Connector lines between talent cells, drawn the way the in-game
- * calculator does: sideways between talents of one tier, straight down
- * inside a column, and one corner from the side of the prerequisite into
- * the top of the dependent otherwise.
- *
- * Each link has at most one turn and ends flush on the dependent cell.
+ * Talent connector lines, drawn like the in-game calculator:
+ * sideways within a tier, straight down a column, otherwise one
+ * corner - out of the prerequisite's side, into the dependent's
+ * top. Max one turn, ends flush. Multi-turn routes got sent
+ * back sharpish. One corner stays.
  */
 final class TalentTreeLinks
 {

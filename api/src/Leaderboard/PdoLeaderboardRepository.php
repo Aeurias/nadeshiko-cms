@@ -18,18 +18,10 @@ use PDOStatement;
 use Throwable;
 
 /**
- * PDO access to leaderboard_snapshots in wow_cms.
- *
- * Prepared statements only, with fixed table and column
- * identifiers: nothing about the SQL shape comes from the
- * caller. The injected connection must default to wow_cms.
- * There are no cross-database joins: the snapshot holds plain
- * copies of the game ids, read at build time by the builder.
- *
- * replaceBoard() validates the entries before opening the
- * transaction, then deletes the board's rows and inserts the
- * new ones in the same transaction. A failure mid-insert rolls
- * back, so the previous snapshot stays readable.
+ * PDO access to leaderboard_snapshots. Prepared statements only.
+ * Connection must default to wow_cms. replaceBoard swaps one
+ * board in a single transaction, so a failed insert keeps the
+ * previous snapshot readable.
  */
 final class PdoLeaderboardRepository implements LeaderboardRepositoryInterface
 {
@@ -45,6 +37,10 @@ final class PdoLeaderboardRepository implements LeaderboardRepositoryInterface
         self::assertEntriesBelongToBoard($boardKey, $entries);
         $builtAtString = self::formatUtc($builtAt);
 
+        // One transaction per board, not per rebuild. Kill the process
+        // between boards and readers get proper frankenstein bollocks:
+        // new levels beside stale raids. Acceptable for a cron snapshot;
+        // atomic publication is a bigger job. Not arsed yet.
         $this->pdo->beginTransaction();
 
         try {

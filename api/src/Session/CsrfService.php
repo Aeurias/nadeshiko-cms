@@ -14,20 +14,10 @@ use Closure;
 use LogicException;
 
 /**
- * CSRF tokens for pre-auth pages and for live sessions.
- *
- * Before sign-in there is no session yet, so the login, register,
- * forgot and reset pages issue a random pre-auth token: the signed
- * token goes in the form field and in the __Host-wow-csrf cookie. A
- * forged cross-site post cannot read either value, so it cannot
- * pair a valid field with a valid cookie. The signed field value
- * must match the signed cookie value, or the raw token inside the
- * cookie. The browser sync script mirrors the latest cookie into
- * open forms, so a pair minted by a concurrent first load still
- * works after the other response's cookie wins.
- * After sign-in the session record holds the SHA-256 hash of its
- * CSRF token, and posts carrying the session cookie must present
- * that raw token.
+ * CSRF tokens, pre-auth and for live sessions. Before sign-in
+ * the pair must match. After sign-in the raw session token must
+ * match the hash on the session record. The sync script keeps
+ * concurrent first loads from invalidating each other.
  */
 final class CsrfService
 {
@@ -55,12 +45,9 @@ final class CsrfService
     }
 
     /**
-     * The configured app key, or a per-process ephemeral key when none is
-     * configured. An empty key would make pre-auth cookie HMACs forgeable,
-     * so local development gets a random key that dies with the process;
-     * production deployments must set a strong APP_KEY. When a configured
-     * key is required (production wiring), an empty key fails closed
-     * instead of silently selecting the ephemeral fallback.
+     * No APP_KEY outside Compose? Random key per process, so a post can
+     * hit a worker that never saw its cookie. Local Compose supplies a
+     * fixed dev key. Production refuses this fallback outright, thank fuck.
      */
     private function appKey(): string
     {

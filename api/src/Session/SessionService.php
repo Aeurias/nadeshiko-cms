@@ -16,18 +16,10 @@ use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
- * Opaque server-side sessions, never JWT.
- *
- * The browser holds one __Host- cookie whose value is a 32-byte random
- * token shown once; the database holds only its SHA-256 hash, so a
- * session can be revoked instantly and totally (password change,
- * reset, web ban) with no signing key to leak or rotate. Lifetimes
- * come from api/.env.example: a 30-minute idle expiry that slides on
- * activity, an absolute 2-hour cap, and a 1-year absolute cap only
- * when the user ticks Remember me. Sliding renewal on touch() moves
- * the idle expiry but never past the absolute one, and regeneration
- * preserves the original absolute expiry so rotating a token on
- * login cannot extend a session's life.
+ * Server-side sessions, never JWT. Browser gets a random token
+ * once, DB holds its hash, so revoking is instant and total.
+ * Idle expiry slides on use but never past the absolute cap.
+ * Rotating a token keeps the original absolute expiry.
  */
 final class SessionService
 {

@@ -62,8 +62,8 @@
         });
     });
 
-    // The page navigation re-runs this script after each swap; keep one
-    // resize listener instead of stacking them.
+    // Re-run after every swap. Replace both resize and scroll listeners;
+    // a fresh closure per run would stack them and keep dead DOM alive.
     if (window.__armoryTooltipResize) {
         window.removeEventListener('resize', window.__armoryTooltipResize);
     }

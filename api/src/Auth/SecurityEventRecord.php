@@ -16,19 +16,11 @@ use InvalidArgumentException;
 /**
  * One stored security event row, as the repository keeps it.
  *
- * accountId is null for a failure against an unknown username;
- * canonicalUsername then holds the lookup snapshot. For events
- * tied to a known account, accountId is the plain copy of
- * acore_auth.account.id and canonicalUsername may repeat it as
- * captured at the time. Either may be null when the caller had
- * nothing to record.
+ * Null account means unknown username: canonicalUsername holds
+ * the lookup snapshot instead. Known accounts carry both ids.
  *
- * Nullable strings are trimmed, empty becomes null, and every
- * value is capped at its column length in code points by
- * mb_substr, so a long user-agent can never split a multibyte
- * character or fail a strict-mode insert. No password, token,
- * salt, verifier, raw email address or geo coordinate is ever
- * carried here.
+ * Strings are trimmed and capped. No passwords, tokens or raw
+ * emails ever ride in this record.
  */
 final readonly class SecurityEventRecord
 {

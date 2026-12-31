@@ -13,8 +13,9 @@ namespace App\Armory;
 use RuntimeException;
 
 /**
- * Lazy CSV reader for the WotLK DBC exports shipped with the armory:
- * camelCased headers, numeric cells cast to int, optional field whitelist.
+ * Lazy DBC CSV reader. Headers camelCased, numeric cells cast,
+ * fields whitelisted. Tables are huge; loading one whole into
+ * memory for a single spell lookup is how you OOM a FPM worker.
  */
 final class ArmoryDbc
 {
@@ -41,9 +42,9 @@ final class ArmoryDbc
     }
 
     /**
-     * Rows for a small set of ids, cached on disk under a key that names
-     * the ids, so a page that needs a handful of spells or items never
-     * loads the whole table into memory. Last id wins.
+     * Handful of ids, disk-cached under a key naming those ids.
+     * Whole-table loads belong in CLI jobs, not page requests.
+     * Duplicate id in the list? Last one wins. Fine.
      *
      * @param list<string> $fields
      * @param list<int> $ids

@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: EUPL-1.2
 """Build the no-WebGL fallback images from the rendered tile pyramids.
 
-Reads level 11 of each generated pyramid under public/assets/img/maps and
-writes the 966x732 WebP overviews used when WebGL2 is unavailable.
+Level 11 only. 966x732 is all the <img> fallback needs, and stitching it
+from the native level would take forever for a picture shown only when
+WebGL2 is unavailable.
 
 Usage:
     python scripts/map-render/build-fallbacks.py [maps-dir] [map-name ...]
@@ -41,6 +42,9 @@ def build_fallback(maps_dir: Path, name: str, folder: str, width: int, height: i
         tile_size = first_tile.size[0]
     cols = math.ceil(level_width / tile_size)
     rows = math.ceil(level_height / tile_size)
+    # Every tile or nothing. Missing ones used to become black rectangles
+    # and exit 0, so a half-copied pyramid looked finished.
+    # half arsed job. It was not finished.
     missing = [
         root / f"{col}_{row}.webp"
         for row in range(rows)

@@ -15,23 +15,9 @@ use InvalidArgumentException;
 use Psr\Http\Message\UploadedFileInterface;
 
 /**
- * Validates and stores the admin-uploaded branding assets.
- *
- * The kind allowlist is closed: a wordmark font, an optional PNG
- * wordmark and the tab icon. Every upload is checked by extension,
- * magic bytes, declared content type and a 512 KB size cap before it
- * is stored. Storage always uses a fixed base name per kind plus the
- * validated extension, never the client filename, so a request can
- * never choose the stored path.
- *
- * Files live outside the public document root in the directory named
- * by BRANDING_DIR (a writable volume in production). When the
- * variable is empty the default is api/var/branding, which is local
- * development only because the production root filesystem is
- * read-only.
- *
- * Reset deletes every extension variant of a kind, so a later upload
- * with a different extension cannot leave the old file behind.
+ * Admin branding uploads. Fixed allowlist, 512 KB cap, stored
+ * under fixed names. Client filenames never choose paths.
+ * Files live outside the docroot under BRANDING_DIR.
  */
 final class BrandingAssets
 {

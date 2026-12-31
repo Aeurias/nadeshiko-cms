@@ -30,16 +30,9 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * The player tool actions behind the tools page.
- *
- * One pipeline for every tool: session, CSRF, optional enable toggle,
- * rate limit, optional 503 for an unwired tool, character and id
- * validation, then the audited call. Completed attempts are recorded in
- * the rate limiter; validation failures are not.
- *
- * Browser form posts are redirected back to the tools page with a
- * notice or error code the page turns into a message, because a form
- * post cannot read a JSON answer. API clients keep the JSON answer.
+ * Player tools pipeline: session, CSRF, toggle, rate limit,
+ * validation, audited call. Only completed runs count against
+ * the limiter. Browser posts redirect; API clients get JSON.
  */
 final class PlayerToolActions
 {

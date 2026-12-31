@@ -18,30 +18,9 @@ use RuntimeException;
 use Throwable;
 
 /**
- * PDO persistence for sessions in wow_cms.
- *
- * Prepared statements only, one query per method. Column mapping:
- * SessionRecord::$tokenHash to token_hash, $csrfTokenHash to
- * csrf_hash, and $lastActivityAt to last_seen_at. There is no
- * remember column: the longer absolute expiry for remembered
- * sessions is encoded in absolute_expires_at by SessionService.
- *
- * Datetimes are stored as UTC 'Y-m-d H:i:s' strings, matching the
- * DATETIME columns in database/001_identities.sql.
- *
- * database/003_session_listing.sql adds the nullable ip_address
- * and user_agent columns that SessionRecord carries as $ipAddress
- * and $userAgent. Both must be present before this repository is
- * used; an empty string is stored as null, matching legacy rows
- * created before IP and user-agent capture landed.
- *
- * database/007_cms_claim_sessions.sql adds the NOT NULL
- * claim_restricted column, defaulting to 1 so pre-existing
- * sessions fail closed. It must likewise be applied before this
- * repository is used, matching the 003 precedent. There is no
- * tolerance for a missing column: a deploy that runs this code
- * against a database without 007 fails loudly instead of
- * silently dropping the flag.
+ * PDO sessions. Prepared statements only. Migrations 003 and
+ * 007 must be applied first. Without 007 this fails loudly on
+ * the first query, which is good: dropping the flag would fail open.
  */
 final class PdoSessionRepository implements SessionRepositoryInterface
 {

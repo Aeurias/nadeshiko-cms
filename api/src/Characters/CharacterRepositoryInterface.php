@@ -11,11 +11,9 @@ declare(strict_types=1);
 namespace App\Characters;
 
 /**
- * Read-only character access against acore_characters.
- *
- * Implementations must use prepared statements. This interface
- * never writes to the game database: character creation, edits and
- * deletes stay with the game server.
+ * Read-only acore_characters access. Prepared statements only.
+ * This interface NEVER writes to the game DB - creation, edits
+ * and deletes belong to the worldserver. We read, it owns.
  */
 interface CharacterRepositoryInterface
 {

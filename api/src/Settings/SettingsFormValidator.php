@@ -13,11 +13,10 @@ namespace App\Settings;
 use App\RateLimit\ProgressiveDelayPolicy;
 
 /**
- * Validates the admin settings form before anything is written.
- *
- * Every rule runs before the save action touches a setting, so an
- * invalid value never changes stored state. A null result means the
- * handler answers 400 invalid_settings.
+ * Every rule runs before a single setting is written. Null means
+ * 400 invalid_settings and stored state does not move. Half-saved
+ * settings forms are how you get a site that mails nobody and
+ * shows Turnstile to itself.
  */
 final class SettingsFormValidator
 {

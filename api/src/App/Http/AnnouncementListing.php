@@ -17,13 +17,10 @@ use DateTimeZone;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Listing helpers shared by the public and admin announcement pages.
- *
- * The page size and offset ceiling live here so the handler and the
- * templates stay in step. An offset is rejected rather than clamped
- * when it is not a whole number inside the repository maximum.
- * Item arrays, status labels and dates are built here so the handler
- * stays a router over the repository.
+ * Shared listing maths for public + admin announcement pages.
+ * Page size and offset ceiling live HERE so handler and templates
+ * cannot drift apart. Bad offsets are rejected, never clamped -
+ * clamping hides bugs and invents pages that do not exist.
  */
 final class AnnouncementListing
 {

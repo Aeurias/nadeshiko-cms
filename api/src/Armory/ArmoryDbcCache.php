@@ -11,13 +11,11 @@ declare(strict_types=1);
 namespace App\Armory;
 
 /**
- * On-disk index cache for the armory DBC reader.
- *
- * Entries live in a private directory (created 0700, owner-checked,
- * never a symlink), keyed by file path, mtime and size, and are loaded
- * with allowed_classes disabled so a poisoned file can only ever
- * produce wrong rows, never code execution. When the directory is not
- * provably private the cache is skipped and indexes stay in memory.
+ * DBC index cache on disk. Private dir or no cache: 0700, owner-
+ * checked, symlinks refused, keyed by path+mtime+size. Loaded
+ * with allowed_classes OFF, so a poisoned cache file produces
+ * wrong rows at worst - never code execution. Cannot prove the
+ * directory is private? Skip cache, stay in memory. Correctly.
  */
 final class ArmoryDbcCache
 {

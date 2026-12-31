@@ -17,32 +17,10 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Builds the public realm status payload.
- *
- * The payload has exactly four keys, in this order: auth_up,
- * world_up, online_count and checked_at. The up flags come from TCP
- * probes to the auth and world ports on the configured internal
- * host. The count comes from the characters online flag. The host,
- * the ports and any failure detail stay server-side: the payload
- * carries booleans only, never hostnames, addresses or exceptions.
- *
- * Behaviour decisions, fixed for v1:
- *
- * - online_count is read whenever the database read succeeds, even
- *   if the world port probe fails. The probe and the database flag
- *   are independent signals, and consumers read world_up for
- *   reachability. Hiding a readable count would add no information.
- * - If the count reader throws any Throwable, online_count is null
- *   and the probe booleans and checked_at are still returned. A
- *   characters database outage must not take the public status
- *   payload down with it.
- * - If a prober throws despite the ProberInterface contract, that
- *   side is reported as down.
- *
- * There is deliberately no cache in v1. The handler layer caches
- * the payload for 60 seconds per the architecture design, which
- * also bounds probe latency for anonymous callers. Handler-layer
- * caching is a follow-up owned by the route wiring.
+ * Public status payload. Booleans only: no hosts, ports or
+ * error text leave the server. Count is read even if the world
+ * probe fails. Count failure gives null, not a dead payload.
+ * Handler caches this for 60 seconds.
  */
 final class RealmStatusService
 {

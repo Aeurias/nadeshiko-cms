@@ -15,31 +15,10 @@ use DateTimeImmutable;
 use LogicException;
 
 /**
- * Stateless, signed OAuth state values.
- *
- * issue() mints a random 32-byte token with a ten-minute
- * expiry and a PKCE code verifier, seals 'token:expiry:verifier'
- * with sodium_crypto_secretbox under a key derived from the
- * configured key, base64url-encodes the nonce and ciphertext,
- * and appends an HMAC-SHA256 hex MAC over that encoded segment.
- * verify() splits off the MAC at the last dot, compares it with
- * hash_equals(), opens the sealed payload, then checks the
- * decoded token is 64 hex characters and the expiry is still in
- * the future. Sealing keeps the verifier out of the browser-visible
- * state while the design stays stateless.
- *
- * Unlike CsrfService there is no per-process ephemeral
- * fallback: an empty key throws LogicException and fails
- * closed. An ephemeral key would still verify within one
- * process, but OAuth callbacks can land on any worker, and a
- * silently weaker key in production would be far worse than
- * a loud configuration error. Wiring must pass the configured
- * APP_KEY.
- *
- * The value is not single-use server-side; the handler binds
- * it to the browser with the state cookie and clears that
- * cookie after the callback, and the ten-minute expiry bounds
- * replay.
+ * Signed OAuth state, sealed so the PKCE verifier stays hidden.
+ * No ephemeral key fallback: empty APP_KEY throws. Callbacks can
+ * land on any worker. Not single-use server-side; the browser
+ * cookie and ten minute expiry bound replay. Weak, but known.
  */
 final class OAuthStateService
 {

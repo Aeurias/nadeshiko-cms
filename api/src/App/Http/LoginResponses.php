@@ -66,10 +66,9 @@ final class LoginResponses
             return null;
         }
 
-        // Rate-limit-denied attempts are not recorded as security
-        // events: an attacker flooding the login endpoint could
-        // otherwise fill security_events storage with denied rows
-        // before any credential check runs.
+        // Denied attempts are NOT security events. Record them and
+        // a flooder fills security_events with junk before any
+        // credential check even runs. Storage DoS by login spam.
         return HttpSupport::rateLimitedResponse(
             $response,
             max($ipDecision->retryAfterSeconds, $accountDecision->retryAfterSeconds),
@@ -117,10 +116,10 @@ final class LoginResponses
         int $accountId,
         string $canonicalUsername,
     ): ResponseInterface {
-        // A website ban is enforced here as well as on profile pages:
-        // otherwise a banned account signs in again and keeps acting
-        // through handlers that read the session directly. Checked
-        // only after the password verified, so it is not an oracle.
+        // Ban check here too, not just profile pages - otherwise a
+        // banned account signs straight back in and keeps acting
+        // through direct-session handlers. After password verify
+        // only, so the ban is not a password oracle.
         $this->sessions->destroyAllForAccount($accountId);
         $this->securityEvents->record(
             $accountId,
@@ -144,13 +143,11 @@ final class LoginResponses
     ): ResponseInterface {
         $successResponse = $this->cookies->apply($response, $created);
 
-        // Browser form posts carry a return path: answer with a
-        // redirect to the sanitised local path (cookies still set
-        // above) instead of JSON. An unsafe candidate falls back
-        // to the safe default inside safeReturnPath(). A claim
-        // restricted session cannot open profile pages, so it goes
-        // to the claim form instead. Posts without the field keep
-        // the JSON answer unchanged.
+        // Form posts get a redirect to the sanitised local path
+        // (cookies already set above), not JSON a browser cannot
+        // use. Unsafe return = safe default inside safeReturnPath.
+        // Restricted sessions go to claim, never profile. No
+        // return field = JSON answer, unchanged.
         if (array_key_exists('return', $values)) {
             $destination = $created->record->claimRestricted
                 ? '/auth/claim'

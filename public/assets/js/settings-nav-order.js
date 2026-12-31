@@ -3,10 +3,9 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Drag or use the Move up and Move down buttons to reorder the header
- * links on the admin settings page. The row order is written back into
- * the hidden nav_order field, which the settings form saves as
- * nav.order, and the layout reads that order when it renders the header.
+ * Drag or use Move up and Move down to reorder the header links. Row order
+ * syncs into the hidden nav_order field. HTML5 drag is spotty on touch, so
+ * the buttons are the real keyboard and touch path, not more drag code.
  */
 (function () {
     var list = document.querySelector('[data-nav-order]');

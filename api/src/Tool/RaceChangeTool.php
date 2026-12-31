@@ -15,32 +15,12 @@ use App\Characters\CharacterRepositoryInterface;
 use InvalidArgumentException;
 
 /**
- * Player race change tool (`.character changefaction $player`).
- *
- * Ownership is checked against the characters database before
- * any command string exists: the named character must belong
- * to the acting account. A missing character and someone
- * else's character get the identical generic refusal, and the
- * command uses the stored name from that database row, never
- * the caller's spelling.
- *
- * Eligibility: the pinned upstream handler for changefaction
- * takes only the player identifier and sets the at-login
- * faction-change flag, with no target race argument; the
- * player picks a race of the opposite faction at next login.
- * A faction change therefore always flips faction and can
- * never be a same-faction no-op, so the eligibility check is
- * that the stored race belongs to a known faction:
- * Alliance races 1 (Human), 3 (Dwarf), 4 (Night Elf),
- * 7 (Gnome) and 11 (Draenei); Horde races 2 (Orc),
- * 5 (Undead), 6 (Tauren), 8 (Troll) and 10 (Blood Elf). The
- * race ids match the RACE_NAMES maps already used by the
- * armory handlers, and upstream ChrRaces carries the faction
- * per race (TeamID 7 Alliance, 1 Horde). A character whose
- * race is in neither set has no opposite faction to change
- * to and is rejected as invalid. The separate upstream
- * `.character changerace` command (same-faction race change)
- * is not used by this tool.
+ * `.character changefaction $player`. Ownership is checked
+ * first. Missing and someone else's character get the same refusal.
+ * The stored name goes in the command, not the caller's spelling.
+ * Upstream only sets a flag: the player picks the new race at
+ * next login, so this always changes faction. Unknown race ids
+ * are rejected. `.character changerace` is a different command.
  */
 final class RaceChangeTool
 {

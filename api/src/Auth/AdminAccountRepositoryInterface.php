@@ -13,12 +13,10 @@ namespace App\Auth;
 use DateTimeImmutable;
 
 /**
- * Persistence for admin_accounts in wow_cms.
- *
- * accountId is a plain copy of acore_auth.account.id; there is no
- * cross-database foreign key. Implementations must use prepared
- * statements only. Admin checks read this table alone: a missing
- * row is never an admin, whatever any other table says.
+ * admin_accounts in wow_cms. Plain copy of the game account id,
+ * no cross-DB FK. Prepared statements only. Admin checks read
+ * THIS table alone: no row = not admin, whatever any other
+ * table, session flag or hopeful invocation claims.
  */
 interface AdminAccountRepositoryInterface
 {

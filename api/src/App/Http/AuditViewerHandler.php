@@ -22,18 +22,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Admin audit-log viewer for one account: the merged
- * security-event and tool-run timeline.
- *
- * Needs a signed-in admin session; the isAdmin check reads
- * admin_accounts alone. The account comes only from the
- * account_id query parameter and must be a positive decimal
- * id. Security events come from listForAccount() and tool
- * runs from listForActor(), 50 of each, then the handler
- * merges them and sorts the timeline newest first. Each
- * timeline map carries display strings only: kind, label,
- * created_at and detail. No credential, token or command
- * text is ever read or shown here.
+ * Admin audit timeline for one account. account_id must be a
+ * positive decimal. Display strings only: never tokens or commands.
  */
 final class AuditViewerHandler
 {

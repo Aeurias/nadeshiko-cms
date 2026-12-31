@@ -65,6 +65,8 @@ param(
     [switch] $Force
 )
 
+# TrimEnd on "C:\" gives "C:", a different beast (drive-relative).
+# Resolve first, and only trim past the root.
 function Get-FullDirectoryPath([string] $path) {
     $fullPath = [System.IO.Path]::GetFullPath($path)
     $pathRoot = [System.IO.Path]::GetPathRoot($fullPath)
@@ -136,6 +138,9 @@ if (-not $needExtract) {
     $extractRoot = [System.IO.Path]::GetPathRoot($ExtractedDir)
     $repoPath = Get-FullDirectoryPath $root
     $separator = [System.IO.Path]::DirectorySeparatorChar
+    # --clean deletes a directory tree, so these refusals come first.
+    # Some melt typos -ExtractedDir once and the repo is gone. Not
+    # arsed about being careful here. Refuse first, extract second.
     if ($ExtractedDir -eq $extractRoot) {
         throw "Refusing to extract into a drive root: $ExtractedDir"
     }
@@ -159,6 +164,9 @@ if (-not $needExtract) {
 }
 
 if (-not $SkipArmory) {
+    # No $LASTEXITCODE check: a PowerShell script fails by throwing,
+    # not by setting an exit code. Checking anyway just lied about
+    # how failure gets here.
     & (Join-Path $PSScriptRoot 'setup-armory-data.ps1') -Client $Client -ExtractedDir $ExtractedDir
 }
 

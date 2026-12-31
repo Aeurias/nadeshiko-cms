@@ -32,20 +32,9 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Authenticated password change for a signed-in session.
- *
- * CSRF runs before any repository call. The caller must already
- * hold a live session, taken from the session cookie and never
- * from a posted field: without one the answer is 401. The current
- * password is verified against the stored salt and verifier, so a
- * stolen session cookie alone cannot take over the credential. A
- * wrong current password records a LoginFailure event with the
- * 'password-change' method and never saves a new verifier. On
- * success every other session for the account is revoked, the
- * current session is marked as stepped up, and a PasswordChanged
- * event is recorded best-effort. A best-effort mail then tells
- * the stored address, looked up by canonical username, that the
- * password changed.
+ * Password change. CSRF first, session from cookie, current password
+ * checked under a rate limit. Success regenerates this session and
+ * revokes the rest, so old copied tokens and other devices stop working.
  */
 final class PasswordChangeHandler
 {

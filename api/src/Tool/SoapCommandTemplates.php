@@ -11,25 +11,11 @@ declare(strict_types=1);
 namespace App\Tool;
 
 /**
- * Fixed command templates for player SOAP tools.
- *
- * Every slot is either a server-side constant or a value that
- * SoapCommandValidator has checked. Command forms verified against
- * AzerothCore at commit 092e9ba6ff8dc6d861dddd1f31baa9d404381a85
- * (command.sql help strings and the handlers in cs_misc.cpp,
- * cs_send.cpp, cs_mail.cpp, cs_item.cpp and cs_character.cpp): the
- * console handler accepts the leading dot, as does SOAP. The same
- * commit's cs_character.cpp command table also verifies
- * `.character rename $player`, `.character customize $player`,
- * `.character changefaction $player` (no race argument: the handler
- * takes only an optional player identifier and sets
- * AT_LOGIN_CHANGE_FACTION) and `.character deleted list
- * [#guid|$name]` / `.character deleted restore #guid|$name
- * [$newName] [#newAccount]`. The pdump handlers take
- * `.pdump write $filename $playerNameOrGUID` and
- * `.pdump load $filename $account [$characterName] [#characterGUID]`:
- * the second load slot is the destination account, never the
- * character name.
+ * Fixed SOAP command strings. Every slot is a constant or a
+ * checked value. The executor holds a GM credential, so no
+ * free-text slot ever goes in here. Forms checked against
+ * AzerothCore 092e9ba6. In pdump load, slot 2 is the destination
+ * account, never the character name.
  */
 final class SoapCommandTemplates
 {

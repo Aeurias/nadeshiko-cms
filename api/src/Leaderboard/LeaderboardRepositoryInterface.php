@@ -13,15 +13,11 @@ namespace App\Leaderboard;
 use DateTimeImmutable;
 
 /**
- * Leaderboard snapshot storage in wow_cms.
- *
- * Replace-per-board semantics: replaceBoard() deletes every row
- * for the board key and inserts the new entries inside one
- * transaction, so readers never see a half-built board and a
- * failed build leaves the previous snapshot in place. Other
- * boards are never touched.
- *
- * Implementations must use prepared statements.
+ * Snapshot storage. replaceBoard() is delete+insert in ONE
+ * transaction per board: readers never see a half-built board,
+ * a failed build leaves the old one standing, other boards
+ * untouched. Per-board atomicity only - cross-board atomic
+ * publication does not exist here. See the builder header.
  */
 interface LeaderboardRepositoryInterface
 {

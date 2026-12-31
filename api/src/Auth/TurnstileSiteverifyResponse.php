@@ -11,11 +11,10 @@ declare(strict_types=1);
 namespace App\Auth;
 
 /**
- * Turns a raw siteverify HTTP response into a verification result.
- *
- * A non-200 status, malformed JSON, success !== true, a hostname
- * mismatch and an action mismatch all fail verification. The token
- * and secret never appear in the result.
+ * siteverify response - result. Non-200, junk JSON, success not
+ * true, hostname/action mismatch: all fail. Token and secret
+ * never appear in the result. Anything else is wishful thinking
+ * dressed as a check.
  */
 final class TurnstileSiteverifyResponse
 {

@@ -13,23 +13,13 @@ namespace App\Characters;
 use App\Settings\SiteSettingsService;
 
 /**
- * Bot exclusion enforcement for counts, search and boards.
- *
- * Enforcement is snapshot-at-build-time: each filter call fetches
- * the operator list once and applies that snapshot to the whole
- * input, so a list change mid-request never tears a single build.
- * Callers filter when they build a count, a search result or a
- * board, in PHP here in the CMS. There are no cross-database
- * joins: the wow_cms lists are never joined to acore_auth or
- * acore_characters, and no heuristic from the spike is applied at
- * query time.
- *
- * Filtering is per surface: the admin Player bots settings decide
- * whether bots are hidden on each surface (online, map,
- * leaderboards, guild, armory, profile), behind one master switch
- * for servers that run no player bots at all. The surface-aware
- * methods below return the unfiltered input when hiding is off for
- * that surface. With no settings service wired, every surface hides.
+ * Hides bots from counts, search and boards. Each call takes one
+ * snapshot of the lists and uses it for the whole input, so a
+ * list edit mid-request cannot split a result in half. Filtering
+ * happens here in PHP. No cross-database joins. Per-surface
+ * switches sit behind one master switch. No settings service
+ * wired means every surface hides. Guild rosters are the one
+ * exception by default, as noted on hidesBotsOn().
  */
 final class BotExclusionService
 {
@@ -54,13 +44,12 @@ final class BotExclusionService
     }
 
     /**
-     * Whether bots are hidden on one surface: the master switch
-     * and that surface's switch must both be on. An unknown surface
-     * follows the master switch alone. An absent row means on for
-     * every surface except guild rosters, which list everyone by
-     * default because the bot lists have wrongly marked real
-     * players (including a guild leader) before. With no settings
-     * service, always on.
+     * Master AND surface switch must both be on. Unknown surface
+     * follows master alone. Absent row = on everywhere EXCEPT
+     * guild rosters, which list everyone by default: the bot lists
+     * have wrongly tagged real players before, including a guild
+     * leader, and hiding them from their own roster is where we
+     * drew the line. No settings service = always on.
      */
     public function hidesBotsOn(string $surface): bool
     {

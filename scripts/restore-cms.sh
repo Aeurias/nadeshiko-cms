@@ -1,14 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: EUPL-1.2
-# Copyright (c) 2026 Nadeshiko — Licensed under the EUPL.
+# Copyright (c) 2026 Nadeshiko - Licensed under the EUPL.
 #
-# Restore a backup-cms.sh dump into a target database.
-#
-# Usage: scripts/restore-cms.sh <backup-file> <target-database> [--confirm-production]
-#
-# The target wow_cms itself requires --confirm-production.
-# Encrypted .age backups need AGE_IDENTITY_FILE (age identity
-# file path) in the environment.
+# Restore a dump. Usage: restore-cms.sh <file> <database>
+# [--confirm-production]. Missing manifest means no restore. Backup and
+# identity paths are canonicalised before the cd to the repo root.
 
 set -euo pipefail
 : "${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in the environment.}"

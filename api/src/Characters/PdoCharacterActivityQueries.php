@@ -16,12 +16,11 @@ use PDOStatement;
 use UnexpectedValueException;
 
 /**
- * Online-presence and achievement reads behind PdoCharacterRepository.
- *
- * Prepared statements only, with fixed table and column identifiers:
- * nothing about the SQL shape comes from the caller. Rows are
- * hydrated into CharacterRecord, and the achievement columns keep
- * the unsigned-int epoch date as a string for the caller to format.
+ * Presence + achievement reads behind PdoCharacterRepository.
+ * Prepared statements, fixed identifiers, SQL shape never from
+ * callers. Achievement dates stay unsigned-int epoch STRINGS for
+ * the caller to format - inflating them to DateTime here breaks
+ * hydration comparisons in tests and nobody needs that.
  */
 final class PdoCharacterActivityQueries
 {

@@ -25,15 +25,12 @@ use App\Settings\SiteSettingsService;
 use Closure;
 
 /**
- * Reads OAuth credentials from settings or the environment and
- * builds every enabled provider.
- *
- * Stored credentials win over environment values. A per-provider
- * `oauth.<name>.enabled` setting overrides the environment-derived
- * default when present, but credentials are still required: a stored
- * '1' never builds a provider with empty credentials. An omitted
- * provider is also absent from the login page button list, because
- * OAuthProviderSet carries one list for both.
+ * Settings-first provider building. Stored credentials beat env.
+ * oauth.<name>.enabled overrides the env default when present,
+ * but enabled-without-credentials builds NOTHING - a stored '1'
+ * with empty secrets is a config error, not a provider. One list
+ * drives both wiring and login buttons, so an omitted provider
+ * vanishes from both. Consistent, at least.
  */
 final readonly class OAuthProviderWiring
 {

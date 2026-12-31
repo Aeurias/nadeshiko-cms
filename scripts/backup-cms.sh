@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: EUPL-1.2
-# Copyright (c) 2026 Nadeshiko — Licensed under the EUPL.
+# Copyright (c) 2026 Nadeshiko - Licensed under the EUPL.
 #
-# Dump the wow_cms database to backups/ with a SHA-256 manifest.
-# Set AGE_RECIPIENT to encrypt the dump with age (recommended
-# beyond throwaway local backups). DB_ROOT_PASSWORD is required.
+# Dump wow_cms to backups/ with a SHA-256 manifest.
+# Needs DB_ROOT_PASSWORD. AGE_RECIPIENT encrypts. Guard the manifest:
+# it is the only integrity check restore ever runs.
 
 set -euo pipefail
 : "${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in the environment.}"

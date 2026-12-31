@@ -24,25 +24,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Public announcement pages and the admin announcement editor.
- *
- * list() and detail() are public and need no session. A draft,
- * a scheduled entry and a missing slug are indistinguishable:
- * detail() answers every one of them with the same JSON 404
- * ({error: announcement_not_found}), matching the API shape
- * used by the other handlers rather than rendering a soft
- * HTML page. Bodies are plain text and templates render them
- * escaped, never as HTML.
- *
- * The admin actions need a signed-in admin session. The slug
- * is set at creation and never changes afterwards: the
- * isAdmin check reads admin_accounts alone. POSTs also need
- * the session CSRF token. The published checkbox controls
- * published_at: checked publishes a draft at the current UTC
- * time, keeps the original publish time on an already
- * published entry, and unchecked returns the entry to draft.
- * Successful admin POSTs answer 303 back to the admin list so
- * a browser form never lands on the JSON success payload.
+ * Announcements and the admin editor. Draft, scheduled and
+ * missing slugs all get the same 404. Plain-text bodies only,
+ * escaped by templates. Slugs never change. Publish time is
+ * set on first publish and kept after. Unticking returns to draft.
  */
 final class AnnouncementsHandler
 {

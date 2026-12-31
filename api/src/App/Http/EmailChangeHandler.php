@@ -34,33 +34,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Authenticated verified email change: step-up page and submission.
- *
- * Submitting re-proves the current password in this request. That
- * proof is the freshness gate, and it is stronger than a stepUpAt
- * timestamp still inside a 300-second window, because the password
- * was verified moments ago rather than merely some time earlier.
- * SessionService::markStepUp() still records the proof on the
- * session after the password check, for any later consumer.
- *
- * The new address is saved as pending only. The verified address,
- * and the game account email mirrored from it, stay untouched until
- * the verification link is confirmed. Promotion happens in
- * RegisterHandler::verifyEmail(), which prefers the CMS pending
- * email, promotes it to verified and then mirrors it onto the game
- * account, so no change is needed there. For the same reason this
- * handler records no EmailChanged event: that event means the
- * change completed, not that it was requested.
- *
- * Verification mail is addressed to the same address the token is
- * bound to, so a concurrent submission cannot redirect a link to an
- * address its token does not cover.
- *
- * PasswordPolicy and the security-event store are injected for
- * wiring symmetry and stored but not read yet: this flow validates
- * no new password, so the web password rules must not gate the
- * current (possibly legacy) password, and no event is recorded
- * until promotion completes, as set out above.
+ * Email change. Current password re-checked. New address stays
+ * pending until the link is clicked. No event until it changes.
  */
 final class EmailChangeHandler
 {

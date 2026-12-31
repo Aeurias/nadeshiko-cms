@@ -3,10 +3,9 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Instant tab switching on the armory character pages: the tabs are
- * fetched ahead (on hover/focus and when the browser is idle) and
- * swapped into the page without a full reload. Any failure falls
- * back to a normal navigation.
+ * Instant armory tab swaps: preload on hover/focus, fetch HTML once,
+ * warm from that same HTML, swap in place, fall back on failure.
+ * Helper scripts inject once; no idle preload for tabs nobody opened.
  */
 (() => {
     // The page scripts re-run after each swap; keep one instance.

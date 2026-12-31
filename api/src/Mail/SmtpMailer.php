@@ -19,13 +19,10 @@ use Symfony\Component\Mime\Email;
 use Throwable;
 
 /**
- * Sends mail through a real Symfony SMTP transport.
- *
- * Transport failures become a MailDeliveryException with one fixed
- * message: server replies can quote addresses and other sensitive
- * text, so the original exception is deliberately not chained.
- * Validation messages likewise name the field only and never quote
- * the submitted from address or from name.
+ * Real Symfony SMTP. Failures become MailDeliveryException with
+ * ONE fixed message and NO chained cause: SMTP replies quote
+ * addresses and worse, and none of that belongs in our logs or
+ * admin responses. Validation errors name the field only.
  */
 final class SmtpMailer implements MailerInterface
 {

@@ -19,10 +19,9 @@ use Slim\Views\Twig as TwigView;
 use Throwable;
 
 /**
- * Renders the auth pages with a pre-auth CSRF token and cookie.
- *
- * A template that has not landed yet fails soft with 503, never
- * a fatal error.
+ * Auth pages with pre-auth CSRF. Missing template gives a soft
+ * 503. Trap: signed-in visitors still get a pre-auth token that
+ * CsrfGate then rejects. Pass the live session token instead.
  */
 final class AuthPageRenderer
 {

@@ -26,13 +26,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Password reset request submission.
- *
- * CSRF runs before Turnstile, and both run before any repository
- * call. Reset mail is addressed only to the stored account email
- * resolved through StoredEmailResolver, never to a request-supplied
- * address; with no stored email nothing is sent. The answer is
- * identical whether or not the account exists.
+ * Reset request. Mail goes only to the stored email, never a
+ * posted one. Same answer whether the account exists or not.
  */
 final class PasswordResetRequestFlow
 {
@@ -86,10 +81,10 @@ final class PasswordResetRequestFlow
                 );
                 $this->sendResetEmail($canonicalUsername, $issued->rawToken);
             } else {
-                // Timing parity for unknown accounts (F-05): do the
-                // same token generation and repository write shape
-                // as the found branch, then discard everything. No
-                // token is saved and no mail is sent.
+                // Timing parity (F-05): unknown accounts do the same
+                // token work as found ones, then discard it all.
+                // Nothing saved, nothing mailed. Skipping this makes
+                // account existence measurable with a stopwatch.
                 $this->tokens->generate(TokenPurpose::PasswordReset);
                 $this->tokenRepository->deleteActiveForUsername(
                     Srp6Verifier::asciiUpperOnlyLatin($username),

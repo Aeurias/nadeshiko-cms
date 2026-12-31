@@ -33,35 +33,12 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Steam OpenID start and callback, without any route wiring yet.
- *
- * Steam has no OAuth 2.0 code flow, so this handler cannot
- * reuse OAuthHandler end to end: start() mints the same
- * signed state value, binds it to this browser in the
- * __Host- state cookie, and redirects to the Steam
- * checkid_setup URL. callback() requires the cookie state
- * to equal the returned state and the state signature and
- * expiry to verify, collects the returned openid.* assertion
- * fields, and trusts the claimed SteamID64 only after
- * SteamOpenIdProvider::verifyAssertion() has confirmed it
- * with Steam server-to-server. Every failure answers with
- * the same generic message page as OAuthHandler: no Steam
- * detail leaks, and no session is created.
- *
- * Completion then mirrors OAuthHandler exactly. While a
- * valid session exists the callback only links the Steam
- * identity to that session's account and creates no new
- * session. Without a session it signs in only when an
- * identity row already exists for the SteamID64; there is
- * no auto-create. A website ban is enforced before a new
- * session is minted, answering the generic failure and
- * ending the account's sessions; the linking path reuses
- * the caller's session and is never ban-gated here. The
- * session claimRestricted flag is decided from the CMS
- * verified-email state exactly like the password path when
- * a CMS repository is injected (fail-closed restricted on
- * error); with no repository the session is unrestricted,
- * matching legacy test wiring.
+ * Steam OpenID start/callback. Mint signed state, bind it to the
+ * browser cookie, redirect to Steam. On return, state must match
+ * and Steam must confirm the assertion server-to-server. Until
+ * then the query string proves fuck all. Failures all look the
+ * same. Signed-in links only. Signed-out needs an existing
+ * identity row. Ban check before minting, never on linking.
  */
 final class SteamAuthHandler
 {

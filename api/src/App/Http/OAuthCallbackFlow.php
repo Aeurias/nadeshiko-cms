@@ -30,33 +30,12 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * OAuth callback: state verification, code exchange, then either
- * linking the provider identity to the signed-in account or signing
- * in an already-linked identity.
- *
- * The cookie state must equal the returned state and the state
- * signature and expiry must verify before any exchange. Every
- * failure answers with the same generic message page: no provider
- * name, code or error detail leaks, and no session is created.
- *
- * Two trust roots, kept separate. While a valid session exists,
- * the callback only links the provider identity to that session's
- * account (link-by-intent) and creates no new session. Without a
- * session, the callback signs in only when an identity row already
- * exists for the provider user; there is no auto-create and no
- * linking by email address.
- *
- * Account existence and a website ban are checked on the sign-in
- * path before a session is minted, answering the generic failure and
- * ending the account's sessions when a ban is active. The linking
- * path reuses the caller's session and is never ban-gated here. The
- * identity row's stored account id remains the trust root, since an
- * identity can only have been created by an explicit link while
- * authenticated. The session claimRestricted flag is
- * decided from the CMS verified-email state exactly like the
- * password path when a CMS repository is injected (fail-closed
- * restricted on error); with no repository injected the session is
- * unrestricted, matching legacy test wiring.
+ * OAuth callback. State must verify before any code exchange.
+ * Every failure gets the same generic page. Do not leak which
+ * check failed. Signed-in means link only, mint nothing.
+ * Signed-out means sign in only if an identity row exists.
+ * No auto-create. No linking by email. Ban check on sign-in
+ * only, before minting. claimRestricted fails closed on error.
  */
 final class OAuthCallbackFlow
 {
@@ -186,10 +165,8 @@ final class OAuthCallbackFlow
             return $this->callbackFailure($provider, $request, $response, $identity->accountId);
         }
 
-        // A website ban is enforced before a new session is minted, the
-        // same rule as password login. It is deliberately not checked on
-        // the linking path above: that callback reuses the caller's
-        // existing session and creates no new one.
+        // Ban check here only, same as password login. Not on the
+        // linking path above: no new session is minted there.
         if ($this->websiteBans !== null
             && $this->websiteBans->isBanned($identity->accountId, $this->now())) {
             $this->sessions->destroyAllForAccount($identity->accountId);

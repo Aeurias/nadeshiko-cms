@@ -21,18 +21,10 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Profile landing page, signed-in devices page and revoke actions.
- *
- * The landing page lists the profile pages behind the same
- * signed-in gate as the rest. The sessions page lists the
- * account's live sessions and marks the current one. Revoking
- * needs a valid session CSRF token, never Turnstile, and then a
- * fresh step-up: a stepUpAt within 300 seconds, or a correct
- * current_password verified against the game account in this
- * request (which then marks the step-up). Without either,
- * revoking answers 403 step_up_required. A hash that is
- * missing, foreign or the current session all answer the same
- * 404, so the page is no oracle for which session hashes exist.
+ * Profile pages and signed-in device revokes. Revoking needs CSRF, then
+ * a step-up fresh within 300 seconds or a valid current password, with
+ * guesses sharing the password-change rate limit. Missing, foreign and
+ * current hashes all get the same 404, so the page leaks nothing.
  */
 final class ProfileSessionsHandler
 {
@@ -209,10 +201,9 @@ final class ProfileSessionsHandler
             return false;
         }
 
-        // The resolver just touched the session, so lastActivityAt
-        // is the request instant on the session clock. Measuring
-        // the step-up age against it keeps the fake-clock tests
-        // and production on the same clock.
+        // Measure from lastActivityAt, not now(): the resolver touched
+        // the session on the way in, so this is the request instant on
+        // the session clock. Keeps the fake-clock tests honest.
         $ageSeconds = $current->lastActivityAt->getTimestamp() - $current->stepUpAt->getTimestamp();
 
         return $ageSeconds >= 0 && $ageSeconds <= self::STEP_UP_WINDOW_SECONDS;

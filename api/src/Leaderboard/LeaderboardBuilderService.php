@@ -16,29 +16,12 @@ use DateTimeImmutable;
 use PDO;
 
 /**
- * Orchestrates every leaderboard snapshot build from acore_characters.
- *
- * Snapshots are build-time copies: bot exclusion lists, the staff
- * account set and the characters database are read once per build,
- * the results are written to wow_cms through the snapshot
- * repository, and the boards page never queries the game database.
- * There are no cross-database joins.
- *
- * Board score encoding (documented in database/017):
- * - level: level * LEVEL_SCORE_MULTIPLIER plus totaltime
- *   seconds capped at LEVEL_SCORE_MULTIPLIER - 1, so the
- *   snapshot ordering keeps the level-then-playtime order.
- * - achievement_count: the character_achievement row count.
- * - raid_progression and guild_depth: deepest tier rank times
- *   RAID_TIER_SCORE_MULTIPLIER. The tier is the deepest tier
- *   with a recorded mapped achievement, and achieved_at is the
- *   earliest such achievement date at that tier.
- *
- * Guild depth is honest about its limits: guild membership at
- * the time of an achievement is not recorded anywhere, so the
- * guild board uses current guild_member rows only. It answers
- * 'deepest tier held by a current member', never a fabricated
- * guild first-kill date.
+ * Builds the four boards into snapshots. Exclusions, staff list
+ * and game data are read once per build. The boards page only
+ * reads snapshots. Score rules are in database/017: level first,
+ * then playtime; achievement count; deepest raid tier reached.
+ * Guild depth uses current members only, because past membership
+ * was never recorded. Do not present it as a first-kill date.
  */
 final class LeaderboardBuilderService
 {

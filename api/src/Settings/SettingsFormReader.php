@@ -15,12 +15,11 @@ use App\Session\SessionService;
 use Throwable;
 
 /**
- * Assembles the admin settings form data.
- *
- * Plain settings render with their stored value, or the default
- * when nothing is stored. Secret settings are never rendered: the
- * page only receives a boolean per secret saying whether a
- * non-empty value is stored.
+ * Settings form data assembly. Plain values render stored-or-
+ * default. Secrets NEVER render: the page gets a boolean meaning
+ * "a non-empty secret is stored", nothing more. Shipping secret
+ * values to the browser in a form field is how they end up in
+ * screenshots, logs and shoulder surfs. Do not.
  */
 final class SettingsFormReader
 {

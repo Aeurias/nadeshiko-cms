@@ -13,13 +13,10 @@ namespace App\Auth;
 use DateTimeImmutable;
 
 /**
- * Persistence for website_bans in wow_cms.
- *
- * accountId is a plain copy of acore_auth.account.id; there is no
- * cross-database foreign key. Implementations must use prepared
- * statements only. One row per account: ban() upserts, so
- * re-banning replaces the stored reason, operator, ban time and
- * expiry. Datetimes are UTC.
+ * website_bans in wow_cms. Plain game-account copy, no cross-DB
+ * FK. Prepared statements only. One row per account: ban()
+ * upserts over reason/operator/time/expiry. Re-banning replaces,
+ * it does not stack. UTC datetimes.
  */
 interface WebsiteBanRepositoryInterface
 {

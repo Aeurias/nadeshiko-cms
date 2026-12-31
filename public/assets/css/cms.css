@@ -3,9 +3,9 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * CMS page chrome: flash and error-summary banners, house error pages
- * and the template notice. Auth card and form styling lives in
- * auth.css.
+ * CMS page chrome: banners, error pages, template notice.
+ * Auth card/forms live in auth.css. Keep them there or the
+ * cascade turns into a knife fight nobody wins.
  */
 
 /* Flash and error summary: shown by the base layout above page content. */

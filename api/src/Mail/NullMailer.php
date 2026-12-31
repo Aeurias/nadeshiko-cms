@@ -11,7 +11,8 @@ declare(strict_types=1);
 namespace App\Mail;
 
 /**
- * Reports delivery failure when mail is not configured.
+ * This bastard sends fuck all and says so: callers get MailDeliveryException.
+ * A forced password reset must fail before touching the target's sessions.
  */
 final class NullMailer implements MailerInterface
 {

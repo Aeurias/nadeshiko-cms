@@ -18,16 +18,9 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Public world map at /map.
- *
- * The page is a small shell: tabs, canvas stages and the instance
- * list. Marker data comes from the data() endpoint at
- * /map/data.json, which the client renderer fetches and refreshes
- * in place. Both read the online characters the same way (bots
- * hidden by OnlinePlayerList on the map surface while the Player
- * bots tab hides them there) and share the map visibility gate and
- * the no-store cache header. Lookups are fail-soft and the page
- * waits for the same online-players setting as / and /status.
+ * /map page and /map/data.json. Both share the visibility gate
+ * and the online-players setting. Fail-soft: a dead lookup
+ * renders an empty map, not a 500. Bots follow the map setting.
  */
 final class PlayerMapHandler
 {

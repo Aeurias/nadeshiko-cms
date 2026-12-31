@@ -13,11 +13,8 @@ namespace App\App\Http\Support;
 use App\Armory\ArmoryViewerConfig;
 
 /**
- * Read-only readiness summary for the operator-generated client data.
- *
- * The CMS does not bundle World of Warcraft art. The admin settings page
- * shows which generated pieces are already present on this deployment so
- * an administrator knows whether the one-command setup still needs to run.
+ * Read-only checklist for operator-generated client data.
+ * Shows what is missing and prints the setup command.
  */
 final readonly class AdminClientDataStatus
 {

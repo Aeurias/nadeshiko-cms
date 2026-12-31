@@ -13,13 +13,10 @@ namespace App\Settings;
 use DateTimeImmutable;
 
 /**
- * Persistence for the site_settings table in wow_cms.
- *
- * Implementations store and return the raw stored form only:
- * valueText is plain text for a plain setting, or the
- * SettingsEncryption ciphertext for a secret. Encryption and
- * decryption live in SiteSettingsService, never here, so a
- * repository can be read or replaced without the APP_KEY.
+ * site_settings storage, raw form only: plain text for plain
+ * settings, ciphertext for secrets. Encryption lives in
+ * SiteSettingsService, never here - a repository must be
+ * readable/replaceable without touching APP_KEY.
  */
 interface SiteSettingsRepositoryInterface
 {

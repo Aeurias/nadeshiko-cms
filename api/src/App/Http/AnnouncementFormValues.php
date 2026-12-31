@@ -14,13 +14,11 @@ use App\Announcements\AnnouncementRecord;
 use App\Announcements\AnnouncementType;
 
 /**
- * Parsed and validated admin announcement form fields.
- *
- * fromArray() returns null for the same inputs the handler used
- * to answer with 400 invalid_announcement: an unknown type, a
- * blank or oversized title, a blank or non-UTF-8 body, a
- * malformed id, or a new entry whose slug breaks SLUG_PATTERN.
- * On an update the slug field is ignored, exactly as before.
+ * Validated announcement form fields. null = the same inputs
+ * that used to 400 invalid_announcement: unknown type, blank or
+ * oversized title, blank/non-UTF-8 body, malformed id, new-entry
+ * slug breaking SLUG_PATTERN. Updates IGNORE slug - immutable
+ * means immutable, even when the form posts a different one.
  */
 final readonly class AnnouncementFormValues
 {

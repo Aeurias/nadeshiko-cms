@@ -16,28 +16,15 @@ use PDO;
 use UnexpectedValueException;
 
 /**
- * Online player count from the characters table on an
- * acore_characters connection.
+ * Online count = rows with online=1. Worldserver maintains the
+ * flag; we just count it. Table name is interpolated SQL (it
+ * cannot be bound), so it is identifier-validated first. Tests
+ * pass a test-schema table; production uses the default.
  *
- * The AzerothCore world server maintains the online flag on each
- * character row, so a count of rows with online = 1 is the player
- * count. The query has no values to bind, so it is prepared and
- * executed with no parameters. The table name is the only piece
- * interpolated into the SQL, and it is validated as a plain
- * identifier (optionally schema-qualified) before use, because an
- * identifier cannot be bound as a prepared-statement parameter.
- * Tests pass a test-schema table name; production uses the default.
- *
- * When a BotExclusionService is injected, the count is bot-aware:
- * online rows are fetched with their guid and account, both
- * exclusion sets are fetched once for that count as a snapshot,
- * and only rows whose account and guid are both outside the
- * excluded sets are counted. The row fetch is online-set-sized by
- * design (realm-scale), because the wow_cms exclusion lists live
- * on a different connection than acore_characters, so there are
- * no cross-database joins; filtering happens in PHP on the
- * characters connection alone. When no service is injected, the
- * legacy SELECT COUNT(*) path is used unchanged.
+ * With BotExclusionService injected this fetches every online
+ * row (guid+account) and filters in PHP - realm-scale on purpose,
+ * because exclusion lists live in wow_cms and cross-DB joins are
+ * banned here. No service injected = legacy COUNT(*) path.
  */
 final class PdoOnlineCountReader implements OnlineCountReaderInterface
 {

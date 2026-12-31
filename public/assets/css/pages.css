@@ -3,14 +3,9 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * Long-form pages: the house content column for the legal pages and the
- * connection guide, plus the house page-title scale.
- *
- * The column matches the house standard (max-w-5xl, px-6, py-12): a
- * 1024px cap so lines never run the full viewport, and a ~70ch measure
- * inside it so prose stays readable. Only tokens from tokens.css are
- * used, so a deployment overlay and the dark theme re-value the same
- * rules without a rewrite.
+ * Long-form pages: house column for legal/connect pages. 1024px
+ * cap, ~70ch measure. Full-viewport prose is unreadable.
+ * tokens.css only, so verlays and dark mode re-value without a rewrite.
  */
 
 .cms-page {

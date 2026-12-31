@@ -11,33 +11,12 @@ declare(strict_types=1);
 namespace App\Tool;
 
 /**
- * Player deleted-character restore tool.
- *
- * A soft-deleted character is absent from the characters
- * table, so ownership cannot be checked through
- * CharacterRepositoryInterface. Instead this tool first runs
- * `.character deleted list $name`, parses the reply lines and
- * only proceeds when a line carries the exact requested name
- * together with the acting account id. It then runs
- * `.character deleted restore #guid` with the guid from that
- * same line: a name needle upstream is a LIKE substring match
- * that would restore every matching deleted character,
- * including other accounts', while a guid needle selects
- * exactly one row. A missing name and someone else's deleted
- * character get the identical generic refusal, and no restore
- * command is built in either case.
- *
- * Live reply format is UNVERIFIED against a running
- * worldserver in this environment. The expected console line
- * is the pinned upstream acore_string 1026 form
- * 'GUID: {} Name: {} Level: {} Account: {} ({}) Date: {}'
- * with the argument order (lowGuid, name, level, accountName,
- * accountId, deleteDate) of HandleCharacterDeletedListHelper
- * at commit 092e9ba6ff8dc6d861dddd1f31baa9d404381a85; the
- * pipe-delimited chat form of the same helper is also
- * accepted. This also needs CharDelete.Method = 1 upstream,
- * or deleted characters are removed outright and never
- * appear in the list.
+ * Restore a deleted character. Ownership is checked from the
+ * deleted list output: exact name and account id on one line, or
+ * the same refusal as a missing character. Restore by guid only.
+ * A name match upstream is loose and can resurrect strangers.
+ * Reply format is not verified live. See the parser below for
+ * the expected shape. Needs CharDelete.Method = 1 upstream.
  */
 final class DeletedRestoreTool
 {

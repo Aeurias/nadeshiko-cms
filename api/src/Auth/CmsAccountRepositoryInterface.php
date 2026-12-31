@@ -13,13 +13,11 @@ namespace App\Auth;
 use DateTimeImmutable;
 
 /**
- * Persistence for cms_accounts in wow_cms.
- *
- * accountId is a plain copy of acore_auth.account.id; there is no
- * cross-database foreign key. Implementations must use prepared
- * statements only. Email arguments must already be normalised by
- * the caller (trimmed and lowercased); this layer stores what it
- * is given and never verifies an address on its own.
+ * cms_accounts in wow_cms. accountId is a plain copy of the game
+ * account id - no cross-DB FK exists, stop looking for one.
+ * Prepared statements only. Emails arrive normalised (trimmed,
+ * lowercased) or they do not arrive; this layer stores what it
+ * is given and verifies nothing itself.
  */
 interface CmsAccountRepositoryInterface
 {

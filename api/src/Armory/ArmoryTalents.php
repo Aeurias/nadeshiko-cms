@@ -246,11 +246,10 @@ final class ArmoryTalents
         $name = trim($name, " .");
         $name = preg_replace('/\.(tga|blp)$/', '', $name) ?? $name;
 
-        // Some DBC entries carry spaces ('achievement_leader_ thrall'),
-        // while the icon files are named with underscores. The same
-        // whitelist as scripts/convert-armory-icons.py keeps the URL and
-        // the generated file name in agreement (and the value safe in a
-        // CSS url()).
+        // DBC icon names carry spaces ('achievement_leader_ thrall');
+        // generated files use underscores. Same whitelist as
+        // convert-armory-icons.py or URL and filename disagree and
+        // every icon 404s. Also keeps the value safe in CSS url().
         $name = preg_replace('/_+/', '_', str_replace(' ', '_', $name)) ?? $name;
 
         return preg_replace('/[^a-z0-9_-]/', '', $name) ?? $name;

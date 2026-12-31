@@ -15,18 +15,12 @@ use DateTimeZone;
 use Throwable;
 
 /**
- * Operator bootstrap for the admin_accounts table.
- *
- * Promotion is a bootstrap-only path, never a request path: an
- * operator runs it from the CLI after an account already exists
- * and has a verified CMS email. The email check reads
- * cms_accounts.email_verified_at through
- * CmsAccountRepositoryInterface, so an unverified address, or no
- * CMS row at all, can never be promoted.
- *
- * Every failure throws AdminBootstrapException with a fixed
- * message. No username, email address or account id is ever
- * added to a message.
+ * CLI-only admin promotion. Never a request path: if a web route
+ * ever calls this, someone has made a catastrophic mistake.
+ * Requires an existing account with verified CMS email
+ * (cms_accounts.email_verified_at read here). No CMS row, no
+ * verified email, no promotion. Every failure throws the same
+ * fixed message with no username/email/id attached. Ever.
  */
 final class AdminBootstrapService
 {

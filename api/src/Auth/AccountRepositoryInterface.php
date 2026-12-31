@@ -11,14 +11,11 @@ declare(strict_types=1);
 namespace App\Auth;
 
 /**
- * Game account credential access against acore_auth.account.
- *
- * Implementations must
- * use prepared statements and bind salt and verifier as raw binary
- * (PDO::PARAM_LOB); hex or base64 text must never be bound into the
- * binary(32) columns. No plaintext password or password hash ever
- * reaches this interface: registration and password change hand over a
- * fresh salt plus verifier from Srp6Verifier instead.
+ * acore_auth.account access. Prepared statements only. Salt and
+ * verifier bind as RAW BINARY (PARAM_LOB) - hex/base64 text bound
+ * into binary(32) silently corrupts credentials. No plaintext
+ * password or hash ever reaches this interface; Srp6Verifier
+ * hands over fresh salt+verifier instead.
  */
 interface AccountRepositoryInterface
 {

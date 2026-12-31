@@ -13,14 +13,11 @@ namespace App\Announcements;
 use DateTimeImmutable;
 
 /**
- * Announcement persistence for the announcements table.
- *
- * slug is unique and immutable: create() sets it and update()
- * never changes it. Callers that need a slug_taken answer
- * check findBySlug() first; the unique key is the backstop.
- * publishedAt null means draft. Datetimes are stored as UTC
- * 'Y-m-d H:i:s' strings. Implementations must use prepared
- * statements only.
+ * Announcements table. Slug unique and IMMUTABLE - create() sets
+ * it, update() never touches it. slug_taken answers come from
+ * findBySlug() first; the unique key is just the backstop.
+ * publishedAt null = draft. UTC 'Y-m-d H:i:s' strings. Prepared
+ * statements only, no exceptions for being in a hurry.
  */
 interface AnnouncementRepositoryInterface
 {

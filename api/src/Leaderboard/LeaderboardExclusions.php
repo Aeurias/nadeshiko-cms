@@ -15,14 +15,12 @@ use Closure;
 use Throwable;
 
 /**
- * Account and character ids kept off every leaderboard.
- *
- * Bot lists stay fail-closed because they are the authoritative
- * operator decision on which accounts are bots. Staff exclusion is
- * advisory: the boards stay useful without it, so an unavailable
- * acore_auth must not fail the build. Every character on a staff
- * account is dropped, not just one character, because exclusion is
- * by account id, per the owner decision.
+ * Ids kept off every board. Bot lists FAIL CLOSED: they
+ * are the operator's call, and when they cannot load the build
+ * stops dead rather than publishing bots. Staff exclusion is
+ * advisory by contrast - boards work without it, so a dead
+ * acore_auth warns and continues. Staff drops are account-wide,
+ * every character, owner decision. Not per-character cherry-picks.
  */
 final readonly class LeaderboardExclusions
 {

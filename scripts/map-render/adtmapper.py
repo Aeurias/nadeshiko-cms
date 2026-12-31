@@ -1,7 +1,14 @@
 # Copyright (c) 2026 Nadeshiko
 # Licensed under the EUPL.
 # SPDX-License-Identifier: EUPL-1.2
-"""World of Warcraft 3.3.5a ADT/terrain decoder used by the map renderer."""
+"""WoW 3.3.5a ADT/terrain decoder for the map renderer.
+
+Traps already paid for: client paths are mixed-case, so every
+lookup goes through the lowercased INDEX/DIR_INDEX below - open a
+raw path on Linux and it just fails. Old tiles carry water in
+MCLQ, new ones in MH2O; both parsers exist because neither covers
+every tile. Do not unify them on a hunch.
+"""
 
 import os
 import struct

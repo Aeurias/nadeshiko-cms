@@ -3,13 +3,13 @@
  * Licensed under the EUPL.
  * SPDX-License-Identifier: EUPL-1.2
  *
- * World map renderer: one WebGL2 canvas per layer draws the tile
- * pyramid (Azeroth) or single sheet (Outland, Northrend) and every
- * marker as an instanced quad, so pan and zoom stay on the display
- * refresh rate with thousands of players online. Marker data comes
- * from /map/data.json and refreshes in place every minute on /map.
- * Clustering is recomputed per zoom bucket from the player rows; the
- * only DOM tooltip is built lazily for the hovered or latched node.
+ * WebGL2 world map: one canvas per layer draws the WebP tile
+ * pyramid (all three continents now - the old single-sheet
+ * Outland/Northrend is gone) and every marker as an instanced
+ * quad, so pan/zoom hold refresh rate with thousands online.
+ * Data from /map/data.json, refreshed in place every minute.
+ * Clusters recompute per zoom bucket; the only DOM is the open
+ * tooltip. Zero marker divs. That was the whole point.
  */
 import { chooseEvictionKey } from './tile-cache.js';
 

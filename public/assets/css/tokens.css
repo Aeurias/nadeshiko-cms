@@ -42,9 +42,9 @@
     --nd-live: #ff4a56;
 
     /*
-     * Status tones: one anchor per state, shared by badges, pills,
-     * banners, meters and toasts. Fills go wash in light and deep in
-     * dark with matching text.
+     * Status tones: one anchor colour per state, shared by badges,
+     * pills, banners, meters and toasts. Wash in light, deep in
+     * dark, matching text. Do not invent new reds in components.
      */
     --nd-ok: #16a34a;
     --nd-ok-fill: #f0fdf4;

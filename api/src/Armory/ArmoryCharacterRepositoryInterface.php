@@ -11,7 +11,10 @@ declare(strict_types=1);
 namespace App\Armory;
 
 /**
- * Read-side character data for the armory pages.
+ * Read-side armory character data. Read-only, no joins across
+ * databases pretending to be one query. Stats come from
+ * character_stats as last saved - empty table means empty panel,
+ * not a licence to invent numbers.
  */
 interface ArmoryCharacterRepositoryInterface
 {

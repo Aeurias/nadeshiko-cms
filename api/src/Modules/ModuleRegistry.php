@@ -14,17 +14,10 @@ use Closure;
 use Throwable;
 
 /**
- * The hook table modules attach to.
- *
- * Two kinds of event, the familiar pair from most extension systems:
- * - filters transform a value: each listener receives the current
- *   value plus the payload and returns the new value.
- * - actions observe an event: listeners receive the payload and
- *   their return value is ignored.
- *
- * A failing listener is isolated: the exception is swallowed, the
- * previous value is kept and the rest of the listeners still run, so
- * a broken module can never take down a page.
+ * Module hook table. Filters transform (value in, new value out);
+ * actions observe (payload in, return ignored). A throwing
+ * listener is isolated: swallow, keep previous value, run the
+ * rest. One broken module must never take a page down with it.
  */
 final class ModuleRegistry
 {

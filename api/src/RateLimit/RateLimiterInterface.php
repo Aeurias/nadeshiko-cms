@@ -13,19 +13,10 @@ namespace App\RateLimit;
 use DateTimeImmutable;
 
 /**
- * Progressive-delay rate limiting over per-IP and per-account buckets.
- *
- * Handler contract: call check() before an attempt and honour a
- * blocked decision (delay or a response carrying the retry delay),
- * call recordFailure() after a rejected attempt, and call
- * recordSuccess() after an accepted attempt to reset that bucket.
- * The identifier is an IP address for the *_ip scopes and the
- * account identifier (username or email, normalised by the caller)
- * for the *_account scopes. Implementations store only a SHA-256
- * hash of the identifier, never the plain form. A hash is not
- * anonymisation: IP addresses and usernames are guessable, so a
- * leaked bucket table can be reversed by enumeration and hashed
- * identifiers must still be treated as personal data.
+ * check() first, then recordFailure() or recordSuccess(). Only a
+ * SHA-256 of the identifier is stored, which is still personal
+ * data. Erasure deletes account-linked buckets; IP-only buckets
+ * expire normally.
  */
 interface RateLimiterInterface
 {

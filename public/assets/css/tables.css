@@ -6,10 +6,10 @@
  * Data tables and the chrome around them: sessions, characters,
  * security activity, passkeys, armory, boards and the admin audit log.
  *
- * One component family. Every table keeps its page hook
- * (cms-sessions-table and so on) and sits in a .cms-table-wrap, so a
- * narrow screen scrolls the table instead of the page. All hooks
- * resolve to the same chrome here.
+ * One family, many page hooks (cms-sessions-table etc.), all
+ * resolving to the same chrome. The .cms-table-wrap matters:
+ * narrow screens scroll the TABLE, not the page. Remove it and
+ * mobile breaks sideways. Again.
  *
  * Numeric alignment rule: counts and other quantities carry
  * .cms-table__number on the cell. The cell is right-aligned with
@@ -184,9 +184,9 @@
 }
 
 /*
- * Profile and armory pages reuse the auth card, but their tables need
- * more than the 512px auth width. Doubled selectors win over auth.css
- * whatever order the stylesheets load in.
+ * Doubled selectors on purpose: they beat auth.css whatever order
+ * the sheets load in. Specificity war, intentional. Remove them
+ * and table width depends on load order. Nobody wants that.
  */
 .cms-auth-page.cms-profile-page,
 .cms-auth-page.cms-armory-page {

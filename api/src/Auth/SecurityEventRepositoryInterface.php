@@ -13,36 +13,21 @@ namespace App\Auth;
 use DateTimeImmutable;
 
 /**
- * Per-account security event persistence (login history).
+ * Login-history rows: one per sign-in success/failure plus the
+ * other SecurityEventType events. Owner reads their own via
+ * listForAccount(). Prepared statements only, named fields only:
+ * NEVER passwords, tokens, salts, verifiers or raw emails. This
+ * table gets subpoena-flavoured attention; keep it boring.
  *
- * One row per sign-in success or failure, plus the other
- * account security events in SecurityEventType. The account
- * owner sees their own events through listForAccount(); the
- * rows are also the evidence base for future
- * unrecognised-sign-in alerts.
- *
- * Implementations must use prepared statements and store only
- * the fields named here: never passwords, tokens, salts,
- * verifiers or raw email addresses.
- *
- * There is deliberately no GeoIP in this layer (owner decision): a coarse location label may be derived
- * later from an operator-enabled local GeoIP database, off by
- * default, with no IP addresses sent to third parties. No geo
- * data is stored here.
+ * No GeoIP here, owner decision. A local DB may derive a coarse
+ * label later, off by default, no IPs to third parties. None stored.
  */
 interface SecurityEventRepositoryInterface
 {
     /**
-     * Record one security event and return its new row id.
-     *
-     * The timestamp is taken inside the implementation from its
-     * own UTC clock; callers pass event context only. For a
-     * failure against an unknown username, pass a null account
-     * id and the canonical lookup snapshot as the username. The
-     * sign-in method is free-form ('password', 'passkey',
-     * 'oauth:google', ...). Nullable strings are trimmed,
-     * empty becomes null, and values are capped at their column
-     * lengths in code points.
+     * Record one event, return its id. Timestamp is taken inside.
+     * Unknown username: null account id plus the lookup name.
+     * Strings are trimmed and capped by the implementation.
      */
     public function record(
         ?int $accountId,
@@ -54,14 +39,8 @@ interface SecurityEventRepositoryInterface
     ): int;
 
     /**
-     * List one account's events, newest first, for the owner
-     * login-history view. Events recorded against an unknown
-     * username (null account id) never appear here.
-     *
-     * The limit must be between 1 and 200 inclusive and the
-     * offset must be zero or greater; anything else raises
-     * InvalidArgumentException, matching the session listing
-     * guard in PdoSessionRepository.
+     * One account's events, newest first. Null-account events
+     * never appear here. Limit 1 to 200, offset zero or more.
      *
      * @return list<SecurityEventRecord>
      */

@@ -17,17 +17,14 @@ use InvalidArgumentException;
 use JsonException;
 
 /**
- * DEVELOPMENT ONLY — never use this mailer in production.
+ * DEVELOPMENT ONLY - never use this mailer in production.
  *
- * Writes each email as one structured JSON line to a local log
- * file, including the full text and HTML bodies. Those bodies
- * carry live password-reset and email-verification tokens, so
- * this log is a secret-bearing file: never log mail in
- * production, never ship this mailer there, and treat any log it
- * wrote locally as sensitive. Production uses NullMailer until
- * a real SMTP transport lands. Construction refuses to run when
- * APP_ENV is 'production', unless the caller passes
- * $allowForAnyEnvironment explicitly to override the guard.
+ * This bastard writes full mail bodies - live reset and
+ * verification tokens included - to a local JSON log. Dead
+ * secret-bearing, that file is. Treat it so. Construction refuses
+ * APP_ENV=production unless someone explicitly overrides the
+ * guard, and overriding it in production wiring should get the
+ * diff rejected on sight. Production gets SMTP, or NullMailer failing loudly.
  */
 final class LogMailer implements MailerInterface
 {

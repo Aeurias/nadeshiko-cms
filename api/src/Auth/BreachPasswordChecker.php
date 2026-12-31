@@ -17,22 +17,15 @@ use InvalidArgumentException;
 use Throwable;
 
 /**
- * Breached-password screening with the Have I Been Pwned (HIBP)
- * k-anonymity range API.
+ * HIBP k-anonymity screening. Only 5 hex chars of the SHA-1 ever
+ * leave this process; password and full hash stay home. Suffix
+ * present with count >0 = breached.
  *
- * Only the first 5 characters of the uppercase SHA-1 hash are sent
- * to the range endpoint. The full hash and the password itself
- * never leave this process. The range response
- * lists `SUFFIX:COUNT` pairs, and the password is breached when
- * the suffix matching this password has a count above zero.
- *
- * Screening fails open: a transport failure, an empty body, a
- * malformed body, or a thrown transport error all report the
- * password as not breached. The length and shape rules in
- * PasswordPolicy still apply, so a screening outage never blocks
- * registration on its own. Successful fetches are cached per
- * prefix in memory until the TTL expires; failed fetches are not
- * cached, so the next check retries the range endpoint.
+ * FAILS OPEN on transport error, empty/malformed body, anything.
+ * PasswordPolicy shape rules still apply, and an HIBP outage must
+ * not block registration - deliberate trade, documented in
+ * PasswordPolicy too. Successes cached per prefix; failures not
+ * cached, so the next check retries instead of caching a shrug.
  */
 final class BreachPasswordChecker
 {

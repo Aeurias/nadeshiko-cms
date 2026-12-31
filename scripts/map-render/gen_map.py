@@ -200,7 +200,8 @@ def halo_worker(task):
         foam=np.minimum(1.0,(crest*0.9+wash*0.5)*(surf**1.25)*FOAM_STRENGTH)[...,None]
         col=col*(1.0-foam)+np.array([225.0,240.0,246.0],dtype=np.float32)*foam
     col=np.clip(col+0.5,0,255).astype(np.uint8)
-    # load terrain tile and apply where land mask false; mask stored separately
+    # Terrain where the land mask says land; halo/water fills the
+    # rest only. Paint over land and the coastline bleeds inland.
     rgb=np.fromfile(outpath+".terrain",dtype=np.uint8).reshape(TILE,TILE,3)
     land=np.fromfile(outpath+".land",dtype=np.uint8).reshape(TILE,TILE)[:h,:w]
     dst=rgb[:h,:w]

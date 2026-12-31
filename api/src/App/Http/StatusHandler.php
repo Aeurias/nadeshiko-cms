@@ -20,13 +20,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
 
 /**
- * Public realm status JSON at /status.
- *
- * Always answers 200 with the four-key service payload. A missing
- * service, or any failure from the service or the cache, answers
- * the degraded payload instead: both sides down, no count, and the
- * current UTC time. Hosts, ports and failure detail never reach
- * the response body.
+ * /status JSON. Always 200. Any failure gives the degraded
+ * payload. Hosts, ports and errors never reach the body.
  */
 final class StatusHandler
 {

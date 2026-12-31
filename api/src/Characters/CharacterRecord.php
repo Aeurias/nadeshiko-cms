@@ -14,21 +14,9 @@ use InvalidArgumentException;
 use UnexpectedValueException;
 
 /**
- * One character row, as read from acore_characters.characters.
- *
- * Column mapping verified against acore_characters_test with
- * information_schema (MariaDB 11.4): guid is the
- * primary key, account holds the owning game account id, and race,
- * class, gender, level and online are unsigned tinyint columns.
- * totaltime is an unsigned int holding played seconds, exposed
- * here as totalTimeSeconds.
- *
- * There is no guildid column on characters. Guild membership lives
- * in guild_member, so guildId comes from a join against that table
- * and is null when the character belongs to no guild. guildRank is
- * the guild_member.rank value from that same join (0 is the guild
- * leader rank in AzerothCore); it is null when the query selects
- * no rank or the character belongs to no guild.
+ * One characters row. No guildid column exists: guildId and
+ * guildRank (0 = leader) come from the guild_member join and
+ * are null when guildless. Mapping checked against the test DB.
  */
 final readonly class CharacterRecord
 {
@@ -109,15 +97,9 @@ final readonly class CharacterRecord
     /**
      * Hydrate one record from an associative PDO row.
      *
-     * The repository aliases every selected column to the keys used
-     * here: guid, account_id, name, level, class_id, race_id,
-     * gender, guild_id, online, total_time_seconds and the
-     * optional guild_rank. Integer values may arrive as int or as
-     * a numeric string, depending on the PDO driver settings. A
-     * missing guild_id key is treated as no guild membership,
-     * matching the left join in the repository, a missing
-     * guild_rank key is treated as no rank read, and a missing
-     * at_login key is treated as no pending login flags.
+     * Rows use aliased keys (see constructor call below). Ints may
+     * arrive as strings. Missing guild_id means guildless, missing
+     * guild_rank means no rank read, missing at_login means none.
      *
      * @param array<string, mixed> $row
      */

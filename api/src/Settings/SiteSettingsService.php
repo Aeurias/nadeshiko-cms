@@ -15,30 +15,11 @@ use DateTimeZone;
 use InvalidArgumentException;
 
 /**
- * Reads and writes site settings, encrypting secrets.
- *
- * Plain settings are stored as-is and read back as-is.
- * Secret settings are encrypted with SettingsEncryption
- * before storage, so the raw stored value never holds the
- * plain secret. getSecret() decrypts values that carry the
- * 'enc:v1:' prefix.
- *
- * A secret row without the 'enc:v1:' prefix fails closed:
- * getSecret() throws SettingsDecryptionException instead of
- * returning the stored value, so a plaintext row planted
- * with database write access is never used as a credential.
- *
- * Key rotation caveat: the encryption key is derived from
- * the configured APP_KEY (supplied by the key provider in
- * the index wiring). Rotating APP_KEY makes every stored
- * secret unreadable — decryption fails, and each secret
- * must be re-entered after the rotation. Plain settings
- * are unaffected.
- *
- * Every key must match /^[a-z][a-z0-9_.-]{1,63}$/, the same
- * rule SiteSettingRecord validates; an invalid key throws
- * InvalidArgumentException('Invalid setting key.') before
- * the repository is touched.
+ * Plain settings are stored as-is. Secrets are encrypted first.
+ * A secret row without the enc:v1: prefix fails closed, so a
+ * planted plaintext value is never used as a credential.
+ * Rotating APP_KEY makes every stored secret unreadable. Each
+ * one must be typed in again. Key format: SiteSettingRecord.
  */
 final class SiteSettingsService
 {

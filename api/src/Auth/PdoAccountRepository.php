@@ -16,12 +16,11 @@ use PDO;
 use RuntimeException;
 
 /**
- * PDO access to acore_auth.account.
- *
- * Prepared statements only, one query per method. Salt and verifier
- * are raw 32-byte binary strings and are bound with PDO::PARAM_STR,
- * never as hex or base64 text; the integration test proves the
- * round-trip is byte-exact, including NUL and 0xff bytes.
+ * PDO acore_auth.account. One query per method. Salt/verifier
+ * are raw 32-byte binary bound as PARAM_STR - never hex/base64
+ * text. Integration test proves the round-trip byte-exact,
+ * NUL bytes and 0xff included. If someone "simplifies" this to
+ * text binding, logins break silently. Do not.
  */
 final class PdoAccountRepository implements AccountRepositoryInterface
 {
@@ -153,17 +152,12 @@ final class PdoAccountRepository implements AccountRepositoryInterface
     /**
      * Create one game account and return its new id.
      *
-     * DESCRIBE of the local acore_auth_test.account table (1698 rows,
-     * MariaDB 11.4) showed only id (auto-increment), salt and verifier
-     * as NOT NULL without a default. Every other NOT NULL column has
-     * a safe default: email, reg_mail, mutereason, muteby and os
-     * default to '', last_ip and last_attempt_ip default to
-     * '127.0.0.1', lock_country to '00', expansion to 2, and the
-     * counters (failed_logins, locked, online, Flags, mutetime,
-     * locale, recruiter, totaltime) to 0, with joindate handled by
-     * current_timestamp(). This schema has no rc or ts column, so
-     * nothing needs supplying for them. Only username, salt and
-     * verifier are therefore inserted; the defaults shape the rest.
+     * Only username/salt/verifier are inserted because they are
+     * the only NOT NULL columns without defaults (verified by
+     * DESCRIBE on acore_auth_test, MariaDB 11.4). Everything else
+     * defaults: emails '', IPs '127.0.0.1', expansion 2, counters
+     * 0, joindate now(). No rc/ts columns exist. If upstream
+     * adds a NOT NULL column, this insert breaks loudly - good.
      */
     public function createAccount(string $username, string $salt, string $verifier): int
     {

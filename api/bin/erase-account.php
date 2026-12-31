@@ -37,12 +37,10 @@ use App\Tool\ToolAuditRepositoryInterface;
 require __DIR__ . '/../vendor/autoload.php';
 
 /**
- * Delete every passkey for one account, one capped listing at a time.
- *
- * listForAccount() returns at most 50 rows, so deleting only that
- * batch leaves the rest behind. Each pass deletes what the listing
- * returned and stops when the listing is empty. A pass that deletes
- * nothing would loop forever, so it fails instead.
+ * Delete every passkey, 50 at a time. listForAccount caps at 50,
+ * so one delete pass leaves the rest behind like a tease. Loop
+ * until empty; a pass that deletes nothing throws instead of
+ * spinning forever. Erasure code that hangs is worse than none.
  */
 function eraseAllPasskeys(PasskeyCredentialRepositoryInterface $passkeys, int $accountId): int
 {

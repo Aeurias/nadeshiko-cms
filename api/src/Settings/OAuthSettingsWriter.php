@@ -11,12 +11,10 @@ declare(strict_types=1);
 namespace App\Settings;
 
 /**
- * OAuth settings writes for the admin settings form.
- *
- * Split out of SettingsFormWriter to keep that class small. Every
- * provider follows the same shape: an enabled toggle, a client id
- * and a write-only client secret. Steam and Authentik have their
- * own fields.
+ * OAuth writes, split out of SettingsFormWriter before that class
+ * became a landfill. Every provider: toggle + client id + write-
+ * only secret. Steam and Authentik carry their own odd fields.
+ * Secret fields follow the house rule: empty keeps, filled wins.
  */
 final readonly class OAuthSettingsWriter
 {
