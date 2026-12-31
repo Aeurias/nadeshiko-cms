@@ -92,7 +92,7 @@ final readonly class AdminClientDataStatus
         );
         $dbcExpected = count(self::DBC_FILES);
         $classExpected = count(self::CLASS_ICON_IDS);
-        $raceExpected = $classExpected * 2;
+        $raceExpected = count(self::RACE_ICON_IDS) * 2;
 
         $items = [
             $this->item('dbc', 'DBC exports', $dbcCount === $dbcExpected ? 'ready' : 'missing', $dbcCount . ' of ' . $dbcExpected . ' CSV tables'),

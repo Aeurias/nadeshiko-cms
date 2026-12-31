@@ -855,6 +855,11 @@ import { chooseEvictionKey } from './tile-cache.js';
         var width = entry.source.width || entry.source.naturalWidth || TILE;
         var height = entry.source.height || entry.source.naturalHeight || TILE;
         var bytes = width * height * 4;
+        var existing = this.textures.get(entry.key);
+        if (existing) {
+            this.gl.deleteTexture(existing.tex);
+            this.textureBytes = Math.max(0, this.textureBytes - (existing.bytes || 0));
+        }
         this.textures.set(entry.key, {
             tex: bindBitmapTexture(this.gl, entry.source),
             used: performance.now(),
@@ -1664,7 +1669,19 @@ import { chooseEvictionKey } from './tile-cache.js';
             this.setShownForTip(tip, node);
         }
         tip.classList.add('is-visible');
+        this.syncCanvasDescription();
         this.positionTooltip(node, tip);
+    };
+
+    LayerState.prototype.syncCanvasDescription = function () {
+        var active = this.tipEl && this.tipEl.classList.contains('is-visible')
+            ? this.tipEl
+            : (this.latchedTipEl && this.latchedTipEl.classList.contains('is-visible') ? this.latchedTipEl : null);
+        if (active) {
+            this.canvas.setAttribute('aria-describedby', active.id);
+        } else {
+            this.canvas.removeAttribute('aria-describedby');
+        }
     };
 
     LayerState.prototype.dimLatchedTipFor = function (node) {
@@ -1700,6 +1717,7 @@ import { chooseEvictionKey } from './tile-cache.js';
             this.tipEl.classList.remove('is-visible');
         }
         this.tipShownFor = null;
+        this.syncCanvasDescription();
     };
 
     LayerState.prototype.hideLatchedTip = function () {
@@ -1708,6 +1726,7 @@ import { chooseEvictionKey } from './tile-cache.js';
             this.latchedTipEl.classList.remove('is-dimmed');
         }
         this.latchedShownFor = null;
+        this.syncCanvasDescription();
     };
 
     LayerState.prototype.hideTooltip = function () {
@@ -3054,17 +3073,19 @@ import { chooseEvictionKey } from './tile-cache.js';
                 headers: { Accept: 'application/json' }
             }).then(function (response) {
                 if (response.ok) {
-                    return response.json();
+                    return response.json().then(function (data) {
+                        if (data) {
+                            applyMapData(root, byIndex, data);
+                        }
+                        return true;
+                    });
                 }
                 if (response.status === 401 || response.status === 403) {
                     clearMapData(root, byIndex);
+                    return false;
                 }
-                return null;
-            }).then(function (data) {
-                if (data) {
-                    applyMapData(root, byIndex, data);
-                }
-            }).catch(function () {});
+                return true;
+            }).catch(function () { return true; });
         };
     }
 
@@ -3087,7 +3108,12 @@ import { chooseEvictionKey } from './tile-cache.js';
                     schedule();
                     return;
                 }
-                fetchData().then(schedule, schedule);
+                fetchData().then(function (shouldContinue) {
+                    if (shouldContinue === false) {
+                        return;
+                    }
+                    schedule();
+                }, schedule);
             }, interval);
         };
         schedule();

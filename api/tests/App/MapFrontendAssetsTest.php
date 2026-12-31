@@ -110,6 +110,7 @@ final class MapFrontendAssetsTest extends TestCase
         self::assertStringContainsString('captureListFocus', $bundle);
         self::assertStringContainsString('aria-setsize', $bundle);
         self::assertStringContainsString('aria-posinset', $bundle);
+        self::assertStringContainsString('aria-describedby', $bundle);
         self::assertStringContainsString('pruneInFlight', $bundle);
         self::assertStringContainsString('scheduleTileRetry', $bundle);
         self::assertMatchesRegularExpression('/\.button!==0&&\w+\.button!==2&&\w+\.pointerType/', $bundle);
