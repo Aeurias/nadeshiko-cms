@@ -50,7 +50,6 @@ Use the admin search first, then act on the returned account ID.
 - **Unban:** `POST /admin/bans/unban`.
 - **Force password reset:** `POST /admin/users/force-reset` mails a reset token to the stored address.
 - **Terminate sessions:** `POST /admin/users/terminate-sessions` ends live sessions and clears rate-limit buckets.
-- **Character transfer:** `POST /admin/character-transfer` uses the pdump load tool. It needs target confirmation and an offline target character. Test it on a throwaway character first.
 
 ## Announcements
 

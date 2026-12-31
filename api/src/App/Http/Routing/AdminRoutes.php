@@ -46,7 +46,6 @@ final class AdminRoutes
             $app->post('/admin/bans/unban', $adminOps->unban(...));
             $app->post('/admin/users/force-reset', $adminOps->forcePasswordReset(...));
             $app->post('/admin/users/terminate-sessions', $adminOps->terminateSessions(...));
-            $app->post('/admin/character-transfer', $adminOps->pdumpTransfer(...));
             $app->post('/admin/users/search', $adminOps->searchPlayers(...));
         }
     }

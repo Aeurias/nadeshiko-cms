@@ -15,24 +15,22 @@ use App\Auth\AdminAccountRepositoryInterface;
 use App\Auth\TokenRepositoryInterface;
 use App\Auth\TokenService;
 use App\Auth\WebsiteBanRepositoryInterface;
-use App\Characters\CharacterRepositoryInterface;
 use App\Mail\EmailTokenLinkFactory;
 use App\Mail\MailerInterface;
 use App\RateLimit\RateLimiterInterface;
 use App\Session\SessionRepositoryInterface;
 use App\Session\SessionService;
-use App\Tool\CharacterDumpTool;
 use Closure;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Admin-only operations: website bans, forced password resets,
- * session termination and character pdump transfers.
+ * Admin-only operations: website bans, forced password resets and
+ * session termination.
  *
  * Facade over the single-purpose collaborators beside it:
- * AdminOpsRequestGate, AdminOpsBanActions, AdminOpsPasswordReset,
- * AdminOpsSessionTermination and AdminOpsPdumpTransfer. Every
+ * AdminOpsRequestGate, AdminOpsBanActions, AdminOpsPasswordReset and
+ * AdminOpsSessionTermination. Every
  * public signature here is unchanged, so callers and routes call
  * this class exactly as before.
  */
@@ -47,8 +45,6 @@ final class AdminOpsHandler
     private readonly AdminOpsPasswordReset $passwordReset;
 
     private readonly AdminOpsSessionTermination $sessionTermination;
-
-    private readonly AdminOpsPdumpTransfer $pdumpTransfer;
 
     /**
      * @param null|Closure(string): ?string $storedEmailLookup
@@ -66,8 +62,6 @@ final class AdminOpsHandler
         MailerInterface $mailer,
         EmailTokenLinkFactory $emailLinks,
         ?RateLimiterInterface $rateLimiter = null,
-        ?CharacterRepositoryInterface $characters = null,
-        ?CharacterDumpTool $characterDump = null,
         ?Closure $storedEmailLookup = null,
     ) {
         $this->gate = new AdminOpsRequestGate($resolver, $admins, $http);
@@ -89,7 +83,6 @@ final class AdminOpsHandler
             $rateLimiter,
             $accounts,
         );
-        $this->pdumpTransfer = new AdminOpsPdumpTransfer($this->gate, $characters, $characterDump);
     }
 
     public function ban(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
@@ -132,8 +125,4 @@ final class AdminOpsHandler
         return $this->sessionTermination->terminateSessions($request, $response);
     }
 
-    public function pdumpTransfer(ServerRequestInterface $request, ResponseInterface $response): ResponseInterface
-    {
-        return $this->pdumpTransfer->transfer($request, $response);
-    }
 }

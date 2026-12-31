@@ -19,13 +19,11 @@ use App\Auth\AdminAccountRepositoryInterface;
 use App\Auth\TokenRepositoryInterface;
 use App\Auth\TokenService;
 use App\Auth\WebsiteBanRepositoryInterface;
-use App\Characters\CharacterRepositoryInterface;
 use App\Mail\EmailTokenLinkFactory;
 use App\Mail\MailerInterface;
 use App\RateLimit\RateLimiterInterface;
 use App\Session\SessionRepositoryInterface;
 use App\Session\SessionService;
-use App\Tool\CharacterDumpTool;
 use Closure;
 
 final readonly class AdminOpsHandlerWiring
@@ -46,8 +44,6 @@ final readonly class AdminOpsHandlerWiring
         private MailerInterface $mailer,
         private EmailTokenLinkFactory $emailLinks,
         private ?RateLimiterInterface $rateLimiter,
-        private ?CharacterRepositoryInterface $characters,
-        private ?CharacterDumpTool $characterDump,
         private ?Closure $storedEmailLookup,
     ) {
     }
@@ -67,8 +63,6 @@ final readonly class AdminOpsHandlerWiring
             $this->mailer,
             $this->emailLinks,
             $this->rateLimiter,
-            $this->characters,
-            $this->characterDump,
             $this->storedEmailLookup,
         );
     }

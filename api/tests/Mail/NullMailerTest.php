@@ -11,13 +11,14 @@ declare(strict_types=1);
 namespace App\Tests\Mail;
 
 use App\Mail\MailerInterface;
+use App\Mail\MailDeliveryException;
 use App\Mail\NullMailer;
 use App\Mail\OutgoingEmail;
 use PHPUnit\Framework\TestCase;
 
 final class NullMailerTest extends TestCase
 {
-    public function testSendDiscardsSilently(): void
+    public function testSendReportsUnconfiguredTransport(): void
     {
         $mailer = new NullMailer();
         $email = new OutgoingEmail(
@@ -26,18 +27,30 @@ final class NullMailerTest extends TestCase
             'Verify: https://example.com/auth/verify-email?token=abc',
         );
 
-        $mailer->send($email);
-
-        $this->addToAssertionCount(1);
+        try {
+            $mailer->send($email);
+            self::fail('Expected MailDeliveryException.');
+        } catch (MailDeliveryException $exception) {
+            self::assertSame('Mail transport is not configured.', $exception->getMessage());
+        }
     }
 
     public function testSendAcceptsRepeatedMessages(): void
     {
         $mailer = new NullMailer();
 
-        $mailer->send(new OutgoingEmail('one@example.com', 'One', 'First body'));
-        $mailer->send(new OutgoingEmail('two@example.com', 'Two', 'Second body'));
+        $failed = 0;
+        foreach ([
+            new OutgoingEmail('one@example.com', 'One', 'First body'),
+            new OutgoingEmail('two@example.com', 'Two', 'Second body'),
+        ] as $email) {
+            try {
+                $mailer->send($email);
+            } catch (MailDeliveryException) {
+                $failed++;
+            }
+        }
 
-        $this->addToAssertionCount(1);
+        self::assertSame(2, $failed);
     }
 }
