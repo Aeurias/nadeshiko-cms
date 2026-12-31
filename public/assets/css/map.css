@@ -128,8 +128,10 @@
     color: var(--nd-ink);
 }
 
-.cms-map__radio:focus-visible ~ .cms-map__tabs label[for='map-layer-0'] {
-    outline: 2px solid var(--nd-pink, #fbdfe1);
+#map-layer-0:focus-visible ~ .cms-map__tabs label[for='map-layer-0'],
+#map-layer-1:focus-visible ~ .cms-map__tabs label[for='map-layer-1'],
+#map-layer-2:focus-visible ~ .cms-map__tabs label[for='map-layer-2'] {
+    outline: 2px solid var(--text);
     outline-offset: 2px;
 }
 
@@ -172,7 +174,7 @@
 }
 
 .cms-map__canvas:focus-visible {
-    outline: 2px solid var(--nd-pink, #fbdfe1);
+    outline: 2px solid var(--text);
     outline-offset: -2px;
 }
 
@@ -244,7 +246,7 @@
 }
 
 .cms-map__zoom-btn:focus-visible {
-    outline: 2px solid var(--nd-pink, #fbdfe1);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
 }
 
@@ -552,7 +554,7 @@
 }
 
 .cms-map__tip-player:focus-visible {
-    outline: 2px solid var(--nd-pink, #fbdfe1);
+    outline: 2px solid var(--text);
     outline-offset: 1px;
 }
 

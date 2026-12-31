@@ -53,7 +53,7 @@
             prefetched.set(url, promise);
             // Warm the page's scripts, styles and icons too, so the swap
             // does not have to fetch them.
-            promise.then(() => window.__armoryWarm?.(url)).catch(() => {});
+            promise.then((html) => window.__armoryWarmHtml?.(html)).catch(() => {});
         }
         return prefetched.get(url);
     };
@@ -67,7 +67,11 @@
     };
 
     const initPageScripts = (scriptSrcs) => {
-        const known = new Set(scriptSrcs.map((src) => src.split('?')[0]));
+        const known = new Set([...document.querySelectorAll('script[src]')].map((script) => {
+            const src = script.getAttribute('src') || '';
+            return src.split('?')[0];
+        }));
+        scriptSrcs.forEach((src) => known.add(src.split('?')[0]));
         for (const src of scriptSrcs) {
             loadScript(src);
         }
@@ -195,15 +199,4 @@
         void navigate(window.location.href, false);
     });
 
-    const idle = window.requestIdleCallback ?? ((callback) => window.setTimeout(callback, 1500));
-    idle(() => {
-        if (navigator.connection?.saveData) {
-            return;
-        }
-        document.querySelectorAll('a.cms-armory__tab').forEach((link) => {
-            if (link.href !== window.location.href) {
-                preload(link.href).catch(() => {});
-            }
-        });
-    }, { timeout: 3000 });
 })();

@@ -67,11 +67,15 @@
     if (window.__armoryTooltipResize) {
         window.removeEventListener('resize', window.__armoryTooltipResize);
     }
+    if (window.__armoryTooltipScroll) {
+        window.removeEventListener('scroll', window.__armoryTooltipScroll);
+    }
     window.__armoryTooltipResize = () => {
         if (active !== null) {
             place(active);
         }
     };
+    window.__armoryTooltipScroll = window.__armoryTooltipResize;
     window.addEventListener('resize', window.__armoryTooltipResize);
-    window.addEventListener('scroll', window.__armoryTooltipResize, { passive: true });
+    window.addEventListener('scroll', window.__armoryTooltipScroll, { passive: true });
 })();

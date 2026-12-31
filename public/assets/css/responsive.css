@@ -10,6 +10,11 @@
  */
 
 @media (max-width: 1024px) {
+    .cms-command-copy {
+        width: 44px;
+        height: 44px;
+    }
+
     .ui-button,
     .cms-auth-submit,
     .cms-admin-save__button,

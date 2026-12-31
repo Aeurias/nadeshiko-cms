@@ -726,7 +726,7 @@
 }
 
 .cms-auth-checkbox__input:focus-visible + label::before {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
 }
 
@@ -780,12 +780,12 @@
     border-color: rgb(255 255 255 / 0.2);
 }
 
-[data-theme="dark"] .cms-auth-page--panel .cms-auth-checkbox__input:checked + label::before {
+[data-theme="dark"] .cms-auth-checkbox__input:checked + label::before {
     background: var(--nd-pink);
     border-color: var(--nd-pink);
 }
 
-[data-theme="dark"] .cms-auth-page--panel .cms-auth-checkbox label::after {
+[data-theme="dark"] .cms-auth-checkbox label::after {
     border-color: var(--nd-ink);
 }
 

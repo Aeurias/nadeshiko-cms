@@ -98,9 +98,18 @@
     };
 
     const warmDocument = (doc) => {
-        doc.querySelectorAll('script[src]').forEach((script) => prefetch(script.getAttribute('src'), 'script'));
+        doc.querySelectorAll('script[src]').forEach((script) => {
+            const src = script.getAttribute('src') || '';
+            if (!src.includes('wotlk-armory.js')) {
+                prefetch(src, 'script');
+            }
+        });
         doc.querySelectorAll('link[rel=stylesheet]').forEach((style) => prefetch(style.getAttribute('href'), 'style'));
         doc.querySelectorAll('img[src]').forEach(warmImage);
+    };
+
+    window.__armoryWarmHtml = (html) => {
+        warmDocument(new DOMParser().parseFromString(html, 'text/html'));
     };
 
     const warm = async (url) => {

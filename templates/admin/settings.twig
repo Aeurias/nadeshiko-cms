@@ -147,7 +147,7 @@
                             <h2 class="cms-admin-section__title" id="settings-header-links-heading">Header links</h2>
                         </header>
                         <div class="cms-admin-section__body">
-                            <p class="cms-admin-hint">Hide a link from the header without turning its page off. Drag a row to reorder the header links.</p>
+                            <p class="cms-admin-hint">Hide a link from the header without turning its page off. Drag a row or use Move up and Move down to reorder the header links.</p>
 
                             <input type="hidden" name="nav_order" value="{{ nav_order|default('connect,downloads,features,commands,armory,boards,changelog,map') }}" data-nav-order-input>
                             <div class="cms-nav-order" data-nav-order>
@@ -164,7 +164,8 @@
                                 {% for key in (nav_order|default('connect,downloads,features,commands,armory,boards,changelog,map'))|split(',') %}
                                     {% set link = nav_link_rows[key] ?? null %}
                                     {% if link %}
-                                        <label class="cms-admin-switch cms-admin-switch--draggable" for="nav_{{ key }}_link" draggable="true" data-nav-key="{{ key }}">
+                                        <div class="cms-nav-order__row" data-nav-key="{{ key }}">
+                                        <label class="cms-admin-switch cms-admin-switch--draggable" for="nav_{{ key }}_link" draggable="true">
                                             <span class="cms-admin-switch__grip" aria-hidden="true">⠿</span>
                                             <span class="cms-admin-switch__text">
                                                 <span class="cms-admin-switch__label">{{ link.name }}</span>
@@ -172,9 +173,15 @@
                                             <input class="cms-admin-switch__input" id="nav_{{ key }}_link" name="nav_{{ key }}_link" type="checkbox" value="1"{% if link.field ?? true %} checked{% endif %}>
                                             <span class="cms-admin-switch__track" aria-hidden="true"></span>
                                         </label>
+                                        <span class="cms-nav-order__actions">
+                                            <button class="cms-nav-order__move" type="button" data-nav-move="up" aria-label="Move {{ link.name }} up">Move up</button>
+                                            <button class="cms-nav-order__move" type="button" data-nav-move="down" aria-label="Move {{ link.name }} down">Move down</button>
+                                        </span>
+                                        </div>
                                     {% endif %}
                                 {% endfor %}
                             </div>
+                            <p class="cms-admin-hint" data-nav-order-status aria-live="polite"></p>
                         </div>
                     </section>
                 </div>

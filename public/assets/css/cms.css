@@ -748,7 +748,7 @@
 }
 
 .cms-admin-radio:has(input:focus-visible) {
-    outline: 2px solid var(--nd-pink);
+    outline: 2px solid var(--text);
     outline-offset: 2px;
 }
 
@@ -2103,6 +2103,39 @@
 }
 
 /* Draggable header link rows: the grip hints the order can change. */
+.cms-nav-order__row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.cms-nav-order__row .cms-admin-switch {
+    flex: 1;
+    min-width: 0;
+}
+
+.cms-nav-order__actions {
+    display: flex;
+    flex: none;
+    gap: 0.25rem;
+}
+
+.cms-nav-order__move {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--nd-radius);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.75rem;
+}
+
+.cms-nav-order__move:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+}
+
 .cms-admin-switch--draggable {
     cursor: grab;
 }
