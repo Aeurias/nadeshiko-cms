@@ -18,6 +18,7 @@ use DateTimeZone;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 use ReflectionFunction;
+use ReflectionMethod;
 use RuntimeException;
 
 final class BreachPasswordCheckerTest extends TestCase
@@ -239,6 +240,14 @@ final class BreachPasswordCheckerTest extends TestCase
         );
 
         self::assertTrue($checker->isBreached('password123'));
+    }
+
+    public function testParsedCountsAreIntegers(): void
+    {
+        $parse = new ReflectionMethod(BreachPasswordChecker::class, 'parseRangeBody');
+        $suffix = self::suffixFor('password123');
+
+        self::assertSame([$suffix => 5], $parse->invoke(null, $suffix . ':5'));
     }
 
     public function testMalformedLineDoesNotStopLaterValidLines(): void
