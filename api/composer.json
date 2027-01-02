@@ -15,7 +15,7 @@
         "slim/twig-view": "^3.4",
         "symfony/mailer": "^8.2",
         "twig/twig": "^3.31",
-        "web-auth/webauthn-lib": "^5.3"
+        "web-auth/webauthn-lib": "^6.0"
     },
     "require-dev": {
         "deptrac/deptrac": "^4.7",
