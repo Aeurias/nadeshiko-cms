@@ -64,7 +64,7 @@ final class PasskeyCeremonyHandlerTest extends PasskeyHandlerTestCase
         $payload = $this->jsonBody($response);
         self::assertIsArray($payload['rp'] ?? null);
         self::assertSame('nadeshiko.cc', $payload['rp']['id'] ?? null);
-        self::assertSame('Nadeshiko', $payload['rp']['name'] ?? null);
+        self::assertSame('nadeshiko.cc', $payload['rp']['name'] ?? null);
         self::assertIsArray($payload['user'] ?? null);
         self::assertSame('PLAYERONE', $payload['user']['name'] ?? null);
         self::assertSame('PLAYERONE', $payload['user']['displayName'] ?? null);

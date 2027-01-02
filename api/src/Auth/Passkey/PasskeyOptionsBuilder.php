@@ -41,7 +41,6 @@ final class PasskeyOptionsBuilder
     public function __construct(
         private readonly PasskeyCredentialRepositoryInterface $credentials,
         private readonly string $rpId,
-        private readonly string $rpName,
     ) {
     }
 
@@ -65,7 +64,7 @@ final class PasskeyOptionsBuilder
         }
 
         return PublicKeyCredentialCreationOptions::create(
-            rp: PublicKeyCredentialRpEntity::create($this->rpName, $this->rpId),
+            rp: PublicKeyCredentialRpEntity::create($this->rpId),
             user: PublicKeyCredentialUserEntity::create(
                 $username,
                 self::userHandle($accountId),

@@ -76,7 +76,7 @@ final class PasskeyService
         $this->clock = $clock;
         $this->ceremonies = PasskeyCeremonyValidators::forOrigin($origin);
         $this->challengeIssuer = new PasskeyChallengeIssuer($challenges, $clock);
-        $this->options = new PasskeyOptionsBuilder($credentials, $rpId, $rpName);
+        $this->options = new PasskeyOptionsBuilder($credentials, $rpId);
     }
 
     public function registrationOptions(int $accountId, string $username): PublicKeyCredentialCreationOptions
